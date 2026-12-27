@@ -12,7 +12,7 @@ import type {
   UserSubscription,
 } from '@ipovista/shared-types';
 import { API_CONFIG, ApiClientError } from '../lib/apiClient';
-import { getAdminId } from './adminService';
+import { getAdminAuthHeaders } from './adminService';
 
 async function bizFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_CONFIG.baseUrl}${path}`, {
@@ -34,7 +34,7 @@ async function bizFetch<T>(path: string, init?: RequestInit): Promise<T> {
   return payload as T;
 }
 
-const adminHeaders = () => ({ 'x-admin-id': getAdminId() });
+const adminHeaders = () => getAdminAuthHeaders();
 
 export const fetchPlans = () => bizFetch<ApiSuccessResponse<SubscriptionPlan[]>>('/plans');
 export const fetchSubscription = () => bizFetch<ApiSuccessResponse<UserSubscription>>('/billing/subscription');

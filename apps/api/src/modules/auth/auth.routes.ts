@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { getDatabaseStatus } from '../../database/connection.js';
 import { HttpErrors } from '../../utils/apiError.js';
 import { sendSuccess } from '../../utils/apiResponse.js';
+import { isConfiguredAdminEmail } from '../rbac/authorization.middleware.js';
 import {
   hashPassword,
   issueTokenPair,
@@ -45,6 +46,20 @@ const loginSchema = z.object({
 const refreshSchema = z.object({
   refreshToken: z.string().min(10),
 });
+
+async function applyConfiguredAdminRole(user: StoredUser): Promise<StoredUser> {
+  if (user.role === 'ADMIN' || !isConfiguredAdminEmail(user.email)) {
+    return user;
+  }
+  const promoted: StoredUser = { ...user, role: 'ADMIN' };
+  if (getDatabaseStatus().connected) {
+    await UserModel.updateOne({ _id: user.id }, { $set: { role: 'ADMIN' } });
+  } else {
+    memoryUsersByEmail.set(promoted.email, promoted);
+    memoryUsersById.set(promoted.id, promoted);
+  }
+  return promoted;
+}
 
 function toSafeUser(user: StoredUser) {
   return {
@@ -155,8 +170,9 @@ authRouter.post('/register', authLimiter, async (req, res, next) => {
       next(HttpErrors.conflict('An account with this email already exists.'));
       return;
     }
-    // Never accept role from client — always USER
-    const user = await createUser(parsed.data);
+    // Never accept role from client — only server-configured ADMIN_EMAILS may become ADMIN
+    const created = await createUser(parsed.data);
+    const user = await applyConfiguredAdminRole(created);
     const tokens = issueTokenPair(user);
     sendSuccess(
       res,
@@ -190,11 +206,12 @@ authRouter.post('/login', authLimiter, async (req, res, next) => {
       next(HttpErrors.forbidden('This account has been suspended. Contact support.'));
       return;
     }
-    const tokens = issueTokenPair(user);
+    const effectiveUser = await applyConfiguredAdminRole(user);
+    const tokens = issueTokenPair(effectiveUser);
     sendSuccess(
       res,
       {
-        user: toSafeUser(user),
+        user: toSafeUser(effectiveUser),
         accessToken: tokens.accessToken,
         refreshToken: tokens.refreshToken,
         expiresIn: tokens.expiresIn,
@@ -225,11 +242,12 @@ authRouter.post('/refresh', async (req, res, next) => {
       return;
     }
     revokedRefreshJtis.add(claims.jti);
-    const tokens = issueTokenPair(user);
+    const effectiveUser = await applyConfiguredAdminRole(user);
+    const tokens = issueTokenPair(effectiveUser);
     sendSuccess(
       res,
       {
-        user: toSafeUser(user),
+        user: toSafeUser(effectiveUser),
         accessToken: tokens.accessToken,
         refreshToken: tokens.refreshToken,
         expiresIn: tokens.expiresIn,
@@ -269,7 +287,8 @@ authRouter.get('/me', async (req, res, next) => {
       next(HttpErrors.unauthorized('Account unavailable.'));
       return;
     }
-    sendSuccess(res, toSafeUser(user), 200, { requestId: req.requestId });
+    const effectiveUser = await applyConfiguredAdminRole(user);
+    sendSuccess(res, toSafeUser(effectiveUser), 200, { requestId: req.requestId });
   } catch (err) {
     next(err);
   }

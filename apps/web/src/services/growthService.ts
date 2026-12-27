@@ -12,7 +12,7 @@ import type {
   UserOnboardingState,
 } from '@ipovista/shared-types';
 import { API_CONFIG, ApiClientError } from '../lib/apiClient';
-import { getAdminId } from './adminService';
+import { getAdminAuthHeaders } from './adminService';
 
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_CONFIG.baseUrl}${path}`, {
@@ -35,7 +35,7 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 function adminHeaders() {
-  return { 'x-admin-id': getAdminId() };
+  return getAdminAuthHeaders();
 }
 
 export function fetchArticles(params?: { category?: ArticleCategory; search?: string }) {

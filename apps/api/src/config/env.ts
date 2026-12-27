@@ -19,6 +19,7 @@ const rawEnvSchema = z.object({
   JWT_REFRESH_SECRET: z.string().optional().default(''),
   JWT_ACCESS_EXPIRES_IN_SECONDS: z.coerce.number().int().positive().default(3600),
   JWT_REFRESH_EXPIRES_IN_SECONDS: z.coerce.number().int().positive().default(7 * 24 * 3600),
+  ADMIN_EMAILS: z.string().optional().default(''),
   ANALYTICS_SERVICE_URL: z.string().default('http://127.0.0.1:8000'),
   ANALYTICS_TIMEOUT_MS: z.coerce.number().int().positive().default(5000),
   GMP_MODULE_ENABLED: z

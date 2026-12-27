@@ -16,10 +16,10 @@ import {
   Users,
 } from 'lucide-react';
 import { ROUTE_PATHS } from '@ipovista/config';
-import { getAdminId } from '../../services/adminService';
+import { useAuth } from '../../app/providers/AuthProvider';
 import { SeoHead } from '../../components/seo/SeoHead';
 import { ThemeToggleButton } from '../settings/ThemeSelector';
-import { Badge } from '../../components/ui';
+import { Badge, Button, Card } from '../../components/ui';
 import styles from './AdminLayout.module.css';
 
 const ADMIN_NAV = [
@@ -40,6 +40,8 @@ const ADMIN_NAV = [
 ];
 
 export function AdminLayout({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth();
+
   return (
     <div className={styles.shell}>
       <SeoHead
@@ -84,10 +86,58 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           </span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <ThemeToggleButton />
-            <Badge tone="highlight">Admin ID: {getAdminId()}</Badge>
+            {user ? (
+              <Badge tone={user.role === 'ADMIN' ? 'positive' : 'highlight'}>
+                {user.role === 'ADMIN' ? `Admin: ${user.email}` : `Signed in: ${user.email}`}
+              </Badge>
+            ) : (
+              <Badge tone="neutral">Not signed in</Badge>
+            )}
           </div>
         </header>
-        <main className={styles.content}>{children}</main>
+        <main className={styles.content}>
+          {loading ? (
+            <Card>
+              <p style={{ margin: 0, fontSize: 13, color: 'var(--color-text-secondary)' }}>
+                Verifying administrator session…
+              </p>
+            </Card>
+          ) : !user ? (
+            <Card>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start', maxWidth: 460 }}>
+                <h2 style={{ margin: 0, fontSize: 18, color: 'var(--color-text)' }}>Administrator Sign-In Required</h2>
+                <p style={{ margin: 0, fontSize: 13, color: 'var(--color-text-secondary)', lineHeight: 1.6 }}>
+                  The Admin Control Centre is protected by JWT authentication. Sign in with an account whose email is
+                  authorized in the server&apos;s <code>ADMIN_EMAILS</code> configuration.
+                </p>
+                <div style={{ display: 'flex', gap: 10 }}>
+                  <Link to="/login">
+                    <Button variant="primary" size="sm">Sign in</Button>
+                  </Link>
+                  <Link to="/register">
+                    <Button variant="secondary" size="sm">Create account</Button>
+                  </Link>
+                </div>
+              </div>
+            </Card>
+          ) : user.role !== 'ADMIN' ? (
+            <Card>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'flex-start', maxWidth: 520 }}>
+                <h2 style={{ margin: 0, fontSize: 18, color: 'var(--color-text)' }}>Administrator Access Required</h2>
+                <p style={{ margin: 0, fontSize: 13, color: 'var(--color-text-secondary)', lineHeight: 1.6 }}>
+                  You are signed in as <strong>{user.email}</strong> (<code>{user.role}</code>), which does not have
+                  administrator privileges. Add this email to <code>ADMIN_EMAILS</code> in your backend environment and
+                  sign in again.
+                </p>
+                <Link to={ROUTE_PATHS.overview}>
+                  <Button variant="secondary" size="sm">Return to Dashboard</Button>
+                </Link>
+              </div>
+            </Card>
+          ) : (
+            children
+          )}
+        </main>
       </div>
     </div>
   );

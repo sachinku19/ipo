@@ -9,7 +9,7 @@ import type {
   ResearchWorkspace,
 } from '@ipovista/shared-types';
 import { API_CONFIG, ApiClientError } from '../../lib/apiClient';
-import { getAdminId } from '../../services/adminService';
+import { getAdminAuthHeaders } from '../../services/adminService';
 import { SeoHead } from '../../components/seo/SeoHead';
 import { Badge, Button, Card, EmptyState, PageHeader, Skeleton } from '../../components/ui';
 
@@ -178,7 +178,7 @@ export function EnterpriseAdminPage() {
           prompts: PromptRegistryEntry[];
           ingestionPipeline: IngestionPipelineStageStatus[];
         }>
-      >('/enterprise/admin/overview', { headers: { 'x-admin-id': getAdminId() } }),
+      >('/enterprise/admin/overview', { headers: getAdminAuthHeaders() }),
   });
 
   if (query.isLoading) return <Skeleton height={220} />;

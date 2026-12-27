@@ -11,23 +11,19 @@ import type {
 } from '@ipovista/shared-types';
 import { API_CONFIG, ApiClientError } from '../lib/apiClient';
 
-// Explicit dev admin identity selector (server NEVER trusts client-supplied roles).
-const ADMIN_ID_KEY = 'ipovista_admin_id';
+const ACCESS_TOKEN_KEY = 'ipovista_access_token';
 
-export function getAdminId(): string {
+// Sends verified Bearer JWT for admin authentication (never trusts client-supplied roles).
+export function getAdminAuthHeaders(): Record<string, string> {
   try {
-    return localStorage.getItem(ADMIN_ID_KEY) ?? 'admin-super';
+    const token = window.localStorage.getItem(ACCESS_TOKEN_KEY);
+    if (token) {
+      return { Authorization: `Bearer ${token}` };
+    }
   } catch {
-    return 'admin-super';
+    // ignore storage errors
   }
-}
-
-export function setAdminId(id: string): void {
-  try {
-    localStorage.setItem(ADMIN_ID_KEY, id);
-  } catch {
-    // ignore
-  }
+  return {};
 }
 
 async function adminRequest<T>(
@@ -39,7 +35,7 @@ async function adminRequest<T>(
     method,
     headers: {
       Accept: 'application/json',
-      'x-admin-id': getAdminId(),
+      ...getAdminAuthHeaders(),
       ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
     },
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
