@@ -6,7 +6,7 @@ import { NAV_ITEMS } from '../navigation/navConfig';
 import { useTheme } from '../../app/providers/ThemeProvider';
 import { useAuth } from '../../app/providers/AuthProvider';
 import { ThemeToggleButton } from '../../features/settings/ThemeSelector';
-import { Drawer, IconButton, Modal, SearchInput, Tooltip } from '../ui';
+import { Drawer, IconButton, Modal, SearchInput, Skeleton, Tooltip } from '../ui';
 import styles from './AppShell.module.css';
 
 const GROUPS: Array<'Discover' | 'Research' | 'Investor Desk'> = ['Discover', 'Research', 'Investor Desk'];
@@ -18,7 +18,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [searchValue, setSearchValue] = useState('');
   const navigate = useNavigate();
   const { resolved } = useTheme();
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const logoSrc = resolved === 'dark' ? '/brand/logo-dark.svg' : '/brand/logo.svg';
   const symbolSrc = resolved === 'dark' ? '/brand/logo-symbol-dark.svg' : '/brand/logo-symbol.svg';
 
@@ -128,17 +128,24 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Bell size={16} strokeWidth={1.85} />
               </IconButton>
             </Tooltip>
-            <button
-              type="button"
-              className={styles.profilePill}
-              onClick={() => navigate(user ? ROUTE_PATHS.settings : '/login')}
-              aria-label={user ? 'Open user settings' : 'Sign in'}
-            >
-              <span className={styles.avatar}>
-                {user ? user.name.slice(0, 1).toUpperCase() : <User size={13} strokeWidth={2} />}
-              </span>
-              <span className={styles.profileLabel}>{user ? user.name : 'Sign in'}</span>
-            </button>
+            {loading && !user ? (
+              <div className={styles.profilePill} aria-hidden="true" style={{ cursor: 'default', gap: 8 }}>
+                <Skeleton width={22} height={22} radius="999px" />
+                <Skeleton width={56} height={12} radius="4px" />
+              </div>
+            ) : (
+              <button
+                type="button"
+                className={styles.profilePill}
+                onClick={() => navigate(user ? ROUTE_PATHS.settings : '/login')}
+                aria-label={user ? 'Open user settings' : 'Sign in'}
+              >
+                <span className={styles.avatar}>
+                  {user ? user.name.slice(0, 1).toUpperCase() : <User size={13} strokeWidth={2} />}
+                </span>
+                <span className={styles.profileLabel}>{user ? user.name : 'Sign in'}</span>
+              </button>
+            )}
           </div>
         </header>
 

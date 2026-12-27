@@ -3,8 +3,22 @@ import { AlertCircle, Inbox } from 'lucide-react';
 import { Button } from '../ui/Button';
 import styles from './Feedback.module.css';
 
-export function Skeleton({ height = 20, width = '100%' }: { height?: number; width?: number | string }) {
-  return <div className={styles.skeleton} style={{ height, width }} aria-hidden="true" />;
+export function Skeleton({
+  height = 20,
+  width = '100%',
+  radius,
+}: {
+  height?: number;
+  width?: number | string;
+  radius?: string;
+}) {
+  return (
+    <div
+      className={styles.skeleton}
+      style={{ height, width, ...(radius ? { borderRadius: radius } : {}) }}
+      aria-hidden="true"
+    />
+  );
 }
 
 export function EmptyState({

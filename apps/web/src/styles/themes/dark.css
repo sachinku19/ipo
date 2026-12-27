@@ -45,6 +45,9 @@
   --color-tooltip-text: #E8EAE3;
   --color-tooltip-border: #484F45;
 
+  --color-skeleton-base: #282D26;
+  --color-skeleton-shine: #343B31;
+
   --color-chart-grid: #2D332B;
   --color-chart-primary: #72A88B;
   --color-chart-secondary: #C4A675;

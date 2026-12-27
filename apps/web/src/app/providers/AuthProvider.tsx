@@ -20,6 +20,7 @@ interface AuthContextValue {
 
 const ACCESS_KEY = 'ipovista_access_token';
 const REFRESH_KEY = 'ipovista_refresh_token';
+const USER_CACHE_KEY = 'ipovista_user_cache';
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -31,14 +32,36 @@ export function getStoredAccessToken(): string | null {
   }
 }
 
+function getCachedUser(): AuthUser | null {
+  try {
+    if (!window.localStorage.getItem(ACCESS_KEY)) return null;
+    const raw = window.localStorage.getItem(USER_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<AuthUser>;
+    if (!parsed?.id || !parsed?.email || !parsed?.name || !parsed?.role) return null;
+    return parsed as AuthUser;
+  } catch {
+    return null;
+  }
+}
+
+function saveCachedUser(user: AuthUser) {
+  try {
+    window.localStorage.setItem(USER_CACHE_KEY, JSON.stringify(user));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(() => getCachedUser());
   const [accessToken, setAccessToken] = useState<string | null>(() => getStoredAccessToken());
   const [loading, setLoading] = useState<boolean>(() => Boolean(getStoredAccessToken()));
 
   const persistSession = (data: { user: AuthUser; accessToken: string; refreshToken: string }) => {
     setUser(data.user);
     setAccessToken(data.accessToken);
+    saveCachedUser(data.user);
     try {
       window.localStorage.setItem(ACCESS_KEY, data.accessToken);
       window.localStorage.setItem(REFRESH_KEY, data.refreshToken);
@@ -53,6 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       window.localStorage.removeItem(ACCESS_KEY);
       window.localStorage.removeItem(REFRESH_KEY);
+      window.localStorage.removeItem(USER_CACHE_KEY);
     } catch {
       // ignore
     }
@@ -70,7 +94,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then(async (res) => {
         const json = await res.json().catch(() => null);
         if (res.ok && json?.success && json.data) {
-          setUser(json.data as AuthUser);
+          const verified = json.data as AuthUser;
+          setUser(verified);
+          saveCachedUser(verified);
         } else {
           // Try refresh once
           const rt = window.localStorage.getItem(REFRESH_KEY);
