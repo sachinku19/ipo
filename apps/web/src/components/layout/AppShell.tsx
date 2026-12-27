@@ -4,6 +4,7 @@ import { Bell, Menu, PanelLeftClose, PanelLeftOpen, User } from 'lucide-react';
 import { ROUTE_PATHS } from '@ipovista/config';
 import { NAV_ITEMS } from '../navigation/navConfig';
 import { useTheme } from '../../app/providers/ThemeProvider';
+import { useAuth } from '../../app/providers/AuthProvider';
 import { ThemeToggleButton } from '../../features/settings/ThemeSelector';
 import { Drawer, IconButton, Modal, SearchInput, Tooltip } from '../ui';
 import styles from './AppShell.module.css';
@@ -17,6 +18,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [searchValue, setSearchValue] = useState('');
   const navigate = useNavigate();
   const { resolved } = useTheme();
+  const { user } = useAuth();
   const logoSrc = resolved === 'dark' ? '/brand/logo-dark.svg' : '/brand/logo.svg';
   const symbolSrc = resolved === 'dark' ? '/brand/logo-symbol-dark.svg' : '/brand/logo-symbol.svg';
 
@@ -129,13 +131,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               className={styles.profilePill}
-              onClick={() => navigate(ROUTE_PATHS.settings)}
-              aria-label="Open user settings"
+              onClick={() => navigate(user ? ROUTE_PATHS.settings : '/login')}
+              aria-label={user ? 'Open user settings' : 'Sign in'}
             >
               <span className={styles.avatar}>
-                <User size={13} strokeWidth={2} />
+                {user ? user.name.slice(0, 1).toUpperCase() : <User size={13} strokeWidth={2} />}
               </span>
-              <span className={styles.profileLabel}>Guest Investor</span>
+              <span className={styles.profileLabel}>{user ? user.name : 'Sign in'}</span>
             </button>
           </div>
         </header>

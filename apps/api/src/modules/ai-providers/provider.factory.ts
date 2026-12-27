@@ -51,7 +51,11 @@ class GeminiProvider implements AiProviderAdapter {
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: req.systemPrompt }] },
           contents: [{ role: 'user', parts: [{ text: req.userPrompt }] }],
-          generationConfig: { maxOutputTokens: req.maxTokens ?? 700, temperature: 0.2 },
+          generationConfig: {
+            maxOutputTokens: req.maxTokens ?? 1024,
+            temperature: 0.2,
+            ...(this.modelName.includes('2.5') ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+          },
         }),
         signal: controller.signal,
       });

@@ -14,9 +14,18 @@ export class ApiClientError extends Error {
 }
 
 export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<ApiSuccessResponse<T>> {
+  let token: string | null = null;
+  try {
+    token = window.localStorage.getItem('ipovista_access_token');
+  } catch {
+    token = null;
+  }
   const response = await fetch(`${API_BASE_URL}${path}`, {
     method: 'GET',
-    headers: { Accept: 'application/json' },
+    headers: {
+      Accept: 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
     signal,
   });
 

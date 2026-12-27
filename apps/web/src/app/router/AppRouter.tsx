@@ -175,6 +175,12 @@ const EnterpriseWorkspacesPage = lazy(() =>
 const EnterpriseAdminPage = lazy(() =>
   import('../../features/enterprise/EnterprisePages').then((m) => ({ default: m.EnterpriseAdminPage }))
 );
+const LoginPage = lazy(() =>
+  import('../../features/auth/AuthPages').then((m) => ({ default: m.LoginPage }))
+);
+const RegisterPage = lazy(() =>
+  import('../../features/auth/AuthPages').then((m) => ({ default: m.RegisterPage }))
+);
 const ModuleStagePage = lazy(() =>
   import('../../features/shared/ModuleStagePage').then((m) => ({ default: m.ModuleStagePage }))
 );
@@ -211,6 +217,8 @@ export function AppRouter() {
                 <Suspense fallback={<Skeleton height={280} />}>
                   <Routes>
             <Route path={ROUTE_PATHS.root} element={<HomePage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
             <Route path={ROUTE_PATHS.overview} element={<DashboardPage />} />
             <Route path={ROUTE_PATHS.learn} element={<LearnPage />} />
             <Route path={ROUTE_PATHS.learnArticle} element={<ArticlePage />} />

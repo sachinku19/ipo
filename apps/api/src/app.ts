@@ -32,6 +32,7 @@ import { adminBillingRouter, billingRouter, plansRouter, usageRouter } from './m
 import { adminSupportRouter, supportRouter } from './modules/support/support.routes.js';
 import { referralRouter } from './modules/referrals/referral.routes.js';
 import { enterpriseRouter } from './modules/enterprise/enterprise.routes.js';
+import { authRouter } from './modules/auth/auth.routes.js';
 import { seoRouter } from './modules/seo/seo.routes.js';
 
 const startedAtMs = Date.now();
@@ -127,6 +128,7 @@ export function createApp() {
   });
 
   // Feature module routers
+  app.use(`${env.API_PREFIX}/auth`, authRouter);
   app.use(`${env.API_PREFIX}/ipo`, ipoRouter);
   app.use(`${env.API_PREFIX}/market`, marketRouter);
   app.use(`${env.API_PREFIX}/gmp`, gmpRouter);

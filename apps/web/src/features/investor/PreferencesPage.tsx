@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { ROUTE_PATHS } from '@ipovista/config';
+import { useAuth } from '../../app/providers/AuthProvider';
 import { getNotificationPrefs, updateNotificationPrefs } from '../../services/investorService';
-import { Card, PageHeader, SectionHeader, Skeleton } from '../../components/ui';
+import { Button, Card, PageHeader, SectionHeader, Skeleton } from '../../components/ui';
 import { ThemeSelector } from '../settings/ThemeSelector';
 
 const TOGGLES: Array<{ key: string; label: string }> = [
@@ -19,6 +21,7 @@ const TOGGLES: Array<{ key: string; label: string }> = [
 
 export function PreferencesPage() {
   const qc = useQueryClient();
+  const { user, logout } = useAuth();
   const query = useQuery({ queryKey: ['notif-prefs'], queryFn: getNotificationPrefs });
   const mut = useMutation({
     mutationFn: updateNotificationPrefs,
@@ -34,6 +37,23 @@ export function PreferencesPage() {
         description="Manage alert categories, global mute, and future Android/email delivery channels."
         breadcrumb={[{ label: 'My IPO', to: ROUTE_PATHS.myDashboard }, { label: 'Preferences' }]}
       />
+
+      <Card>
+        <SectionHeader
+          title="Account"
+          subtitle={user ? `Signed in as ${user.name} (${user.email})` : 'Sign in to sync your IPOVISTA account across sessions.'}
+        />
+        <div style={{ marginTop: 12, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {user ? (
+            <Button size="sm" variant="secondary" onClick={() => void logout()}>Sign Out</Button>
+          ) : (
+            <>
+              <Link to="/login"><Button size="sm" variant="primary">Sign In</Button></Link>
+              <Link to="/register"><Button size="sm" variant="secondary">Create Account</Button></Link>
+            </>
+          )}
+        </div>
+      </Card>
 
       <Card>
         <SectionHeader
