@@ -33,6 +33,7 @@ import { adminSupportRouter, supportRouter } from './modules/support/support.rou
 import { referralRouter } from './modules/referrals/referral.routes.js';
 import { enterpriseRouter } from './modules/enterprise/enterprise.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { upstoxRouter } from './modules/integrations/upstox.routes.js';
 import { seoRouter } from './modules/seo/seo.routes.js';
 
 const startedAtMs = Date.now();
@@ -158,6 +159,7 @@ export function createApp() {
   app.use(`${env.API_PREFIX}/support`, supportRouter);
   app.use(`${env.API_PREFIX}/referrals`, referralRouter);
   app.use(`${env.API_PREFIX}/enterprise`, enterpriseRouter);
+  app.use(`${env.API_PREFIX}/integrations/upstox`, upstoxRouter);
   app.use(`${env.API_PREFIX}/admin/billing`, adminLimiter, adminBillingRouter);
   app.use(`${env.API_PREFIX}/admin/support`, adminLimiter, adminSupportRouter);
   app.use(`${env.API_PREFIX}/admin/content`, adminLimiter, adminContentRouter);

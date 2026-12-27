@@ -35,6 +35,10 @@ const rawEnvSchema = z.object({
   MAX_PDF_UPLOAD_BYTES: z.coerce.number().int().positive().default(15 * 1024 * 1024),
   UPLOAD_DIR: z.string().default('./.ipovista_uploads'),
   REDIS_URL: z.string().optional().default(''),
+  UPSTOX_API_KEY: z.string().optional().default(''),
+  UPSTOX_API_SECRET: z.string().optional().default(''),
+  UPSTOX_ACCESS_TOKEN: z.string().optional().default(''),
+  UPSTOX_BASE_URL: z.string().default('https://api.upstox.com/v2'),
 });
 
 const parsed = rawEnvSchema.parse(process.env);
