@@ -24,6 +24,7 @@ import { validateBody } from '../../middleware/validate.js';
 import { getAiProviderStatus } from '../ai-providers/provider.factory.js';
 import { REGISTRAR_DIRECTORY } from '../allotment/allotment.routes.js';
 import { countAuditEvents, listAuditEvents, recordAuditEvent } from '../audit/audit.service.js';
+import { IpoModel } from '../ipo/ipo.model.js';
 import { requireAdmin, requirePermission } from '../rbac/authorization.middleware.js';
 
 const managedIpos = new Map<string, ManagedIpoRecord>();
@@ -236,29 +237,90 @@ adminRouter.patch('/ipos/:id', requirePermission('ipo.update'), validateBody(adm
   sendSuccess(res, record, 200, { requestId: req.requestId });
 });
 
-adminRouter.post('/ipos/:id/publish', requirePermission('ipo.publish'), (req, res) => {
-  const record = managedIpos.get(String(req.params.id));
-  if (!record) throw HttpErrors.notFound('Managed IPO record not found.');
-  if (record.workflowState === 'ARCHIVED') {
-    throw HttpErrors.badRequest('Archived IPO records cannot be published.');
-  }
-  const prev = { ...record };
-  record.workflowState = 'PUBLISHED';
-  record.version += 1;
-  record.updatedBy = req.admin!.id;
-  record.updatedAt = new Date().toISOString();
-  recordAuditEvent({
-    actorId: req.admin!.id,
-    actorRole: req.admin!.role,
-    action: 'IPO_PUBLISHED',
-    resourceType: 'IPO',
-    resourceId: record.id,
-    previousValue: { workflowState: prev.workflowState },
-    newValue: { workflowState: record.workflowState },
-    requestId: req.requestId ?? null,
-  });
-  sendSuccess(res, record, 200, { requestId: req.requestId });
-});
+adminRouter.post(
+  '/ipos/:id/publish',
+  requirePermission('ipo.publish'),
+  asyncHandler(async (req, res) => {
+    const record = managedIpos.get(String(req.params.id));
+    if (!record) throw HttpErrors.notFound('Managed IPO record not found.');
+    if (record.workflowState === 'ARCHIVED') {
+      throw HttpErrors.badRequest('Archived IPO records cannot be published.');
+    }
+    const prev = { ...record };
+    record.workflowState = 'PUBLISHED';
+    record.version += 1;
+    record.updatedBy = req.admin!.id;
+    record.updatedAt = new Date().toISOString();
+
+    if (getDatabaseStatus().connected) {
+      const now = new Date().toISOString();
+      const today = now.slice(0, 10);
+      const status =
+        record.listingDate && record.listingDate <= today
+          ? 'LISTED'
+          : record.closeDate && record.closeDate < today
+            ? 'CLOSED'
+            : record.openDate && record.openDate <= today
+              ? 'OPEN'
+              : 'UPCOMING';
+
+      await IpoModel.findOneAndUpdate(
+        { slug: record.slug },
+        {
+          $set: {
+            name: `${record.companyName} IPO`,
+            slug: record.slug,
+            companyName: record.companyName,
+            category: record.category,
+            exchange: record.exchange,
+            priceBand: {
+              low: record.priceLow,
+              high: record.priceHigh,
+              currency: 'INR',
+            },
+            lotSize: record.lotSize,
+            issueSize: record.issueSizeCr,
+            freshIssue: record.freshIssueCr,
+            offerForSale: record.ofsCr,
+            issueUnit: 'INR_CRORE',
+            openDate: record.openDate,
+            closeDate: record.closeDate,
+            listingDate: record.listingDate,
+            status,
+            sourceStatus: 'VERIFIED_OFFICIAL',
+            isDevelopmentFixture: false,
+            lastUpdated: now,
+            source: {
+              provider: 'ipovista-admin',
+              sourceName: 'IPOVISTA Verified Admin Publishing',
+              sourceType: 'exchange-official',
+              classification: 'OFFICIAL',
+              verificationStatus: 'VERIFIED',
+              url: null,
+              sourceUrl: null,
+              retrievedAt: now,
+              fetchedAt: now,
+              reportingPeriod: null,
+            },
+          },
+        },
+        { upsert: true, new: true }
+      );
+    }
+
+    recordAuditEvent({
+      actorId: req.admin!.id,
+      actorRole: req.admin!.role,
+      action: 'IPO_PUBLISHED',
+      resourceType: 'IPO',
+      resourceId: record.id,
+      previousValue: { workflowState: prev.workflowState },
+      newValue: { workflowState: record.workflowState },
+      requestId: req.requestId ?? null,
+    });
+    sendSuccess(res, record, 200, { requestId: req.requestId });
+  })
+);
 
 adminRouter.post('/ipos/:id/archive', requirePermission('ipo.archive'), (req, res) => {
   const record = managedIpos.get(String(req.params.id));
