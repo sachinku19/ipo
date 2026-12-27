@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Bell, Menu, PanelLeftClose, PanelLeftOpen, User } from 'lucide-react';
+import { Bell, Menu, PanelLeftClose, PanelLeftOpen, Shield, User } from 'lucide-react';
 import { ROUTE_PATHS } from '@ipovista/config';
 import { NAV_ITEMS } from '../navigation/navConfig';
 import { useTheme } from '../../app/providers/ThemeProvider';
@@ -83,6 +83,36 @@ export function AppShell({ children }: { children: ReactNode }) {
               </div>
             </div>
           ))}
+          {user?.role === 'ADMIN' && (
+            <div>
+              {!collapsed && <div className={styles.groupLabel}>Administration</div>}
+              <div className={styles.navList}>
+                {collapsed ? (
+                  <Tooltip content="Admin Control Centre">
+                    <NavLink
+                      to={ROUTE_PATHS.admin}
+                      className={({ isActive }) =>
+                        `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`
+                      }
+                      style={{ justifyContent: 'center' }}
+                    >
+                      <Shield size={17} strokeWidth={1.85} style={{ flexShrink: 0 }} />
+                    </NavLink>
+                  </Tooltip>
+                ) : (
+                  <NavLink
+                    to={ROUTE_PATHS.admin}
+                    className={({ isActive }) =>
+                      `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`
+                    }
+                  >
+                    <Shield size={17} strokeWidth={1.85} style={{ flexShrink: 0 }} />
+                    <span>Admin Centre</span>
+                  </NavLink>
+                )}
+              </div>
+            </div>
+          )}
         </nav>
 
         <div className={styles.sidebarFooter}>
@@ -204,6 +234,23 @@ export function AppShell({ children }: { children: ReactNode }) {
               </div>
             </div>
           ))}
+          {user?.role === 'ADMIN' && (
+            <div>
+              <div className={styles.groupLabel}>Administration</div>
+              <div className={styles.navList}>
+                <NavLink
+                  to={ROUTE_PATHS.admin}
+                  onClick={() => setMobileDrawerOpen(false)}
+                  className={({ isActive }) =>
+                    `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`
+                  }
+                >
+                  <Shield size={17} strokeWidth={1.85} />
+                  <span>Admin Centre</span>
+                </NavLink>
+              </div>
+            </div>
+          )}
         </div>
       </Drawer>
 
