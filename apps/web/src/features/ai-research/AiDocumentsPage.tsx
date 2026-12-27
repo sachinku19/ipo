@@ -1,6 +1,6 @@
 import { useState, type ChangeEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Trash2, UploadCloud } from 'lucide-react';
+import { Check, Copy, Trash2, UploadCloud } from 'lucide-react';
 import type { ResearchDocumentType } from '@ipovista/shared-types';
 import { ROUTE_PATHS } from '@ipovista/config';
 import {
@@ -10,6 +10,7 @@ import {
   uploadResearchPdf,
 } from '../../services/aiResearchService';
 import { Badge, Button, Card, EmptyState, ErrorState, PageHeader, Select } from '../../components/ui';
+import { FormattedPdfPage } from './FormattedPdfPage';
 
 export function AiDocumentsPage() {
   const queryClient = useQueryClient();
@@ -17,6 +18,8 @@ export function AiDocumentsPage() {
   const [ipoSlug, setIpoSlug] = useState('anjali-labtech-ipo');
   const [feedback, setFeedback] = useState<string | null>(null);
   const [viewing, setViewing] = useState<{ id: string; page: number } | null>(null);
+  const [rawMode, setRawMode] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const docsQuery = useQuery({
     queryKey: ['ai-docs-all'],
@@ -174,11 +177,39 @@ export function AiDocumentsPage() {
 
       {viewing && pageQuery.data?.data && (
         <Card>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, flexWrap: 'wrap', gap: 8 }}>
-            <strong>
-              Page {pageQuery.data.data.pageNumber} / {pageQuery.data.data.totalPages} — {pageQuery.data.data.section}
-            </strong>
-            <div style={{ display: 'flex', gap: 6 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <strong>
+                Page {pageQuery.data.data.pageNumber} / {pageQuery.data.data.totalPages}
+              </strong>
+              <Badge tone="neutral">{pageQuery.data.data.section}</Badge>
+            </div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              <Button
+                variant={rawMode ? 'secondary' : 'primary'}
+                size="sm"
+                onClick={() => setRawMode(false)}
+              >
+                Formatted
+              </Button>
+              <Button
+                variant={rawMode ? 'primary' : 'secondary'}
+                size="sm"
+                onClick={() => setRawMode(true)}
+              >
+                Raw
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(pageQuery.data!.data.text);
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 1600);
+                }}
+              >
+                {copied ? <Check size={13} /> : <Copy size={13} />}
+              </Button>
               <Button
                 variant="secondary"
                 size="sm"
@@ -198,9 +229,14 @@ export function AiDocumentsPage() {
               <Button variant="ghost" size="sm" onClick={() => setViewing(null)}>Close</Button>
             </div>
           </div>
-          <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: 12.5, lineHeight: 1.6, margin: 0, color: 'var(--color-text-secondary)' }}>
-            {pageQuery.data.data.text || '(No selectable text on this page.)'}
-          </pre>
+          <FormattedPdfPage
+            text={pageQuery.data.data.text}
+            filename={docs.find((d) => d.id === viewing.id)?.originalFilename}
+            pageNumber={pageQuery.data.data.pageNumber}
+            totalPages={pageQuery.data.data.totalPages}
+            section={pageQuery.data.data.section}
+            rawMode={rawMode}
+          />
         </Card>
       )}
     </div>
