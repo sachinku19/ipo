@@ -1,0 +1,272 @@
+import { Link } from 'react-router-dom';
+import { Bookmark, Clock } from 'lucide-react';
+import type { FreshnessLevel, IpoCategory, IpoRecord, IpoStatus, PriceBand } from '@ipovista/shared-types';
+import {
+  companyInitials,
+  formatCrore,
+  formatDateShort,
+  formatExchange,
+  formatLotSize,
+  formatPriceBand,
+  formatStatusLabel,
+  formatSubscription,
+  formatTimestamp,
+  freshnessLabel,
+} from '../../lib/format';
+import { Badge, Button, Card } from '../ui';
+import styles from './IpoDomain.module.css';
+
+export function IpoStatusBadge({ status }: { status: IpoStatus }) {
+  const tone =
+    status === 'OPEN'
+      ? 'positive'
+      : status === 'UPCOMING' || status === 'ANNOUNCED'
+        ? 'accent'
+        : status === 'CLOSED' || status === 'ALLOTTED'
+          ? 'highlight'
+          : status === 'WITHDRAWN'
+            ? 'negative'
+            : 'neutral';
+  return <Badge tone={tone}>{formatStatusLabel(status)}</Badge>;
+}
+
+export function IpoCategoryBadge({ category }: { category: IpoCategory }) {
+  return <Badge tone={category === 'SME' ? 'highlight' : 'neutral'}>{category === 'SME' ? 'SME' : 'Mainboard'}</Badge>;
+}
+
+export function IpoPriceBand({ priceBand }: { priceBand: PriceBand | null | undefined }) {
+  return <span className={styles.priceBand}>{formatPriceBand(priceBand)}</span>;
+}
+
+export function IpoSubscriptionSummary({
+  subscription,
+}: {
+  subscription: IpoRecord['subscriptionSummary'];
+}) {
+  if (!subscription || subscription.total === null) {
+    return <span className={styles.subEmpty}>—</span>;
+  }
+  const isUnverified = subscription.verificationStatus !== 'VERIFIED';
+  return (
+    <span className={styles.subBox} title={`Source: ${subscription.sourceName} (${subscription.verificationStatus})`}>
+      <span className={`${styles.subValue} ${isUnverified ? styles.subUnverified : ''}`}>
+        {formatSubscription(subscription.total)}
+      </span>
+      {isUnverified && <span style={{ fontSize: 10.5, color: 'var(--color-text-muted)' }}>reported</span>}
+    </span>
+  );
+}
+
+export function IpoCompanyIdentity({
+  ipo,
+  linkToDetail = true,
+}: {
+  ipo: Pick<IpoRecord, 'companyName' | 'slug' | 'symbol' | 'exchange' | 'logoUrl'>;
+  linkToDetail?: boolean;
+}) {
+  const titleEl = linkToDetail ? (
+    <Link to={`/ipos/${ipo.slug}`} className={`${styles.name} ${styles.nameLink}`}>
+      {ipo.companyName}
+    </Link>
+  ) : (
+    <div className={styles.name}>{ipo.companyName}</div>
+  );
+
+  return (
+    <div className={styles.identity}>
+      <div className={styles.avatar} aria-hidden="true">
+        {ipo.logoUrl ? <img src={ipo.logoUrl} alt="" /> : companyInitials(ipo.companyName)}
+      </div>
+      <div className={styles.nameBlock}>
+        {titleEl}
+        <div className={styles.meta}>
+          {ipo.symbol ? `${ipo.symbol} • ` : ''}
+          {formatExchange(ipo.exchange)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function IpoTimeline({ ipo }: { ipo: IpoRecord }) {
+  const steps = [
+    { label: 'Open', date: ipo.openDate },
+    { label: 'Close', date: ipo.closeDate },
+    { label: 'Allotment', date: ipo.allotmentDate },
+    ...(ipo.dematRefundDate ? [{ label: 'Demat / Refund', date: ipo.dematRefundDate }] : []),
+    { label: 'Listing', date: ipo.listingDate },
+  ];
+
+  return (
+    <div className={styles.timeline}>
+      {steps.map((step) => (
+        <div key={step.label} className={styles.timelineStep}>
+          <div className={styles.timelineLabel}>{step.label}</div>
+          <div className={styles.timelineDate}>{formatDateShort(step.date)}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function DataFreshnessIndicator({
+  level,
+  sourceName,
+  updatedAt,
+  reportingPeriod,
+}: {
+  level: FreshnessLevel;
+  sourceName?: string | null;
+  updatedAt?: string | null;
+  reportingPeriod?: string | null;
+}) {
+  const meta = freshnessLabel(level);
+  return (
+    <div className={styles.freshness}>
+      <Badge tone={meta.tone}>{meta.label}</Badge>
+      {sourceName && <span>Source: {sourceName}</span>}
+      {reportingPeriod && <span>• {reportingPeriod}</span>}
+      {updatedAt && (
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+          <Clock size={11} aria-hidden="true" />
+          {formatTimestamp(updatedAt)}
+        </span>
+      )}
+    </div>
+  );
+}
+
+export function IpoWatchlistButton({
+  saved,
+  onToggle,
+  compact = false,
+}: {
+  saved: boolean;
+  onToggle: () => void;
+  compact?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      className={`${styles.watchBtn} ${saved ? styles.watchBtnSaved : ''}`}
+      onClick={onToggle}
+      aria-pressed={saved}
+      title="Saved locally in this browser. Account sync arrives in Stage 3."
+    >
+      <Bookmark size={13} fill={saved ? 'currentColor' : 'none'} strokeWidth={1.9} />
+      {!compact && <span>{saved ? 'Saved locally' : 'Watchlist'}</span>}
+    </button>
+  );
+}
+
+export function IpoCard({
+  ipo,
+  saved,
+  onToggleWatchlist,
+}: {
+  ipo: IpoRecord;
+  saved: boolean;
+  onToggleWatchlist: () => void;
+}) {
+  return (
+    <Card>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <IpoCompanyIdentity ipo={ipo} />
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            <IpoStatusBadge status={ipo.status} />
+            <IpoCategoryBadge category={ipo.category} />
+            {ipo.isDevelopmentFixture && <Badge tone="highlight">Dev Fixture</Badge>}
+          </div>
+        </div>
+        <IpoWatchlistButton saved={saved} onToggle={onToggleWatchlist} />
+      </div>
+
+      <div className={styles.cardGrid}>
+        <div>
+          <div className={styles.metricLabel}>Price Band</div>
+          <div className={styles.metricVal}><IpoPriceBand priceBand={ipo.priceBand} /></div>
+        </div>
+        <div>
+          <div className={styles.metricLabel}>Lot Size</div>
+          <div className={styles.metricVal}>{formatLotSize(ipo.lotSize)}</div>
+        </div>
+        <div>
+          <div className={styles.metricLabel}>Issue Size</div>
+          <div className={styles.metricVal}>{formatCrore(ipo.issueSize)}</div>
+        </div>
+        <div>
+          <div className={styles.metricLabel}>Subscription</div>
+          <div className={styles.metricVal}><IpoSubscriptionSummary subscription={ipo.subscriptionSummary} /></div>
+        </div>
+      </div>
+
+      <div style={{ marginTop: 14 }}>
+        <IpoTimeline ipo={ipo} />
+      </div>
+
+      <div style={{ marginTop: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <DataFreshnessIndicator
+          level={ipo.sourceStatus}
+          sourceName={ipo.source.sourceName}
+          updatedAt={ipo.lastUpdated}
+          reportingPeriod={ipo.source.reportingPeriod}
+        />
+        <Link to={`/ipos/${ipo.slug}`}>
+          <Button variant="primary" size="sm">View details</Button>
+        </Link>
+      </div>
+    </Card>
+  );
+}
+
+export function IpoListItem({
+  ipo,
+  saved,
+  onToggleWatchlist,
+}: {
+  ipo: IpoRecord;
+  saved: boolean;
+  onToggleWatchlist: () => void;
+}) {
+  return (
+    <div className={styles.listItem}>
+      <div className={styles.listItemTop}>
+        <IpoCompanyIdentity ipo={ipo} />
+        <IpoStatusBadge status={ipo.status} />
+      </div>
+
+      <div className={styles.listItemMetrics}>
+        <div>
+          <div className={styles.metricLabel}>Price Band</div>
+          <div className={styles.metricVal}><IpoPriceBand priceBand={ipo.priceBand} /></div>
+        </div>
+        <div>
+          <div className={styles.metricLabel}>Issue Size</div>
+          <div className={styles.metricVal}>{formatCrore(ipo.issueSize)}</div>
+        </div>
+        <div>
+          <div className={styles.metricLabel}>Close Date</div>
+          <div className={styles.metricVal}>{formatDateShort(ipo.closeDate)}</div>
+        </div>
+        <div>
+          <div className={styles.metricLabel}>Subscription</div>
+          <div className={styles.metricVal}><IpoSubscriptionSummary subscription={ipo.subscriptionSummary} /></div>
+        </div>
+      </div>
+
+      <div className={styles.listItemFooter}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <IpoCategoryBadge category={ipo.category} />
+          {ipo.isDevelopmentFixture && <Badge tone="highlight">Fixture</Badge>}
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <IpoWatchlistButton saved={saved} onToggle={onToggleWatchlist} compact />
+          <Link to={`/ipos/${ipo.slug}`}>
+            <Button variant="secondary" size="sm">Details</Button>
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}

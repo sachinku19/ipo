@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none" role="img" aria-label="IPOVISTA symbol">
+  <title>IPOVISTA Symbol</title>
+  <rect x="2" y="2" width="36" height="36" rx="9" fill="#25866A"/>
+  <path d="M11.5 13.5L20 29L28.5 13.5" stroke="#F7F7F2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M15.8 13.5L20 21.2L24.2 13.5" stroke="#F7F7F2" stroke-opacity="0.52" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="20" cy="11.2" r="2.1" fill="#C28B43"/>
+  <line x1="12.5" y1="31.5" x2="27.5" y2="31.5" stroke="#F7F7F2" stroke-opacity="0.45" stroke-width="1.4" stroke-linecap="round"/>
+</svg>

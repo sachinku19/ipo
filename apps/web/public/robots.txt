@@ -1,0 +1,21 @@
+User-agent: *
+Allow: /
+Allow: /ipos
+Allow: /ipos/
+Allow: /learn
+Allow: /learn/
+Allow: /methodology
+Allow: /feedback
+Disallow: /admin
+Disallow: /admin/
+Disallow: /my-dashboard
+Disallow: /my-ipo
+Disallow: /my-ipo/
+Disallow: /ai-research/chat
+Disallow: /notifications
+Disallow: /settings
+Disallow: /settings/
+Disallow: /onboarding
+Disallow: /api/
+
+Sitemap: /sitemap.xml

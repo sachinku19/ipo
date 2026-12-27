@@ -1,0 +1,148 @@
+import crypto from 'node:crypto';
+import { Router } from 'express';
+import type { ApplicationEventRecord, ApplicationRecord } from '@ipovista/shared-types';
+import {
+  applicationCreateSchema,
+  applicationStatusUpdateSchema,
+  applicationUpdateSchema,
+} from '@ipovista/validation';
+import { HttpErrors } from '../../utils/apiError.js';
+import { sendSuccess } from '../../utils/apiResponse.js';
+import { validateBody } from '../../middleware/validate.js';
+import { resolveOwnerId } from '../documents/document.repository.js';
+import { isValidTransition } from './application.transitions.js';
+
+const appsStore = new Map<string, ApplicationRecord>();
+const eventsStore = new Map<string, ApplicationEventRecord[]>();
+
+function appendEvent(event: Omit<ApplicationEventRecord, 'id' | 'timestamp'>) {
+  const rec: ApplicationEventRecord = {
+    ...event,
+    id: `evt-${crypto.randomUUID().slice(0, 10)}`,
+    timestamp: new Date().toISOString(),
+  };
+  const list = eventsStore.get(event.applicationId) ?? [];
+  list.push(rec);
+  eventsStore.set(event.applicationId, list);
+  return rec;
+}
+
+export const applicationRouter = Router();
+
+applicationRouter.get('/', (req, res) => {
+  const userId = resolveOwnerId(req.headers['x-user-id']);
+  const items = Array.from(appsStore.values())
+    .filter((a) => a.userId === userId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  sendSuccess(res, items, 200, { requestId: req.requestId });
+});
+
+applicationRouter.post('/', validateBody(applicationCreateSchema), (req, res) => {
+  const userId = resolveOwnerId(req.headers['x-user-id']);
+  const body = req.body;
+  const appliedQuantity = body.lots * body.lotSize;
+  const totalAmount = Math.round(body.appliedPrice * appliedQuantity * 100) / 100;
+  const now = new Date().toISOString();
+
+  const record: ApplicationRecord = {
+    id: `app-${crypto.randomUUID().slice(0, 10)}`,
+    userId,
+    ipoSlug: body.ipoSlug,
+    companyName: body.companyName,
+    applicationDate: body.applicationDate,
+    category: body.category,
+    lots: body.lots,
+    lotSize: body.lotSize,
+    appliedQuantity,
+    appliedPrice: body.appliedPrice,
+    totalAmount,
+    upiMandateStatus: body.upiMandateStatus,
+    applicationRef: body.applicationRef ?? null,
+    registrarName: body.registrarName ?? null,
+    notes: body.notes ?? null,
+    status: body.initialStatus, // Never auto-marks confirmed
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  appsStore.set(record.id, record);
+  appendEvent({
+    applicationId: record.id,
+    previousStatus: null,
+    newStatus: record.status,
+    source: 'USER',
+    actor: userId,
+    note: 'Application record created manually.',
+  });
+
+  sendSuccess(res, record, 201, { requestId: req.requestId });
+});
+
+applicationRouter.get('/:id', (req, res) => {
+  const userId = resolveOwnerId(req.headers['x-user-id']);
+  const record = appsStore.get(String(req.params.id));
+  if (!record || record.userId !== userId) {
+    throw HttpErrors.notFound('Application not found or access denied.');
+  }
+  sendSuccess(res, record, 200, { requestId: req.requestId });
+});
+
+applicationRouter.patch('/:id', validateBody(applicationUpdateSchema), (req, res) => {
+  const userId = resolveOwnerId(req.headers['x-user-id']);
+  const record = appsStore.get(String(req.params.id));
+  if (!record || record.userId !== userId) {
+    throw HttpErrors.notFound('Application not found or access denied.');
+  }
+  if (req.body.upiMandateStatus !== undefined) record.upiMandateStatus = req.body.upiMandateStatus;
+  if (req.body.applicationRef !== undefined) record.applicationRef = req.body.applicationRef;
+  if (req.body.notes !== undefined) record.notes = req.body.notes;
+  record.updatedAt = new Date().toISOString();
+  sendSuccess(res, record, 200, { requestId: req.requestId });
+});
+
+applicationRouter.post('/:id/status', validateBody(applicationStatusUpdateSchema), (req, res) => {
+  const userId = resolveOwnerId(req.headers['x-user-id']);
+  const record = appsStore.get(String(req.params.id));
+  if (!record || record.userId !== userId) {
+    throw HttpErrors.notFound('Application not found or access denied.');
+  }
+  const { newStatus, note } = req.body;
+  if (!isValidTransition(record.status, newStatus)) {
+    throw HttpErrors.badRequest(
+      `Invalid status transition from ${record.status} to ${newStatus}.`
+    );
+  }
+  const prev = record.status;
+  record.status = newStatus;
+  record.updatedAt = new Date().toISOString();
+
+  const event = appendEvent({
+    applicationId: record.id,
+    previousStatus: prev,
+    newStatus,
+    source: 'USER',
+    actor: userId,
+    note: note ?? null,
+  });
+
+  sendSuccess(res, { application: record, event }, 200, { requestId: req.requestId });
+});
+
+applicationRouter.get('/:id/events', (req, res) => {
+  const userId = resolveOwnerId(req.headers['x-user-id']);
+  const record = appsStore.get(String(req.params.id));
+  if (!record || record.userId !== userId) {
+    throw HttpErrors.notFound('Application not found or access denied.');
+  }
+  sendSuccess(res, eventsStore.get(record.id) ?? [], 200, { requestId: req.requestId });
+});
+
+export function summarizeUserApplications(userId: string) {
+  const list = Array.from(appsStore.values()).filter((a) => a.userId === userId);
+  return {
+    activeCount: list.filter((a) => !['CANCELLED', 'LISTED', 'REFUNDED'].includes(a.status)).length,
+    allottedCount: list.filter((a) => a.status === 'ALLOTTED' || a.status === 'PARTIALLY_ALLOTTED').length,
+    notAllottedCount: list.filter((a) => a.status === 'NOT_ALLOTTED').length,
+    totalAmount: Math.round(list.reduce((sum, a) => sum + a.totalAmount, 0) * 100) / 100,
+  };
+}

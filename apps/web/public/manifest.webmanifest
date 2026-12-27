@@ -1,0 +1,23 @@
+{
+  "name": "IPOVISTA — See Beyond the IPO",
+  "short_name": "IPOVISTA",
+  "description": "Indian IPO Intelligence & Financial Research Platform",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F7F2",
+  "theme_color": "#25866A",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/brand/app-icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/brand/favicon.svg",
+      "sizes": "32x32",
+      "type": "image/svg+xml"
+    }
+  ]
+}

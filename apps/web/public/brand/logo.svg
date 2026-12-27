@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 40" fill="none" role="img" aria-label="IPOVISTA — See Beyond the IPO">
+  <title>IPOVISTA</title>
+  <!-- Geometric Vista Aperture Symbol -->
+  <g transform="translate(2, 2)">
+    <rect width="36" height="36" rx="9" fill="#25866A"/>
+    <!-- Outer perspective prism (visibility / frame) -->
+    <path d="M9.5 11.5L18 27L26.5 11.5" stroke="#F7F7F2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Inner horizon lens / vista plane -->
+    <path d="M13.8 11.5L18 19.2L22.2 11.5" stroke="#F7F7F2" stroke-opacity="0.52" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Focal insight point -->
+    <circle cx="18" cy="9.2" r="2.1" fill="#C28B43"/>
+    <!-- Data baseline -->
+    <line x1="10.5" y1="29.5" x2="25.5" y2="29.5" stroke="#F7F7F2" stroke-opacity="0.45" stroke-width="1.4" stroke-linecap="round"/>
+  </g>
+  <!-- Wordmark -->
+  <text x="49" y="26" font-family="Manrope, Inter, system-ui, sans-serif" font-size="19.5" font-weight="700" letter-spacing="0.06em" fill="#252922">IPO<tspan font-weight="500" fill="#25866A">VISTA</tspan></text>
+</svg>

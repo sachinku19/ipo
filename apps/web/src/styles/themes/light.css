@@ -1,0 +1,58 @@
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* IPOVISTA Warm Light Theme — Preserved Identically */
+  --color-bg: #F7F7F2;
+  --color-app-bg: #F7F7F2;
+  --color-sidebar-bg: #FFFFFF;
+  --color-topbar-bg: rgba(255, 255, 255, 0.92);
+  --color-surface: #FFFFFF;
+  --color-surface-secondary: #F0F0E9;
+  --color-surface-elevated: #FFFFFF;
+  --color-surface-hover: #ECECE3;
+  --color-input-bg: #FFFFFF;
+
+  --color-text: #252922;
+  --color-text-secondary: #74786F;
+  --color-text-muted: #A0A397;
+  --color-text-disabled: #B4B7AC;
+  --color-text-inverse: #FFFFFF;
+
+  --color-accent: #25866A;
+  --color-accent-muted: #1E6E57;
+  --color-accent-hover: #1E6E57;
+  --color-accent-light: #E7F2EC;
+  --color-accent-border: #C4DFD2;
+
+  --color-highlight: #C28B43;
+  --color-highlight-soft: #F9F2E7;
+  --color-highlight-border: #E8D2B0;
+
+  --color-positive: #25866A;
+  --color-positive-soft: #E7F2EC;
+  --color-negative: #C65F5F;
+  --color-negative-soft: #FAEEEE;
+  --color-negative-border: #EBCACA;
+  --color-warning: #C28B43;
+  --color-neutral: #74786F;
+  --color-info: #4D6B62;
+
+  --color-border: #E8E8E0;
+  --color-border-secondary: #EFEEE7;
+  --color-border-strong: #D6D6CB;
+
+  --color-tooltip-bg: #252922;
+  --color-tooltip-text: #FFFFFF;
+  --color-tooltip-border: #252922;
+
+  --color-chart-grid: #E8E8E0;
+  --color-chart-primary: #25866A;
+  --color-chart-secondary: #C28B43;
+  --color-chart-tertiary: #252922;
+  --color-chart-negative: #C65F5F;
+
+  --shadow-xs: 0 1px 2px rgba(37, 41, 34, 0.04);
+  --shadow-sm: 0 4px 12px rgba(37, 41, 34, 0.06);
+  --shadow-overlay: 0 12px 32px rgba(37, 41, 34, 0.12);
+}

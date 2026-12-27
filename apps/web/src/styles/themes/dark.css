@@ -1,0 +1,96 @@
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* IPOVISTA Premium Matte Graphite + Muted Emerald + Subtle Champagne */
+  --color-bg: #171916;
+  --color-app-bg: #1B1E1A;
+  --color-sidebar-bg: #1B1E1A;
+  --color-topbar-bg: rgba(27, 30, 26, 0.94);
+  --color-surface: #222620;
+  --color-surface-secondary: #282D26;
+  --color-surface-elevated: #30362E;
+  --color-surface-hover: #30362E;
+  --color-input-bg: #20241F;
+
+  --color-text: #E8EAE3;
+  --color-text-secondary: #B0B5AA;
+  --color-text-muted: #858C80;
+  --color-text-disabled: #62695F;
+  --color-text-inverse: #171916;
+
+  --color-accent: #72A88B;
+  --color-accent-muted: #59866C;
+  --color-accent-hover: #81B798;
+  --color-accent-light: #26382C;
+  --color-accent-border: #3B5644;
+
+  --color-highlight: #C4A675;
+  --color-highlight-soft: #393226;
+  --color-highlight-border: #564B38;
+
+  --color-positive: #83B99A;
+  --color-positive-soft: #26382C;
+  --color-negative: #D88780;
+  --color-negative-soft: #3A2625;
+  --color-negative-border: #5B3B39;
+  --color-warning: #D5B276;
+  --color-neutral: #9CA79A;
+  --color-info: #9AAFA5;
+
+  --color-border: #363C33;
+  --color-border-secondary: #2D332B;
+  --color-border-strong: #484F45;
+
+  --color-tooltip-bg: #30362E;
+  --color-tooltip-text: #E8EAE3;
+  --color-tooltip-border: #484F45;
+
+  --color-chart-grid: #2D332B;
+  --color-chart-primary: #72A88B;
+  --color-chart-secondary: #C4A675;
+  --color-chart-tertiary: #9AAFA5;
+  --color-chart-negative: #D88780;
+
+  /* Restrained matte elevation — no glowing edges */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.24);
+  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.28);
+  --shadow-overlay: 0 14px 36px rgba(0, 0, 0, 0.44);
+}
+
+/* Subtle matte refinements in dark mode */
+[data-theme='dark'] input::placeholder,
+[data-theme='dark'] textarea::placeholder {
+  color: var(--color-text-muted);
+}
+
+[data-theme='dark'] input,
+[data-theme='dark'] select,
+[data-theme='dark'] textarea {
+  background-color: var(--color-input-bg);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+[data-theme='dark'] * {
+  scrollbar-width: thin;
+  scrollbar-color: #363C33 #1B1E1A;
+}
+
+[data-theme='dark'] ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+[data-theme='dark'] ::-webkit-scrollbar-track {
+  background: #1B1E1A;
+}
+
+[data-theme='dark'] ::-webkit-scrollbar-thumb {
+  background: #363C33;
+  border-radius: 999px;
+  border: 2px solid #1B1E1A;
+}
+
+[data-theme='dark'] ::-webkit-scrollbar-thumb:hover {
+  background: #484F45;
+}

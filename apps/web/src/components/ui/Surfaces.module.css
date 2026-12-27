@@ -1,0 +1,80 @@
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+  padding: var(--space-5);
+}
+
+.compact { padding: var(--space-4); }
+
+.subtle {
+  background: var(--color-surface-secondary);
+  box-shadow: none;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  font-size: var(--text-meta);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.neutral { background: var(--color-surface-secondary); color: var(--color-text-secondary); border-color: var(--color-border); }
+.accent { background: var(--color-accent-light); color: var(--color-accent); border-color: var(--color-accent-border); }
+.positive { background: var(--color-positive-soft); color: var(--color-positive); border-color: var(--color-accent-border); }
+.negative { background: var(--color-negative-soft); color: var(--color-negative); border-color: var(--color-negative-border); }
+.highlight { background: var(--color-highlight-soft); color: #8A5F23; border-color: var(--color-highlight-border); }
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.statLabel {
+  font-size: var(--text-caption);
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+.statValue {
+  font-family: var(--font-sans);
+  font-size: var(--text-stat);
+  font-weight: 600;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.statMeta {
+  font-size: var(--text-meta);
+  color: var(--color-text-muted);
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.sectionTitle {
+  font-family: var(--font-display);
+  font-size: var(--text-section);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.sectionSubtitle {
+  font-size: var(--text-caption);
+  color: var(--color-text-secondary);
+  margin-top: 2px;
+}

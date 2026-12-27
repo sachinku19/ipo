@@ -1,0 +1,45 @@
+name: IPOVISTA CI
+
+on:
+  pull_request:
+    branches: [main, staging]
+  push:
+    branches: [main, staging]
+
+jobs:
+  verify-node-monorepo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+      - name: Verify no .env file is committed
+        run: "! test -f .env"
+      - name: Build shared packages, API, and Web
+        run: pnpm build
+      - name: Run API integration & security tests (Stages 2-8)
+        run: pnpm test:api
+      - name: Run frontend unit tests
+        run: pnpm --filter @ipovista/web exec node --import ../api/node_modules/tsx/dist/loader.mjs --test tests/frontendLogic.test.ts tests/stage4Logic.test.ts
+
+  verify-python-analytics:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/analytics
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python dependencies
+        run: pip install fastapi uvicorn pydantic pytest httpx pypdf
+      - name: Run Python analytics & AI test suite
+        run: pytest tests -v

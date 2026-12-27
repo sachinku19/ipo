@@ -1,0 +1,72 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border-radius: var(--radius-md);
+  font-weight: 500;
+  font-size: var(--text-secondary);
+  line-height: 1;
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.sm { padding: 7px 11px; font-size: var(--text-caption); }
+.md { padding: 9px 14px; }
+.lg { padding: 11px 18px; font-size: var(--text-body); }
+
+.primary {
+  background: var(--color-accent);
+  color: var(--color-text-inverse);
+}
+.primary:hover:not(:disabled) { background: var(--color-accent-hover); }
+
+.secondary {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border-strong);
+}
+.secondary:hover:not(:disabled) { background: var(--color-surface-secondary); }
+
+.ghost {
+  background: transparent;
+  color: var(--color-text-secondary);
+}
+.ghost:hover:not(:disabled) {
+  background: var(--color-surface-secondary);
+  color: var(--color-text);
+}
+
+.danger {
+  background: var(--color-negative-soft);
+  color: var(--color-negative);
+  border-color: var(--color-negative-border);
+}
+
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+}
+.iconButton:hover:not(:disabled) {
+  background: var(--color-surface-secondary);
+  color: var(--color-text);
+}
+.iconSm { width: 30px; height: 30px; }
+.iconMd { width: 36px; height: 36px; }
+.iconBordered { border-color: var(--color-border); background: var(--color-surface); }
