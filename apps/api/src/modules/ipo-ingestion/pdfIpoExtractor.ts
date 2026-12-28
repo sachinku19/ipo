@@ -333,31 +333,41 @@ export async function extractTextViaPython(
   documentId: string,
   contentBase64: string
 ): Promise<{ pageCount: number; fullText: string; errors: string[] }> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 30_000);
-  try {
-    const res = await fetch(`${env.ANALYTICS_SERVICE_URL.replace(/\/+$/, '')}/api/v1/ai/extract`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ document_id: documentId, content_base64: contentBase64 }),
-      signal: controller.signal,
-    });
-    if (!res.ok) {
-      throw new Error(`Python PDF extraction service returned HTTP ${res.status}`);
+  let lastErr: unknown = null;
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 45_000);
+    try {
+      const res = await fetch(`${env.ANALYTICS_SERVICE_URL.replace(/\/+$/, '')}/api/v1/ai/extract`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ document_id: documentId, content_base64: contentBase64 }),
+        signal: controller.signal,
+      });
+      if (!res.ok) {
+        throw new Error(`Python PDF extraction service returned HTTP ${res.status}`);
+      }
+      const json = (await res.json()) as any;
+      const pages: Array<{ page_number?: number; pageNumber?: number; text?: string }> = json?.data?.pages ?? [];
+      const fullText = pages
+        .map((p) => `--- PAGE ${p.page_number ?? p.pageNumber ?? '?'} ---\n${String(p.text ?? '').trim()}`)
+        .join('\n\n');
+      return {
+        pageCount: Number(json?.data?.page_count ?? pages.length),
+        fullText,
+        errors: Array.isArray(json?.data?.errors) ? json.data.errors.map(String) : [],
+      };
+    } catch (err) {
+      lastErr = err;
+      if (attempt < 2) {
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+    } finally {
+      clearTimeout(timer);
     }
-    const json = (await res.json()) as any;
-    const pages: Array<{ page_number?: number; pageNumber?: number; text?: string }> = json?.data?.pages ?? [];
-    const fullText = pages
-      .map((p) => `--- PAGE ${p.page_number ?? p.pageNumber ?? '?'} ---\n${String(p.text ?? '').trim()}`)
-      .join('\n\n');
-    return {
-      pageCount: Number(json?.data?.page_count ?? pages.length),
-      fullText,
-      errors: Array.isArray(json?.data?.errors) ? json.data.errors.map(String) : [],
-    };
-  } finally {
-    clearTimeout(timer);
   }
+  const msg = lastErr instanceof Error ? lastErr.message : 'PDF service unreachable';
+  throw new Error(`Unable to extract PDF text via Python service (${msg}). If Render free tier was sleeping, retry in 10 seconds.`);
 }
 
 export async function extractStructuredIpoFromPdf(params: {
@@ -387,15 +397,18 @@ export async function extractStructuredIpoFromPdf(params: {
   const aiResp = await provider.generate({
     systemPrompt: EXTRACTION_SYSTEM_PROMPT,
     userPrompt: `Extract all structured Indian IPO data from "${params.filename}" (${extracted.pageCount} pages):\n\n${clippedText}`,
-    maxTokens: 4096,
+    maxTokens: 8192,
+    timeoutMs: 45_000,
+    jsonMode: true,
   });
 
   const jsonString = stripJsonFences(aiResp.text);
   let rawParsed: unknown;
   try {
     rawParsed = JSON.parse(jsonString);
-  } catch {
-    throw new Error('AI returned malformed JSON while parsing this PDF. Please retry extraction.');
+  } catch (err) {
+    console.warn('[pdf-ingest] JSON parse failed:', err instanceof Error ? err.message : 'parse error');
+    throw new Error('AI returned incomplete JSON for this PDF (likely hit output limit). Please try again or upload a concise research summary PDF.');
   }
 
   const validated = extractedIpoPayloadSchema.parse(rawParsed);

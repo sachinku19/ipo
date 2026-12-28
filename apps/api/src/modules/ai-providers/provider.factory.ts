@@ -5,6 +5,8 @@ export interface AiGenerationRequest {
   systemPrompt: string;
   userPrompt: string;
   maxTokens?: number;
+  timeoutMs?: number;
+  jsonMode?: boolean;
 }
 
 export interface AiGenerationResponse {
@@ -40,7 +42,7 @@ class GeminiProvider implements AiProviderAdapter {
   }
   async generate(req: AiGenerationRequest): Promise<AiGenerationResponse> {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), env.AI_TIMEOUT_MS);
+    const timer = setTimeout(() => controller.abort(), req.timeoutMs ?? env.AI_TIMEOUT_MS);
     try {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
         this.modelName
@@ -54,6 +56,7 @@ class GeminiProvider implements AiProviderAdapter {
           generationConfig: {
             maxOutputTokens: req.maxTokens ?? 1024,
             temperature: 0.2,
+            ...(req.jsonMode ? { responseMimeType: 'application/json' } : {}),
             ...(this.modelName.includes('2.5') ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
           },
         }),
@@ -83,7 +86,7 @@ class OpenAiProvider implements AiProviderAdapter {
   }
   async generate(req: AiGenerationRequest): Promise<AiGenerationResponse> {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), env.AI_TIMEOUT_MS);
+    const timer = setTimeout(() => controller.abort(), req.timeoutMs ?? env.AI_TIMEOUT_MS);
     try {
       const res = await fetch('https://api.openai.com/v1/chat/completions', {
         method: 'POST',
@@ -99,6 +102,7 @@ class OpenAiProvider implements AiProviderAdapter {
           ],
           temperature: 0.2,
           max_tokens: req.maxTokens ?? 700,
+          ...(req.jsonMode ? { response_format: { type: 'json_object' } } : {}),
         }),
         signal: controller.signal,
       });

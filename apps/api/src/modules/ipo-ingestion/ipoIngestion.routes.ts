@@ -1,7 +1,7 @@
 import express, { Router } from 'express';
 import { z } from 'zod';
 import { env } from '../../config/env.js';
-import { HttpErrors } from '../../utils/apiError.js';
+import { AppError, HttpErrors } from '../../utils/apiError.js';
 import { sendSuccess } from '../../utils/apiResponse.js';
 import { asyncHandler } from '../../utils/asyncHandler.js';
 import { validateBody } from '../../middleware/validate.js';
@@ -41,11 +41,18 @@ ipoIngestionRouter.post(
       throw HttpErrors.badRequest('Uploaded file does not match a valid PDF header (%PDF-).');
     }
 
-    const draft = await extractStructuredIpoFromPdf({
-      filename,
-      contentBase64,
-      actorId: req.admin!.id,
-    });
+    let draft;
+    try {
+      draft = await extractStructuredIpoFromPdf({
+        filename,
+        contentBase64,
+        actorId: req.admin!.id,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'PDF extraction failed.';
+      console.error('[pdf-ingest] extract failed:', msg);
+      throw new AppError(502, 'PDF_EXTRACTION_FAILED', msg);
+    }
 
     recordAuditEvent({
       actorId: req.admin!.id,
@@ -92,11 +99,18 @@ ipoIngestionRouter.post(
   express.json({ limit: '2mb' }),
   asyncHandler(async (req, res) => {
     const id = String(req.params.id);
-    const result = await publishExtractedIpo({
-      draftId: id,
-      rawPayload: req.body?.payload ?? req.body,
-      actorId: req.admin!.id,
-    });
+    let result;
+    try {
+      result = await publishExtractedIpo({
+        draftId: id,
+        rawPayload: req.body?.payload ?? req.body,
+        actorId: req.admin!.id,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Publishing IPO failed.';
+      console.error('[pdf-ingest] publish failed:', msg);
+      throw new AppError(502, 'PDF_PUBLISH_FAILED', msg);
+    }
 
     recordAuditEvent({
       actorId: req.admin!.id,
