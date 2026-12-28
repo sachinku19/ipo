@@ -669,16 +669,18 @@ export async function publishExtractedIpo(params: {
   };
 
   if (getDatabaseStatus().connected) {
+    // Never write string `_id` into IpoModel (uses default ObjectId) or inside $set on updates (immutable)
+    const { id: _ignoredIpoId, ...ipoWrite } = ipoRecord;
     await IpoModel.findOneAndUpdate(
       { slug },
-      { $set: { ...ipoRecord, _id: ipoRecord.id } },
+      { $set: ipoWrite },
       { upsert: true, new: true }
     );
     await IpoResearchModel.findOneAndUpdate(
       { slug },
       {
+        $setOnInsert: { _id: `res-${slug}` },
         $set: {
-          _id: `res-${slug}`,
           slug,
           companyName: p.companyName,
           companyProfile,
@@ -704,7 +706,8 @@ export async function publishExtractedIpo(params: {
       },
       { upsert: true, new: true }
     );
-    await IngestionDraftModel.findByIdAndUpdate(existing._id, { $set: updatedDraft });
+    const { _id: _ignoredDraftId, ...draftWrite } = updatedDraft;
+    await IngestionDraftModel.findByIdAndUpdate(existing._id, { $set: draftWrite });
     await invalidateIpoCache();
   } else {
     memoryDrafts.set(existing._id, updatedDraft);
