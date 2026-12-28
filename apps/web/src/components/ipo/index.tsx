@@ -151,10 +151,10 @@ export function IpoWatchlistButton({
       className={`${styles.watchBtn} ${saved ? styles.watchBtnSaved : ''}`}
       onClick={onToggle}
       aria-pressed={saved}
-      title="Saved locally in this browser. Account sync arrives in Stage 3."
+      title={saved ? 'Remove from Watchlist' : 'Add to Watchlist'}
     >
       <Bookmark size={13} fill={saved ? 'currentColor' : 'none'} strokeWidth={1.9} />
-      {!compact && <span>{saved ? 'Saved locally' : 'Watchlist'}</span>}
+      {!compact && <span>{saved ? 'Saved' : 'Watchlist'}</span>}
     </button>
   );
 }
