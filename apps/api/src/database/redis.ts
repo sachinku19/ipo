@@ -12,11 +12,13 @@ const REVOKED_JTI_PREFIX = 'ipovista:revoked-jti:';
 const memoryRevokedJtis = new Set<string>();
 
 let client: Redis | null = null;
+let lastErrorMsg = '';
 let lastErrorLoggedAt = 0;
 
 function logRedisWarning(msg: string) {
   const now = Date.now();
-  if (now - lastErrorLoggedAt > 30_000) {
+  if (msg !== lastErrorMsg || now - lastErrorLoggedAt > 30_000) {
+    lastErrorMsg = msg;
     lastErrorLoggedAt = now;
     console.warn(`[redis] ${msg}`);
   }
@@ -26,7 +28,7 @@ function getClient(): Redis | null {
   if (!env.REDIS_URL) return null;
   if (client) return client;
 
-  const trimmed = env.REDIS_URL.trim();
+  const trimmed = env.REDIS_URL.trim().replace(/^['"]|['"]$/g, '');
   let parsed: URL;
   try {
     parsed = new URL(trimmed);
@@ -44,15 +46,22 @@ function getClient(): Redis | null {
     const useTls = parsed.protocol === 'rediss:';
     client = new Redis(trimmed, {
       lazyConnect: true,
-      enableOfflineQueue: false,
+      enableReadyCheck: true,
       maxRetriesPerRequest: 1,
-      connectTimeout: 4000,
-      ...(useTls ? { tls: {} } : {}),
-      retryStrategy: (times: number) => (times > 3 ? null : Math.min(times * 500, 2000)),
+      connectTimeout: 8000,
+      family: 0,
+      ...(useTls ? { tls: { servername: parsed.hostname } } : {}),
+      retryStrategy: (times: number) => (times > 5 ? null : Math.min(times * 500, 3000)),
+    });
+
+    client.on('ready', () => {
+      lastErrorMsg = '';
+      console.info(`[redis] Ready (${parsed.hostname}:${parsed.port || '6379'}).`);
     });
 
     client.on('error', (err: Error) => {
-      logRedisWarning(`connection error: ${err.message}`);
+      // Never print REDIS_URL or credentials in error logs
+      logRedisWarning(`connection error (${parsed.hostname}): ${err.message}`);
     });
 
     return client;
