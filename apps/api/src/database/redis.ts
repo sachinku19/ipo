@@ -43,7 +43,11 @@ function getClient(): Redis | null {
   }
 
   try {
-    const useTls = parsed.protocol === 'rediss:';
+    // Upstash Redis endpoints (*.upstash.io) strictly require TLS even if REDIS_URL uses redis://
+    const useTls = parsed.protocol === 'rediss:' || parsed.hostname.endsWith('.upstash.io');
+    console.info(
+      `[redis] Initializing ${parsed.hostname}:${parsed.port || '6379'} (protocol=${parsed.protocol}, tls=${useTls}, user=${parsed.username || 'none'}, passSet=${parsed.password.length > 0})`
+    );
     client = new Redis(trimmed, {
       lazyConnect: true,
       enableReadyCheck: true,
@@ -102,7 +106,12 @@ export async function connectRedis(): Promise<void> {
       console.info('[redis] Connected successfully.');
     }
   } catch (err) {
-    logRedisWarning(`startup connection skipped (fallback active): ${err instanceof Error ? err.message : 'error'}`);
+    const msg = err instanceof Error ? err.message : 'error';
+    const hint =
+      msg === 'Connection is closed.'
+        ? ' Server closed socket during handshake (usually mismatched password, or TLS mismatch).'
+        : '';
+    logRedisWarning(`startup connection skipped (fallback active): ${msg}${hint}`);
   }
 }
 
