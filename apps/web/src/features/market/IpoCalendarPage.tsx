@@ -31,7 +31,7 @@ export function IpoCalendarPage() {
   const [filter, setFilter] = useState<EventKind>('ALL');
   const query = useQuery({
     queryKey: ['ipo-calendar-records'],
-    queryFn: () => fetchIpoList({ page: 1, limit: 100, sortBy: 'openDate', sortOrder: 'desc' }),
+    queryFn: () => fetchIpoList({ page: 1, limit: 50, sortBy: 'openDate', sortOrder: 'desc' }),
   });
 
   const events = useMemo(() => {
