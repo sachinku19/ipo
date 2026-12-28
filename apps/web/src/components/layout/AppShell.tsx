@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Bell, Menu, PanelLeftClose, PanelLeftOpen, Shield, User } from 'lucide-react';
 import { ROUTE_PATHS } from '@ipovista/config';
 import { NAV_ITEMS } from '../navigation/navConfig';
+import { prefetchRouteChunk } from '../../app/router/routePreloaders';
 import { useTheme } from '../../app/providers/ThemeProvider';
 import { useAuth } from '../../app/providers/AuthProvider';
 import { ThemeToggleButton } from '../../features/settings/ThemeSelector';
@@ -17,8 +18,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
   const navigate = useNavigate();
+  const location = useLocation();
   const { resolved } = useTheme();
   const { user, loading } = useAuth();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [location.pathname]);
   const logoSrc = resolved === 'dark' ? '/brand/logo-dark.svg' : '/brand/logo.svg';
   const symbolSrc = resolved === 'dark' ? '/brand/logo-symbol-dark.svg' : '/brand/logo-symbol.svg';
 
@@ -63,6 +69,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                       key={item.to}
                       to={item.to}
                       end={item.end}
+                      onMouseEnter={() => prefetchRouteChunk(item.to)}
+                      onFocus={() => prefetchRouteChunk(item.to)}
                       className={({ isActive }) =>
                         `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`
                       }
@@ -91,6 +99,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <Tooltip content="Admin Control Centre" placement="right">
                     <NavLink
                       to={ROUTE_PATHS.admin}
+                      onMouseEnter={() => prefetchRouteChunk(ROUTE_PATHS.admin)}
+                      onFocus={() => prefetchRouteChunk(ROUTE_PATHS.admin)}
                       className={({ isActive }) =>
                         `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`
                       }
@@ -102,6 +112,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                 ) : (
                   <NavLink
                     to={ROUTE_PATHS.admin}
+                    onMouseEnter={() => prefetchRouteChunk(ROUTE_PATHS.admin)}
+                    onFocus={() => prefetchRouteChunk(ROUTE_PATHS.admin)}
                     className={({ isActive }) =>
                       `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`
                     }
@@ -179,7 +191,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className={styles.content}>{children}</main>
+        <main key={location.pathname} className={`${styles.content} ipovista-route-enter`}>
+          {children}
+        </main>
       </div>
 
       {/* Mobile bottom tab navigation (touch-friendly & Capacitor-ready) */}

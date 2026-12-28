@@ -30,7 +30,7 @@ export function InvestorDashboardPage() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
       <PageHeader
-        title="My IPO Dashboard"
+        title="My IPO"
         description="Your personal workspace — derived strictly from your saved watchlist, applications, and portfolio records."
         breadcrumb={[{ label: 'Dashboard', to: ROUTE_PATHS.overview }, { label: 'My IPO' }]}
       />

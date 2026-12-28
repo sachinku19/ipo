@@ -3,7 +3,6 @@ import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-
 import { ROUTE_PATHS } from '@ipovista/config';
 import { AppShell } from '../../components/layout/AppShell';
 import { SeoHead } from '../../components/seo/SeoHead';
-import { Skeleton } from '../../components/ui';
 
 function LegacyIpoRedirect() {
   const { slug } = useParams();
@@ -197,7 +196,7 @@ const ModuleStagePage = lazy(() =>
 export function AppRouter() {
   return (
     <BrowserRouter>
-      <Suspense fallback={<Skeleton height={280} />}>
+      <Suspense fallback={<div className="ipovista-top-progress" aria-label="Loading page" />}>
         <Routes>
           {/* Separate Admin Control Centre layout */}
           <Route path="/admin" element={<AdminLayout><AdminOverviewPage /></AdminLayout>} />
@@ -224,7 +223,7 @@ export function AppRouter() {
             path="/*"
             element={
               <AppShell>
-                <Suspense fallback={<Skeleton height={280} />}>
+                <Suspense fallback={<div className="ipovista-top-progress" aria-label="Loading page" />}>
                   <Routes>
             <Route path={ROUTE_PATHS.root} element={<HomePage />} />
             <Route path="/login" element={<LoginPage />} />
@@ -344,7 +343,7 @@ export function AppRouter() {
             <Route path={ROUTE_PATHS.aiResearchDocuments} element={<PrivateRoute title="IPO Document Explorer" path="/ai-research/documents"><AiDocumentsPage /></PrivateRoute>} />
             <Route path={ROUTE_PATHS.aiResearchIpo} element={<PrivateRoute title="IPO AI Research" path="/ai-research"><AiChatWorkspacePage /></PrivateRoute>} />
             <Route path={ROUTE_PATHS.ipoCalendar} element={<IpoCalendarPage />} />
-            <Route path={ROUTE_PATHS.myDashboard} element={<PrivateRoute title="My Dashboard" path="/my-dashboard"><InvestorDashboardPage /></PrivateRoute>} />
+            <Route path={ROUTE_PATHS.myDashboard} element={<Navigate to={ROUTE_PATHS.myIpo} replace />} />
             <Route path={ROUTE_PATHS.myIpo} element={<PrivateRoute title="My IPO" path="/my-ipo"><InvestorDashboardPage /></PrivateRoute>} />
             <Route path={ROUTE_PATHS.allotmentCentre} element={<AllotmentCentrePage />} />
             <Route path={ROUTE_PATHS.watchlist} element={<PrivateRoute title="Watchlist" path="/my-ipo/watchlist"><WatchlistPage /></PrivateRoute>} />

@@ -41,10 +41,10 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Compare IPOs', to: ROUTE_PATHS.compareAdvanced, icon: Scale, group: 'Research', stage: 'Stage 5' },
   { label: 'Learn Centre', to: ROUTE_PATHS.learn, icon: BookOpen, group: 'Research', stage: 'Stage 5' },
   { label: 'Methodology', to: ROUTE_PATHS.methodology, icon: ShieldCheck, group: 'Research', stage: 'Stage 5' },
-  { label: 'My IPO', to: ROUTE_PATHS.myDashboard, icon: Briefcase, group: 'Investor Desk', stage: 'Stage 5' },
+  { label: 'My IPO', to: ROUTE_PATHS.myIpo, icon: Briefcase, group: 'Investor Desk', stage: 'Stage 5' },
   { label: 'Allotment Centre', to: ROUTE_PATHS.allotmentCentre, icon: CheckCircle2, group: 'Investor Desk', stage: 'Stage 5', mobilePrimary: true },
   { label: 'Watchlist', to: ROUTE_PATHS.watchlist, icon: Bookmark, group: 'Investor Desk', stage: 'Stage 5' },
   { label: 'My Applications', to: ROUTE_PATHS.myApplications, icon: Briefcase, group: 'Investor Desk', stage: 'Stage 5' },
   { label: 'Portfolio', to: ROUTE_PATHS.myPortfolio, icon: BarChart3, group: 'Investor Desk', stage: 'Stage 5' },
-  { label: 'Settings', to: ROUTE_PATHS.settingsPreferences, icon: Settings, group: 'Investor Desk', stage: 'Stage 5' },
+  { label: 'Settings', to: ROUTE_PATHS.settings, icon: Settings, group: 'Investor Desk', stage: 'Stage 5' },
 ];
