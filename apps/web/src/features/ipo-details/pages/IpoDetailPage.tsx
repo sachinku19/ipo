@@ -207,7 +207,7 @@ export function IpoDetailPage() {
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             <IpoStatusBadge status={ipo.status} />
             <IpoCategoryBadge category={ipo.category} />
-            <IpoWatchlistButton saved={watchlist.isSaved(ipo.slug)} onToggle={() => watchlist.toggle(ipo.slug)} />
+            <IpoWatchlistButton saved={watchlist.isSaved(ipo.slug)} onToggle={() => watchlist.toggle(ipo.slug, ipo.companyName)} />
             <Button
               variant="secondary"
               size="sm"

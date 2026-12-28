@@ -393,7 +393,7 @@ export function IpoExplorerPage() {
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                           <IpoWatchlistButton
                             saved={watchlist.isSaved(ipo.slug)}
-                            onToggle={() => watchlist.toggle(ipo.slug)}
+                            onToggle={() => watchlist.toggle(ipo.slug, ipo.companyName)}
                             compact
                           />
                           <Link to={`/ipos/${ipo.slug}`}>
@@ -441,7 +441,7 @@ export function IpoExplorerPage() {
                 key={ipo.id}
                 ipo={ipo}
                 saved={watchlist.isSaved(ipo.slug)}
-                onToggleWatchlist={() => watchlist.toggle(ipo.slug)}
+                onToggleWatchlist={() => watchlist.toggle(ipo.slug, ipo.companyName)}
               />
             ))}
           </div>

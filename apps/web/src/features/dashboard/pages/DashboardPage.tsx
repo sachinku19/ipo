@@ -187,7 +187,7 @@ export function DashboardPage() {
             <IpoCard
               ipo={overview.featuredIpo}
               saved={watchlist.isSaved(overview.featuredIpo.slug)}
-              onToggleWatchlist={() => watchlist.toggle(overview.featuredIpo!.slug)}
+              onToggleWatchlist={() => watchlist.toggle(overview.featuredIpo!.slug, overview.featuredIpo!.companyName)}
             />
             <p className={styles.fixtureNote}>
               Ranking rule: {overview.featuredRankingRule}

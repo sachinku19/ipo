@@ -8,8 +8,8 @@ import { Button, Card, EmptyState, Input, PageHeader, Skeleton } from '../../com
 
 export function WatchlistPage() {
   const qc = useQueryClient();
-  const [slug, setSlug] = useState('anjali-labtech-ipo');
-  const [companyName, setCompanyName] = useState('Anjali Labtech');
+  const [slug, setSlug] = useState('');
+  const [companyName, setCompanyName] = useState('');
   const [notes, setNotes] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -18,6 +18,8 @@ export function WatchlistPage() {
     mutationFn: () => addWatchlist({ ipoSlug: slug.trim(), companyName: companyName.trim() || undefined, notes: notes.trim() || undefined }),
     onSuccess: () => {
       setNotes('');
+      setSlug('');
+      setCompanyName('');
       setErrorMsg(null);
       void qc.invalidateQueries({ queryKey: ['watchlist'] });
       void qc.invalidateQueries({ queryKey: ['notifications'] });
@@ -42,7 +44,7 @@ export function WatchlistPage() {
       <PageHeader
         title="IPO Watchlist"
         description="Save IPOs you want to research. Duplicate entries are automatically prevented."
-        breadcrumb={[{ label: 'My IPO', to: ROUTE_PATHS.myDashboard }, { label: 'Watchlist' }]}
+        breadcrumb={[{ label: 'My IPO', to: ROUTE_PATHS.myIpo }, { label: 'Watchlist' }]}
       />
 
       <Card compact>
