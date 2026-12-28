@@ -172,6 +172,12 @@ const AdminSupportPage = lazy(() =>
 const AdminPdfIngestPage = lazy(() =>
   import('../../features/admin/AdminPdfIngestPage').then((m) => ({ default: m.AdminPdfIngestPage }))
 );
+const MarketPulsePage = lazy(() =>
+  import('../../features/market/MarketPulsePage').then((m) => ({ default: m.MarketPulsePage }))
+);
+const IpoCalendarPage = lazy(() =>
+  import('../../features/market/IpoCalendarPage').then((m) => ({ default: m.IpoCalendarPage }))
+);
 const EnterpriseWorkspacesPage = lazy(() =>
   import('../../features/enterprise/EnterprisePages').then((m) => ({ default: m.EnterpriseWorkspacesPage }))
 );
@@ -330,23 +336,14 @@ export function AppRouter() {
             <Route path={ROUTE_PATHS.gmpDetail} element={<GmpDetailPage />} />
             <Route path={ROUTE_PATHS.gmpTracker} element={<Navigate to={ROUTE_PATHS.gmp} replace />} />
             <Route path={ROUTE_PATHS.subscription} element={<SubscriptionDashboardPage />} />
+            <Route path={ROUTE_PATHS.marketPulse} element={<MarketPulsePage />} />
             <Route path={ROUTE_PATHS.listingCalculator} element={<ListingCalculatorPage />} />
             <Route path={ROUTE_PATHS.aiResearch} element={<AiDashboardPage />} />
             <Route path={ROUTE_PATHS.aiResearchChat} element={<PrivateRoute title="AI Research Workspace" path="/ai-research/chat"><AiChatWorkspacePage /></PrivateRoute>} />
             <Route path={ROUTE_PATHS.aiResearchReports} element={<PrivateRoute title="AI Research Reports" path="/ai-research/reports"><AiReportsPage /></PrivateRoute>} />
             <Route path={ROUTE_PATHS.aiResearchDocuments} element={<PrivateRoute title="IPO Document Explorer" path="/ai-research/documents"><AiDocumentsPage /></PrivateRoute>} />
             <Route path={ROUTE_PATHS.aiResearchIpo} element={<PrivateRoute title="IPO AI Research" path="/ai-research"><AiChatWorkspacePage /></PrivateRoute>} />
-            <Route
-              path={ROUTE_PATHS.ipoCalendar}
-              element={
-                <ModuleStagePage
-                  title="IPO Calendar"
-                  description="Chronological schedule of bidding opens, closes, allotment dates, and listings."
-                  plannedStage="Stage 3"
-                  note="Timeline fields follow ISO-8601 date contracts defined in @ipovista/shared-types."
-                />
-              }
-            />
+            <Route path={ROUTE_PATHS.ipoCalendar} element={<IpoCalendarPage />} />
             <Route path={ROUTE_PATHS.myDashboard} element={<PrivateRoute title="My Dashboard" path="/my-dashboard"><InvestorDashboardPage /></PrivateRoute>} />
             <Route path={ROUTE_PATHS.myIpo} element={<PrivateRoute title="My IPO" path="/my-ipo"><InvestorDashboardPage /></PrivateRoute>} />
             <Route path={ROUTE_PATHS.allotmentCentre} element={<AllotmentCentrePage />} />

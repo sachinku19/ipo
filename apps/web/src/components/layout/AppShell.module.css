@@ -140,6 +140,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  flex-shrink: 0;
+  min-width: 0;
 }
 
 .profilePill {
@@ -154,11 +156,20 @@
   font-weight: 500;
   color: var(--color-text);
   cursor: pointer;
+  max-width: 175px;
+  min-width: 0;
+}
+
+.profileLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .avatar {
   width: 24px;
   height: 24px;
+  flex-shrink: 0;
   border-radius: var(--radius-full);
   background: var(--color-accent-light);
   color: var(--color-accent);
