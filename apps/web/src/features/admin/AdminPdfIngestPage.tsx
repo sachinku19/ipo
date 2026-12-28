@@ -42,6 +42,32 @@ function linesToArray(val: string): string[] {
     .filter(Boolean);
 }
 
+function getTodayIst(): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+}
+
+function autoStatusFromDates(
+  next: Pick<ExtractedIpoDraftPayload, 'openDate' | 'closeDate' | 'allotmentDate' | 'listingDate' | 'status'>
+): ExtractedIpoDraftPayload['status'] {
+  if (next.status === 'WITHDRAWN') return 'WITHDRAWN';
+  const today = getTodayIst();
+  const open = next.openDate?.slice(0, 10) || null;
+  const close = next.closeDate?.slice(0, 10) || null;
+  const allotment = next.allotmentDate?.slice(0, 10) || null;
+  const listing = next.listingDate?.slice(0, 10) || null;
+  if (listing && today >= listing) return 'LISTED';
+  if (allotment && today >= allotment) return 'ALLOTTED';
+  if (close && today > close) return 'CLOSED';
+  if (open && today >= open && (!close || today <= close)) return 'OPEN';
+  if (open && today < open) return 'UPCOMING';
+  return next.status;
+}
+
 export function AdminPdfIngestPage() {
   const qc = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -152,7 +178,14 @@ export function AdminPdfIngestPage() {
   };
 
   const update = <K extends keyof ExtractedIpoDraftPayload>(key: K, value: ExtractedIpoDraftPayload[K]) => {
-    setDraft((prev) => (prev ? { ...prev, [key]: value } : prev));
+    setDraft((prev) => {
+      if (!prev) return prev;
+      const next = { ...prev, [key]: value };
+      if (key === 'openDate' || key === 'closeDate' || key === 'allotmentDate' || key === 'listingDate') {
+        next.status = autoStatusFromDates(next);
+      }
+      return next;
+    });
   };
 
   const pct =
@@ -353,20 +386,25 @@ export function AdminPdfIngestPage() {
                       { value: 'BSE', label: 'BSE' },
                     ]}
                   />
-                  <Select
-                    label="Status"
-                    value={draft.status}
-                    onChange={(e) => update('status', e.target.value as ExtractedIpoDraftPayload['status'])}
-                    options={[
-                      { value: 'ANNOUNCED', label: 'Announced' },
-                      { value: 'UPCOMING', label: 'Upcoming' },
-                      { value: 'OPEN', label: 'Open' },
-                      { value: 'CLOSED', label: 'Closed' },
-                      { value: 'ALLOTTED', label: 'Allotted' },
-                      { value: 'LISTED', label: 'Listed' },
-                      { value: 'WITHDRAWN', label: 'Withdrawn' },
-                    ]}
-                  />
+                  <div className={styles.field}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <label className={styles.label}>Status</label>
+                      <Badge tone="accent">Auto (IST dates)</Badge>
+                    </div>
+                    <Select
+                      value={draft.status}
+                      onChange={(e) => update('status', e.target.value as ExtractedIpoDraftPayload['status'])}
+                      options={[
+                        { value: 'ANNOUNCED', label: 'Announced' },
+                        { value: 'UPCOMING', label: 'Upcoming' },
+                        { value: 'OPEN', label: 'Open' },
+                        { value: 'CLOSED', label: 'Closed' },
+                        { value: 'ALLOTTED', label: 'Allotted' },
+                        { value: 'LISTED', label: 'Listed' },
+                        { value: 'WITHDRAWN', label: 'Withdrawn (manual override)' },
+                      ]}
+                    />
+                  </div>
                   <Input label="Industry" value={draft.industry ?? ''} onChange={(e) => update('industry', e.target.value || null)} />
                   <Input label="Registrar" value={draft.registrar ?? ''} onChange={(e) => update('registrar', e.target.value || null)} />
                 </div>

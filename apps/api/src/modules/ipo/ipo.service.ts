@@ -12,6 +12,7 @@ import { getDatabaseStatus } from '../../database/connection.js';
 import { cacheGetJson, cacheSetJson, IPO_LIST_CACHE_KEY } from '../../database/redis.js';
 import { loadDevelopmentFixtures } from './fixtures/anjaliLabtech.fixture.js';
 import { IpoModel } from './ipo.model.js';
+import { deriveIpoStatusFromDates } from './ipo.status.js';
 import {
   applyIpoFilters,
   computeFilterOptions,
@@ -45,7 +46,15 @@ function mapMongoDoc(doc: any): IpoRecord {
     allotmentDate: doc.allotmentDate ?? null,
     dematRefundDate: doc.dematRefundDate ?? null,
     listingDate: doc.listingDate ?? null,
-    status: doc.status,
+    status: deriveIpoStatusFromDates(
+      {
+        openDate: doc.openDate ?? null,
+        closeDate: doc.closeDate ?? null,
+        allotmentDate: doc.allotmentDate ?? null,
+        listingDate: doc.listingDate ?? null,
+      },
+      doc.status
+    ),
     sourceStatus: doc.sourceStatus ?? 'PROVIDER_REPORTED',
     subscriptionSummary: doc.subscriptionSummary ?? null,
     listingGainPct: doc.listingGainPct ?? null,

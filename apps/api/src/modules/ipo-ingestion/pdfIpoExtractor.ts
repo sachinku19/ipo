@@ -17,6 +17,7 @@ import { getDatabaseStatus } from '../../database/connection.js';
 import { invalidateIpoCache } from '../../database/redis.js';
 import { getAiProvider } from '../ai-providers/provider.factory.js';
 import { IpoModel } from '../ipo/ipo.model.js';
+import { deriveIpoStatusFromDates } from '../ipo/ipo.status.js';
 import { IngestionDraftModel, IpoResearchModel, type IngestionDraftDoc } from './ipoResearch.model.js';
 
 const nullableNum = z.preprocess(
@@ -418,6 +419,15 @@ export async function extractStructuredIpoFromPdf(params: {
   validated.allotmentDate = normalizeIsoDate(validated.allotmentDate);
   validated.dematRefundDate = normalizeIsoDate(validated.dematRefundDate);
   validated.listingDate = normalizeIsoDate(validated.listingDate);
+  validated.status = deriveIpoStatusFromDates(
+    {
+      openDate: validated.openDate,
+      closeDate: validated.closeDate,
+      allotmentDate: validated.allotmentDate,
+      listingDate: validated.listingDate,
+    },
+    validated.status
+  );
 
   const stats = computeCompleteness(validated);
 
@@ -502,6 +512,22 @@ export async function publishExtractedIpo(params: {
     p.subscription.nii !== null ||
     p.subscription.retail !== null;
 
+  const openDate = normalizeIsoDate(p.openDate);
+  const closeDate = normalizeIsoDate(p.closeDate);
+  const allotmentDate = normalizeIsoDate(p.allotmentDate);
+  const dematRefundDate = normalizeIsoDate(p.dematRefundDate);
+  const listingDate = normalizeIsoDate(p.listingDate);
+  const computedStatus = deriveIpoStatusFromDates(
+    { openDate, closeDate, allotmentDate, listingDate },
+    p.status
+  );
+  p.openDate = openDate;
+  p.closeDate = closeDate;
+  p.allotmentDate = allotmentDate;
+  p.dematRefundDate = dematRefundDate;
+  p.listingDate = listingDate;
+  p.status = computedStatus;
+
   const ipoRecord: IpoRecord = {
     id: `pdf-${slug}`,
     name: p.companyName.toLowerCase().endsWith('ipo') ? p.companyName : `${p.companyName} IPO`,
@@ -522,12 +548,12 @@ export async function publishExtractedIpo(params: {
     offerForSale: p.offerForSaleCr,
     issueUnit: 'INR_CRORE',
     announcementDate: null,
-    openDate: normalizeIsoDate(p.openDate),
-    closeDate: normalizeIsoDate(p.closeDate),
-    allotmentDate: normalizeIsoDate(p.allotmentDate),
-    dematRefundDate: normalizeIsoDate(p.dematRefundDate),
-    listingDate: normalizeIsoDate(p.listingDate),
-    status: p.status,
+    openDate,
+    closeDate,
+    allotmentDate,
+    dematRefundDate,
+    listingDate,
+    status: computedStatus,
     sourceStatus: 'VERIFIED_OFFICIAL',
     subscriptionSummary: hasSub
       ? {
