@@ -36,95 +36,153 @@ class DisabledProvider implements AiProviderAdapter {
 
 class GeminiProvider implements AiProviderAdapter {
   readonly providerName = 'gemini';
-  readonly modelName = env.AI_MODEL;
+  readonly modelName = env.AI_MODEL || 'gemini-2.5-flash';
   isConfigured() {
     return Boolean(env.GEMINI_API_KEY);
   }
   async generate(req: AiGenerationRequest): Promise<AiGenerationResponse> {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), req.timeoutMs ?? env.AI_TIMEOUT_MS);
-    try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-        this.modelName
-      )}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: req.systemPrompt }] },
-          contents: [{ role: 'user', parts: [{ text: req.userPrompt }] }],
-          generationConfig: {
-            maxOutputTokens: req.maxTokens ?? 1024,
-            temperature: 0.2,
-            ...(req.jsonMode ? { responseMimeType: 'application/json' } : {}),
-            ...(this.modelName.includes('2.5') ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
-          },
-        }),
-        signal: controller.signal,
-      });
-      if (!res.ok) throw new Error(`AI provider returned HTTP ${res.status}`);
-      const json = (await res.json()) as any;
-      const text = json?.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
-      if (!text) throw new Error('Empty response from AI provider.');
-      return {
-        text,
-        provider: this.providerName,
-        model: this.modelName,
-        usageTokens: json?.usageMetadata?.totalTokenCount ?? null,
-      };
-    } finally {
-      clearTimeout(timer);
+    const model = this.modelName.includes('gemini') ? this.modelName : 'gemini-2.5-flash';
+    let lastStatus = 0;
+    for (let attempt = 1; attempt <= 2; attempt += 1) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), req.timeoutMs ?? env.AI_TIMEOUT_MS);
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+          model
+        )}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: req.systemPrompt }] },
+            contents: [{ role: 'user', parts: [{ text: req.userPrompt }] }],
+            generationConfig: {
+              maxOutputTokens: req.maxTokens ?? 1024,
+              temperature: 0.2,
+              ...(req.jsonMode ? { responseMimeType: 'application/json' } : {}),
+              ...(model.includes('2.5') ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+            },
+          }),
+          signal: controller.signal,
+        });
+        if (!res.ok) {
+          lastStatus = res.status;
+          if ((res.status === 503 || res.status === 429 || res.status === 500) && attempt < 2) {
+            await new Promise((r) => setTimeout(r, 1200));
+            continue;
+          }
+          throw new Error(`AI provider (gemini) returned HTTP ${res.status}`);
+        }
+        const json = (await res.json()) as any;
+        const text = json?.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+        if (!text) throw new Error('Empty response from AI provider (gemini).');
+        return {
+          text,
+          provider: this.providerName,
+          model,
+          usageTokens: json?.usageMetadata?.totalTokenCount ?? null,
+        };
+      } finally {
+        clearTimeout(timer);
+      }
     }
+    throw new Error(`AI provider (gemini) returned HTTP ${lastStatus}`);
   }
 }
 
 class OpenAiProvider implements AiProviderAdapter {
   readonly providerName = 'openai';
-  readonly modelName = env.AI_MODEL || 'gpt-4o-mini';
+  readonly modelName = env.AI_MODEL.includes('gpt') ? env.AI_MODEL : 'gpt-4o-mini';
   isConfigured() {
     return Boolean(env.OPENAI_API_KEY);
   }
   async generate(req: AiGenerationRequest): Promise<AiGenerationResponse> {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), req.timeoutMs ?? env.AI_TIMEOUT_MS);
-    try {
-      const res = await fetch('https://api.openai.com/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${env.OPENAI_API_KEY}`,
-        },
-        body: JSON.stringify({
+    let lastStatus = 0;
+    for (let attempt = 1; attempt <= 2; attempt += 1) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), req.timeoutMs ?? env.AI_TIMEOUT_MS);
+      try {
+        const res = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${env.OPENAI_API_KEY}`,
+          },
+          body: JSON.stringify({
+            model: this.modelName,
+            messages: [
+              { role: 'system', content: req.systemPrompt },
+              { role: 'user', content: req.userPrompt },
+            ],
+            temperature: 0.2,
+            max_tokens: req.maxTokens ?? 700,
+            ...(req.jsonMode ? { response_format: { type: 'json_object' } } : {}),
+          }),
+          signal: controller.signal,
+        });
+        if (!res.ok) {
+          lastStatus = res.status;
+          if ((res.status === 503 || res.status === 429 || res.status === 500) && attempt < 2) {
+            await new Promise((r) => setTimeout(r, 1200));
+            continue;
+          }
+          throw new Error(`AI provider (openai) returned HTTP ${res.status}`);
+        }
+        const json = (await res.json()) as any;
+        const text = json?.choices?.[0]?.message?.content ?? '';
+        if (!text) throw new Error('Empty response from AI provider (openai).');
+        return {
+          text,
+          provider: this.providerName,
           model: this.modelName,
-          messages: [
-            { role: 'system', content: req.systemPrompt },
-            { role: 'user', content: req.userPrompt },
-          ],
-          temperature: 0.2,
-          max_tokens: req.maxTokens ?? 700,
-          ...(req.jsonMode ? { response_format: { type: 'json_object' } } : {}),
-        }),
-        signal: controller.signal,
-      });
-      if (!res.ok) throw new Error(`AI provider returned HTTP ${res.status}`);
-      const json = (await res.json()) as any;
-      const text = json?.choices?.[0]?.message?.content ?? '';
-      if (!text) throw new Error('Empty response from AI provider.');
-      return {
-        text,
-        provider: this.providerName,
-        model: this.modelName,
-        usageTokens: json?.usage?.total_tokens ?? null,
-      };
-    } finally {
-      clearTimeout(timer);
+          usageTokens: json?.usage?.total_tokens ?? null,
+        };
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    throw new Error(`AI provider (openai) returned HTTP ${lastStatus}`);
+  }
+}
+
+class FailoverAiProvider implements AiProviderAdapter {
+  readonly providerName: string;
+  readonly modelName: string | null;
+
+  constructor(
+    private readonly primary: AiProviderAdapter,
+    private readonly fallback: AiProviderAdapter
+  ) {
+    this.providerName = primary.providerName;
+    this.modelName = primary.modelName;
+  }
+
+  isConfigured() {
+    return this.primary.isConfigured() || this.fallback.isConfigured();
+  }
+
+  async generate(req: AiGenerationRequest): Promise<AiGenerationResponse> {
+    try {
+      return await this.primary.generate(req);
+    } catch (primaryErr) {
+      console.warn(
+        `[ai] Primary provider (${this.primary.providerName}) failed, failing over to ${this.fallback.providerName}:`,
+        primaryErr instanceof Error ? primaryErr.message : 'error'
+      );
+      return await this.fallback.generate(req);
     }
   }
 }
 
 export function getAiProvider(): AiProviderAdapter {
-  if (env.AI_PROVIDER === 'gemini' && env.GEMINI_API_KEY) return new GeminiProvider();
-  if (env.AI_PROVIDER === 'openai' && env.OPENAI_API_KEY) return new OpenAiProvider();
+  const hasGemini = Boolean(env.GEMINI_API_KEY);
+  const hasOpenAi = Boolean(env.OPENAI_API_KEY);
+  if (env.AI_PROVIDER === 'gemini' && hasGemini) {
+    return hasOpenAi ? new FailoverAiProvider(new GeminiProvider(), new OpenAiProvider()) : new GeminiProvider();
+  }
+  if (env.AI_PROVIDER === 'openai' && hasOpenAi) {
+    return hasGemini ? new FailoverAiProvider(new OpenAiProvider(), new GeminiProvider()) : new OpenAiProvider();
+  }
   return new DisabledProvider();
 }
 
