@@ -76,9 +76,12 @@ export function getRedisStatus(): RedisConnectionStatus {
 }
 
 export async function connectRedis(): Promise<void> {
+  if (!env.REDIS_URL) {
+    console.info('[redis] REDIS_URL not set; running with in-memory fallback.');
+    return;
+  }
   const redis = getClient();
   if (!redis) {
-    console.info('[redis] REDIS_URL not set; running with in-memory fallback.');
     return;
   }
   try {
