@@ -35,6 +35,7 @@ import { referralRouter } from './modules/referrals/referral.routes.js';
 import { enterpriseRouter } from './modules/enterprise/enterprise.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { upstoxRouter } from './modules/integrations/upstox.routes.js';
+import { ipoIngestionRouter } from './modules/ipo-ingestion/ipoIngestion.routes.js';
 import { seoRouter } from './modules/seo/seo.routes.js';
 
 const startedAtMs = Date.now();
@@ -170,6 +171,7 @@ export function createApp() {
   app.use(`${env.API_PREFIX}/integrations/upstox`, upstoxRouter);
   app.use(`${env.API_PREFIX}/admin/billing`, adminLimiter, adminBillingRouter);
   app.use(`${env.API_PREFIX}/admin/support`, adminLimiter, adminSupportRouter);
+  app.use(`${env.API_PREFIX}/admin/pdf-ingest`, adminLimiter, ipoIngestionRouter);
   app.use(`${env.API_PREFIX}/admin/content`, adminLimiter, adminContentRouter);
   app.use(`${env.API_PREFIX}/admin/feedback`, adminLimiter, adminFeedbackRouter);
   app.use(`${env.API_PREFIX}/admin/growth`, adminLimiter, adminGrowthRouter);

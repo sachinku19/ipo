@@ -12,6 +12,7 @@ import {
   MessageSquare,
   Plug,
   Shield,
+  Sparkles,
   TrendingUp,
   Users,
 } from 'lucide-react';
@@ -24,6 +25,7 @@ import styles from './AdminLayout.module.css';
 
 const ADMIN_NAV = [
   { to: ROUTE_PATHS.admin, label: 'Overview', icon: LayoutDashboard, end: true },
+  { to: '/admin/pdf-ingest', label: 'PDF → IPO Studio', icon: Sparkles },
   { to: ROUTE_PATHS.adminIpos, label: 'IPO Operations', icon: FileText },
   { to: ROUTE_PATHS.adminDataQuality, label: 'Data Verification', icon: CheckSquare },
   { to: ROUTE_PATHS.adminDataSources, label: 'Data Sources', icon: Database },

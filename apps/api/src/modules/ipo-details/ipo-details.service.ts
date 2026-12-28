@@ -13,6 +13,8 @@ import type {
   ValuationMetricsAtPrice,
 } from '@ipovista/shared-types';
 import { env } from '../../config/env.js';
+import { getDatabaseStatus } from '../../database/connection.js';
+import { IpoResearchModel, type IpoResearchDoc } from '../ipo-ingestion/ipoResearch.model.js';
 import {
   getFixtureCompanyProfile,
   getFixtureDocuments,
@@ -72,6 +74,61 @@ export function computeValuationAtPrice(
     enterpriseValueCr: null,
     evToEbitda: null,
   };
+}
+
+export async function loadIpoResearch(slug: string): Promise<IpoResearchDoc | null> {
+  if (!getDatabaseStatus().connected) return null;
+  try {
+    return await IpoResearchModel.findOne({ slug }).lean<IpoResearchDoc>();
+  } catch {
+    return null;
+  }
+}
+
+export async function getCompanyProfileAsync(ipo: IpoRecord): Promise<CompanyProfile | null> {
+  const research = await loadIpoResearch(ipo.slug);
+  if (research?.companyProfile) return research.companyProfile;
+  return getCompanyProfile(ipo);
+}
+
+export async function getFinancialStatementsAsync(ipo: IpoRecord): Promise<FinancialStatementPeriod[]> {
+  const research = await loadIpoResearch(ipo.slug);
+  if (research?.financialStatements && research.financialStatements.length > 0) {
+    return research.financialStatements;
+  }
+  return getFinancialStatements(ipo);
+}
+
+export async function getPeerComparisonsAsync(ipo: IpoRecord): Promise<PeerComparisonEntry[]> {
+  const research = await loadIpoResearch(ipo.slug);
+  if (research?.peers && research.peers.length > 0) return research.peers;
+  return getPeerComparisons(ipo);
+}
+
+export async function getShareholdingAsync(ipo: IpoRecord): Promise<ShareholdingStructure | null> {
+  const research = await loadIpoResearch(ipo.slug);
+  if (research?.shareholding) return research.shareholding;
+  return getShareholding(ipo);
+}
+
+export async function getIssueObjectivesAsync(ipo: IpoRecord): Promise<IssueObjective[]> {
+  const research = await loadIpoResearch(ipo.slug);
+  if (research?.objectives && research.objectives.length > 0) return research.objectives;
+  return getIssueObjectives(ipo);
+}
+
+export async function getRiskDisclosuresAsync(ipo: IpoRecord, category?: string): Promise<RiskDisclosure[]> {
+  const research = await loadIpoResearch(ipo.slug);
+  const all =
+    research?.risks && research.risks.length > 0 ? research.risks : getRiskDisclosures(ipo);
+  if (!category) return all;
+  return all.filter((r) => r.category === category);
+}
+
+export async function getDocumentsAsync(ipo: IpoRecord): Promise<IpoDocument[]> {
+  const research = await loadIpoResearch(ipo.slug);
+  if (research?.documents && research.documents.length > 0) return research.documents;
+  return getDocuments(ipo);
 }
 
 export function getCompanyProfile(ipo: IpoRecord): CompanyProfile | null {

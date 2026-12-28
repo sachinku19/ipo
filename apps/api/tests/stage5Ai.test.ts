@@ -40,7 +40,7 @@ describe('IPOVISTA Stage 5 AI Research, Documents & Reports API', () => {
   it('rejects non-PDF MIME types and invalid %PDF- headers', async () => {
     const badMime = await fetch(`${baseUrl}/documents/upload`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-admin-id': 'admin-super' },
       body: JSON.stringify({
         filename: 'notes.txt',
         mimeType: 'text/plain',
@@ -51,7 +51,7 @@ describe('IPOVISTA Stage 5 AI Research, Documents & Reports API', () => {
 
     const badMagic = await fetch(`${baseUrl}/documents/upload`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-admin-id': 'admin-super' },
       body: JSON.stringify({
         filename: 'fake.pdf',
         mimeType: 'application/pdf',
@@ -64,7 +64,7 @@ describe('IPOVISTA Stage 5 AI Research, Documents & Reports API', () => {
   it('enforces per-user privacy on uploaded documents', async () => {
     const upload = await fetch(`${baseUrl}/documents/upload`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-user-id': 'alice' },
+      headers: { 'Content-Type': 'application/json', 'x-user-id': 'alice', 'x-admin-id': 'admin-super' },
       body: JSON.stringify({
         filename: 'alice-rhp.pdf',
         mimeType: 'application/pdf',
@@ -91,7 +91,7 @@ describe('IPOVISTA Stage 5 AI Research, Documents & Reports API', () => {
 
     const del = await fetch(`${baseUrl}/documents/${docId}`, {
       method: 'DELETE',
-      headers: { 'x-user-id': 'alice' },
+      headers: { 'x-user-id': 'alice', 'x-admin-id': 'admin-super' },
     });
     assert.equal(del.status, 200);
   });

@@ -5,6 +5,7 @@ import { asyncHandler } from '../../utils/asyncHandler.js';
 import { HttpErrors } from '../../utils/apiError.js';
 import { sendSuccess } from '../../utils/apiResponse.js';
 import { validateBody } from '../../middleware/validate.js';
+import { requireAdmin, requirePermission } from '../rbac/authorization.middleware.js';
 import {
   createUploadedDocument,
   deleteDocumentEntry,
@@ -17,9 +18,12 @@ import {
 
 export const documentRouter = Router();
 
-// Allow larger JSON body strictly for PDF uploads (keeps rest of API capped at 1mb)
+// Allow larger JSON body strictly for PDF uploads (keeps rest of API capped at 1mb).
+// Admin-only: regular investors cannot upload or delete platform research PDFs.
 documentRouter.post(
   '/upload',
+  requireAdmin,
+  requirePermission('documents.review'),
   express.json({ limit: '20mb' }),
   validateBody(documentUploadSchema),
   asyncHandler(async (req, res) => {
@@ -130,6 +134,8 @@ documentRouter.get(
 
 documentRouter.delete(
   '/:documentId',
+  requireAdmin,
+  requirePermission('documents.review'),
   asyncHandler(async (req, res) => {
     const ownerId = resolveOwnerId(req.headers['x-user-id']);
     const ok = await deleteDocumentEntry(ownerId, String(req.params.documentId));

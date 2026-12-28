@@ -24,7 +24,12 @@ import { asyncHandler } from '../../utils/asyncHandler.js';
 import { validateBody } from '../../middleware/validate.js';
 import { getAiProviderStatus } from '../ai-providers/provider.factory.js';
 import { REGISTRAR_DIRECTORY } from '../allotment/allotment.routes.js';
-import { countAuditEvents, listAuditEvents, recordAuditEvent } from '../audit/audit.service.js';
+import {
+  countAuditEventsAsync,
+  listAuditEventsAsync,
+  recordAuditEvent,
+} from '../audit/audit.service.js';
+import { UserModel } from '../auth/user.model.js';
 import { IpoModel } from '../ipo/ipo.model.js';
 import { requireAdmin, requirePermission } from '../rbac/authorization.middleware.js';
 
@@ -105,17 +110,29 @@ adminRouter.get(
   '/overview',
   requirePermission('system.read'),
   asyncHandler(async (req, res) => {
-    const [py, integrations] = await Promise.all([probePythonHealth(), buildIntegrationStatuses()]);
+    const dbConnected = getDatabaseStatus().connected;
+    const [py, integrations, auditCount, dbUsersTotal, dbUsersSuspended, dbIposTotal] = await Promise.all([
+      probePythonHealth(),
+      buildIntegrationStatuses(),
+      countAuditEventsAsync(),
+      dbConnected ? UserModel.countDocuments() : Promise.resolve(usersStore.size),
+      dbConnected
+        ? UserModel.countDocuments({ suspended: true })
+        : Promise.resolve(Array.from(usersStore.values()).filter((u) => u.status === 'SUSPENDED').length),
+      dbConnected ? IpoModel.countDocuments() : Promise.resolve(0),
+    ]);
     const ipos = Array.from(managedIpos.values());
     const revs = Array.from(dataReviews.values());
-    const users = Array.from(usersStore.values());
     const ai = getAiProviderStatus();
+
+    const managedPublished = ipos.filter((i) => i.workflowState === 'PUBLISHED').length;
+    const publishedCount = dbConnected ? Math.max(dbIposTotal, managedPublished) : managedPublished;
 
     const metrics: AdminOverviewMetrics = {
       ipoOperations: {
-        managedTotal: ipos.length,
+        managedTotal: dbConnected ? Math.max(ipos.length, dbIposTotal) : ipos.length,
         drafts: ipos.filter((i) => i.workflowState === 'DRAFT').length,
-        published: ipos.filter((i) => i.workflowState === 'PUBLISHED').length,
+        published: publishedCount,
         archived: ipos.filter((i) => i.workflowState === 'ARCHIVED').length,
         pendingReviews: ipos.filter((i) => i.workflowState === 'REVIEW').length,
       },
@@ -131,16 +148,16 @@ adminRouter.get(
         aiMode: ai.mode,
       },
       userOperations: {
-        registeredUsers: users.length,
-        suspendedUsers: users.filter((u) => u.status === 'SUSPENDED').length,
+        registeredUsers: dbUsersTotal,
+        suspendedUsers: dbUsersSuspended,
       },
       infrastructure: {
         apiStatus: 'ok',
-        databaseConnected: getDatabaseStatus().connected,
+        databaseConnected: dbConnected,
         analyticsServiceStatus: py,
         gmpModuleEnabled: env.GMP_MODULE_ENABLED,
         jobsFailed: Array.from(jobsStore.values()).filter((j) => j.status === 'FAILED').length,
-        auditEventCount: countAuditEvents(),
+        auditEventCount: auditCount,
       },
       generatedAt: new Date().toISOString(),
     };
@@ -150,9 +167,44 @@ adminRouter.get(
 );
 
 // IPO Operations CRUD + revision history
-adminRouter.get('/ipos', requirePermission('ipo.read'), (req, res) => {
-  sendSuccess(res, Array.from(managedIpos.values()), 200, { requestId: req.requestId });
-});
+adminRouter.get(
+  '/ipos',
+  requirePermission('ipo.read'),
+  asyncHandler(async (req, res) => {
+    const bySlug = new Map<string, ManagedIpoRecord>();
+    for (const m of managedIpos.values()) {
+      bySlug.set(m.slug, m);
+    }
+    if (getDatabaseStatus().connected) {
+      const dbDocs = await IpoModel.find().sort({ lastUpdated: -1 }).lean<any[]>();
+      for (const d of dbDocs) {
+        if (!bySlug.has(d.slug)) {
+          bySlug.set(d.slug, {
+            id: String(d._id),
+            slug: d.slug,
+            companyName: d.companyName,
+            category: d.category,
+            exchange: d.exchange,
+            workflowState: 'PUBLISHED',
+            priceLow: d.priceBand?.low ?? null,
+            priceHigh: d.priceBand?.high ?? null,
+            lotSize: d.lotSize ?? null,
+            issueSizeCr: d.issueSize ?? null,
+            freshIssueCr: d.freshIssue ?? null,
+            ofsCr: d.offerForSale ?? null,
+            openDate: d.openDate ?? null,
+            closeDate: d.closeDate ?? null,
+            listingDate: d.listingDate ?? null,
+            version: 1,
+            updatedBy: d.source?.sourceName ?? 'mongodb',
+            updatedAt: d.lastUpdated ?? new Date().toISOString(),
+          });
+        }
+      }
+    }
+    sendSuccess(res, Array.from(bySlug.values()), 200, { requestId: req.requestId });
+  })
+);
 
 adminRouter.post('/ipos', requirePermission('ipo.create'), validateBody(adminIpoCreateSchema), (req, res) => {
   const id = `mipo-${crypto.randomUUID().slice(0, 10)}`;
@@ -428,56 +480,121 @@ adminRouter.get('/jobs', requirePermission('system.read'), (req, res) => {
   sendSuccess(res, Array.from(jobsStore.values()), 200, { requestId: req.requestId });
 });
 
-// Audit Logs (read-only immutable)
-adminRouter.get('/audit-logs', requirePermission('audit.read'), (req, res) => {
-  const resourceType = req.query.resourceType ? String(req.query.resourceType) : undefined;
-  sendSuccess(res, listAuditEvents({ resourceType }), 200, { requestId: req.requestId });
-});
+// Audit Logs (read-only immutable, backed by MongoDB when connected)
+adminRouter.get(
+  '/audit-logs',
+  requirePermission('audit.read'),
+  asyncHandler(async (req, res) => {
+    const resourceType = req.query.resourceType ? String(req.query.resourceType) : undefined;
+    const logs = await listAuditEventsAsync({ resourceType });
+    sendSuccess(res, logs, 200, { requestId: req.requestId });
+  })
+);
 
-// Users (safe metadata only — zero passwords/tokens)
-adminRouter.get('/users', requirePermission('users.read'), (req, res) => {
-  sendSuccess(res, Array.from(usersStore.values()), 200, { requestId: req.requestId });
-});
+function mapMongoUserToAdminSummary(doc: any): AdminUserSummary {
+  return {
+    id: String(doc._id),
+    name: doc.name,
+    email: doc.email,
+    role: doc.role === 'ADMIN' ? 'SUPER_ADMIN' : 'INVESTOR',
+    status: doc.suspended ? 'SUSPENDED' : 'ACTIVE',
+    registeredAt: doc.createdAt instanceof Date ? doc.createdAt.toISOString() : String(doc.createdAt ?? new Date().toISOString()),
+    lastActiveAt: doc.updatedAt instanceof Date ? doc.updatedAt.toISOString() : String(doc.updatedAt ?? new Date().toISOString()),
+  };
+}
 
-adminRouter.get('/users/:id', requirePermission('users.read'), (req, res) => {
-  const u = usersStore.get(String(req.params.id));
-  if (!u) throw HttpErrors.notFound('User not found.');
-  sendSuccess(res, u, 200, { requestId: req.requestId });
-});
+// Users (real MongoDB UserModel when connected — zero passwords/tokens exposed)
+adminRouter.get(
+  '/users',
+  requirePermission('users.read'),
+  asyncHandler(async (req, res) => {
+    if (getDatabaseStatus().connected) {
+      const docs = await UserModel.find({}, { passwordHash: 0 }).sort({ createdAt: -1 }).lean<any[]>();
+      sendSuccess(res, docs.map(mapMongoUserToAdminSummary), 200, { requestId: req.requestId });
+      return;
+    }
+    sendSuccess(res, Array.from(usersStore.values()), 200, { requestId: req.requestId });
+  })
+);
 
-adminRouter.post('/users/:id/suspend', requirePermission('users.suspend'), validateBody(userStatusActionSchema), (req, res) => {
-  const u = usersStore.get(String(req.params.id));
-  if (!u) throw HttpErrors.notFound('User not found.');
-  u.status = 'SUSPENDED';
-  recordAuditEvent({
-    actorId: req.admin!.id,
-    actorRole: req.admin!.role,
-    action: 'USER_SUSPENDED',
-    resourceType: 'USER',
-    resourceId: u.id,
-    newValue: { status: 'SUSPENDED' },
-    reason: req.body.reason,
-    requestId: req.requestId ?? null,
-  });
-  sendSuccess(res, u, 200, { requestId: req.requestId });
-});
+adminRouter.get(
+  '/users/:id',
+  requirePermission('users.read'),
+  asyncHandler(async (req, res) => {
+    const id = String(req.params.id);
+    if (getDatabaseStatus().connected) {
+      const doc = await UserModel.findById(id, { passwordHash: 0 }).lean<any>();
+      if (!doc) throw HttpErrors.notFound('User not found.');
+      sendSuccess(res, mapMongoUserToAdminSummary(doc), 200, { requestId: req.requestId });
+      return;
+    }
+    const u = usersStore.get(id);
+    if (!u) throw HttpErrors.notFound('User not found.');
+    sendSuccess(res, u, 200, { requestId: req.requestId });
+  })
+);
 
-adminRouter.post('/users/:id/reactivate', requirePermission('users.suspend'), validateBody(userStatusActionSchema), (req, res) => {
-  const u = usersStore.get(String(req.params.id));
-  if (!u) throw HttpErrors.notFound('User not found.');
-  u.status = 'ACTIVE';
-  recordAuditEvent({
-    actorId: req.admin!.id,
-    actorRole: req.admin!.role,
-    action: 'USER_REACTIVATED',
-    resourceType: 'USER',
-    resourceId: u.id,
-    newValue: { status: 'ACTIVE' },
-    reason: req.body.reason,
-    requestId: req.requestId ?? null,
-  });
-  sendSuccess(res, u, 200, { requestId: req.requestId });
-});
+adminRouter.post(
+  '/users/:id/suspend',
+  requirePermission('users.suspend'),
+  validateBody(userStatusActionSchema),
+  asyncHandler(async (req, res) => {
+    const id = String(req.params.id);
+    let summary: AdminUserSummary;
+    if (getDatabaseStatus().connected) {
+      const doc = await UserModel.findByIdAndUpdate(id, { $set: { suspended: true } }, { new: true, projection: { passwordHash: 0 } }).lean<any>();
+      if (!doc) throw HttpErrors.notFound('User not found.');
+      summary = mapMongoUserToAdminSummary(doc);
+    } else {
+      const u = usersStore.get(id);
+      if (!u) throw HttpErrors.notFound('User not found.');
+      u.status = 'SUSPENDED';
+      summary = u;
+    }
+    recordAuditEvent({
+      actorId: req.admin!.id,
+      actorRole: req.admin!.role,
+      action: 'USER_SUSPENDED',
+      resourceType: 'USER',
+      resourceId: summary.id,
+      newValue: { status: 'SUSPENDED' },
+      reason: req.body.reason,
+      requestId: req.requestId ?? null,
+    });
+    sendSuccess(res, summary, 200, { requestId: req.requestId });
+  })
+);
+
+adminRouter.post(
+  '/users/:id/reactivate',
+  requirePermission('users.suspend'),
+  validateBody(userStatusActionSchema),
+  asyncHandler(async (req, res) => {
+    const id = String(req.params.id);
+    let summary: AdminUserSummary;
+    if (getDatabaseStatus().connected) {
+      const doc = await UserModel.findByIdAndUpdate(id, { $set: { suspended: false } }, { new: true, projection: { passwordHash: 0 } }).lean<any>();
+      if (!doc) throw HttpErrors.notFound('User not found.');
+      summary = mapMongoUserToAdminSummary(doc);
+    } else {
+      const u = usersStore.get(id);
+      if (!u) throw HttpErrors.notFound('User not found.');
+      u.status = 'ACTIVE';
+      summary = u;
+    }
+    recordAuditEvent({
+      actorId: req.admin!.id,
+      actorRole: req.admin!.role,
+      action: 'USER_REACTIVATED',
+      resourceType: 'USER',
+      resourceId: summary.id,
+      newValue: { status: 'ACTIVE' },
+      reason: req.body.reason,
+      requestId: req.requestId ?? null,
+    });
+    sendSuccess(res, summary, 200, { requestId: req.requestId });
+  })
+);
 
 // System Health
 adminRouter.get('/system-health', requirePermission('system.read'), asyncHandler(async (req, res) => {

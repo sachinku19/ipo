@@ -1,8 +1,10 @@
 import { useState, type ChangeEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Copy, Trash2, UploadCloud } from 'lucide-react';
+import { Check, Copy, ShieldCheck, Sparkles, Trash2, UploadCloud } from 'lucide-react';
 import type { ResearchDocumentType } from '@ipovista/shared-types';
 import { ROUTE_PATHS } from '@ipovista/config';
+import { useAuth } from '../../app/providers/AuthProvider';
 import {
   deleteResearchDocument,
   fetchDocumentPage,
@@ -14,6 +16,8 @@ import { FormattedPdfPage } from './FormattedPdfPage';
 
 export function AiDocumentsPage() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'ADMIN';
   const [docType, setDocType] = useState<ResearchDocumentType>('RHP');
   const [ipoSlug, setIpoSlug] = useState('anjali-labtech-ipo');
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -90,48 +94,68 @@ export function AiDocumentsPage() {
       />
 
       <Card>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'end' }}>
-          <Select
-            label="Document Type"
-            value={docType}
-            onChange={(e) => setDocType(e.target.value as ResearchDocumentType)}
-            options={[
-              { value: 'RHP', label: 'RHP' },
-              { value: 'DRHP', label: 'DRHP' },
-              { value: 'PROSPECTUS', label: 'Prospectus' },
-              { value: 'ANNUAL_REPORT', label: 'Annual Report' },
-              { value: 'FINANCIAL_STATEMENTS', label: 'Financial Statements' },
-              { value: 'RESEARCH_PDF', label: 'Research PDF' },
-            ]}
-          />
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <label style={{ fontSize: 12, color: 'var(--color-text-secondary)', fontWeight: 500 }}>IPO Slug</label>
-            <input
-              value={ipoSlug}
-              onChange={(e) => setIpoSlug(e.target.value)}
-              placeholder="anjali-labtech-ipo"
-              style={{ padding: '9px 12px', borderRadius: 8, border: '1px solid var(--color-border-strong)' }}
-            />
+        {isAdmin ? (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'end', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'end' }}>
+              <Select
+                label="Document Type"
+                value={docType}
+                onChange={(e) => setDocType(e.target.value as ResearchDocumentType)}
+                options={[
+                  { value: 'RHP', label: 'RHP' },
+                  { value: 'DRHP', label: 'DRHP' },
+                  { value: 'PROSPECTUS', label: 'Prospectus' },
+                  { value: 'ANNUAL_REPORT', label: 'Annual Report' },
+                  { value: 'FINANCIAL_STATEMENTS', label: 'Financial Statements' },
+                  { value: 'RESEARCH_PDF', label: 'Research PDF' },
+                ]}
+              />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <label style={{ fontSize: 12, color: 'var(--color-text-secondary)', fontWeight: 500 }}>IPO Slug</label>
+                <input
+                  value={ipoSlug}
+                  onChange={(e) => setIpoSlug(e.target.value)}
+                  placeholder="anjali-labtech-ipo"
+                  style={{
+                    padding: '9px 12px',
+                    borderRadius: 8,
+                    border: '1px solid var(--color-border-strong)',
+                    background: 'var(--color-input-bg)',
+                    color: 'var(--color-text)',
+                  }}
+                />
+              </div>
+              <label style={{ cursor: 'pointer' }}>
+                <input type="file" accept="application/pdf" onChange={handleFile} style={{ display: 'none' }} />
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: '9px 14px',
+                    borderRadius: 8,
+                    background: 'var(--color-accent)',
+                    color: 'var(--color-text-inverse)',
+                    fontSize: 13,
+                    fontWeight: 500,
+                  }}
+                >
+                  <UploadCloud size={15} /> {uploadMutation.isPending ? 'Uploading…' : 'Upload PDF'}
+                </span>
+              </label>
+            </div>
+            <Link to="/admin/pdf-ingest">
+              <Button variant="secondary" size="sm" leftIcon={<Sparkles size={13} />}>
+                Open PDF → IPO Studio
+              </Button>
+            </Link>
           </div>
-          <label style={{ cursor: 'pointer' }}>
-            <input type="file" accept="application/pdf" onChange={handleFile} style={{ display: 'none' }} />
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-                padding: '9px 14px',
-                borderRadius: 8,
-                background: 'var(--color-accent)',
-                color: 'var(--color-text-inverse)',
-                fontSize: 13,
-                fontWeight: 500,
-              }}
-            >
-              <UploadCloud size={15} /> {uploadMutation.isPending ? 'Uploading…' : 'Upload PDF'}
-            </span>
-          </label>
-        </div>
+        ) : (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 13, color: 'var(--color-text-secondary)' }}>
+            <Badge tone="neutral"><ShieldCheck size={12} /> Admin-Only Uploads</Badge>
+            <span>Only verified IPOVISTA administrators can upload or delete RHP/DRHP research PDFs.</span>
+          </div>
+        )}
         {feedback && <p style={{ marginTop: 10, fontSize: 12.5, color: 'var(--color-text-secondary)' }}>{feedback}</p>}
       </Card>
 
@@ -165,9 +189,11 @@ export function AiDocumentsPage() {
                       View Page 1
                     </Button>
                   )}
-                  <Button variant="danger" size="sm" onClick={() => deleteMutation.mutate(d.id)}>
-                    <Trash2 size={13} />
-                  </Button>
+                  {isAdmin && (
+                    <Button variant="danger" size="sm" onClick={() => deleteMutation.mutate(d.id)}>
+                      <Trash2 size={13} />
+                    </Button>
+                  )}
                 </div>
               </div>
             </Card>

@@ -4,15 +4,16 @@ import { sendSuccess } from '../../utils/apiResponse.js';
 import { getIpoBySlug } from '../ipo/ipo.service.js';
 import {
   computeIssueStructure,
-  getCompanyProfile,
+  getCompanyProfileAsync,
   getDerivedAnalytics,
-  getDocuments,
-  getFinancialStatements,
-  getIssueObjectives,
-  getPeerComparisons,
-  getRiskDisclosures,
-  getShareholding,
+  getDocumentsAsync,
+  getFinancialStatementsAsync,
+  getIssueObjectivesAsync,
+  getPeerComparisonsAsync,
+  getRiskDisclosuresAsync,
+  getShareholdingAsync,
   getValuationAnalysis,
+  loadIpoResearch,
 } from './ipo-details.service.js';
 
 async function requireIpo(slug: string) {
@@ -23,7 +24,7 @@ async function requireIpo(slug: string) {
 
 export async function handleGetProfile(req: Request, res: Response): Promise<void> {
   const ipo = await requireIpo(String(req.params.slug));
-  const profile = getCompanyProfile(ipo);
+  const profile = await getCompanyProfileAsync(ipo);
   sendSuccess(res, profile, 200, {
     requestId: req.requestId,
     dataStatus: profile ? 'AVAILABLE' : 'UNAVAILABLE',
@@ -34,6 +35,10 @@ export async function handleGetProfile(req: Request, res: Response): Promise<voi
 export async function handleGetIssueStructure(req: Request, res: Response): Promise<void> {
   const ipo = await requireIpo(String(req.params.slug));
   const summary = computeIssueStructure(ipo);
+  const research = await loadIpoResearch(ipo.slug);
+  if (research?.shareholding?.postIpoPromoterPct !== undefined && research?.shareholding?.postIpoPromoterPct !== null) {
+    summary.postIssuePromoterHoldingPct = research.shareholding.postIpoPromoterPct;
+  }
   sendSuccess(res, summary, 200, {
     requestId: req.requestId,
     dataStatus: summary.totalIssueSize !== null ? 'AVAILABLE' : 'UNAVAILABLE',
@@ -43,7 +48,7 @@ export async function handleGetIssueStructure(req: Request, res: Response): Prom
 
 export async function handleGetFinancials(req: Request, res: Response): Promise<void> {
   const ipo = await requireIpo(String(req.params.slug));
-  const statements = getFinancialStatements(ipo);
+  const statements = await getFinancialStatementsAsync(ipo);
   const analytics = await getDerivedAnalytics(ipo, statements);
   sendSuccess(
     res,
@@ -59,7 +64,7 @@ export async function handleGetFinancials(req: Request, res: Response): Promise<
 
 export async function handleGetValuation(req: Request, res: Response): Promise<void> {
   const ipo = await requireIpo(String(req.params.slug));
-  const statements = getFinancialStatements(ipo);
+  const statements = await getFinancialStatementsAsync(ipo);
   const customPrice = req.query.price ? Number(req.query.price) : undefined;
   const valuation = getValuationAnalysis(ipo, statements, customPrice);
   sendSuccess(res, valuation, 200, {
@@ -71,7 +76,7 @@ export async function handleGetValuation(req: Request, res: Response): Promise<v
 
 export async function handleGetPeers(req: Request, res: Response): Promise<void> {
   const ipo = await requireIpo(String(req.params.slug));
-  const peers = getPeerComparisons(ipo);
+  const peers = await getPeerComparisonsAsync(ipo);
   sendSuccess(res, peers, 200, {
     requestId: req.requestId,
     dataStatus: peers.length > 0 ? 'AVAILABLE' : 'UNAVAILABLE',
@@ -81,7 +86,7 @@ export async function handleGetPeers(req: Request, res: Response): Promise<void>
 
 export async function handleGetShareholding(req: Request, res: Response): Promise<void> {
   const ipo = await requireIpo(String(req.params.slug));
-  const shareholding = getShareholding(ipo);
+  const shareholding = await getShareholdingAsync(ipo);
   sendSuccess(res, shareholding, 200, {
     requestId: req.requestId,
     dataStatus: shareholding?.preIpoPromoterPct !== null && shareholding ? 'AVAILABLE' : 'UNAVAILABLE',
@@ -91,7 +96,7 @@ export async function handleGetShareholding(req: Request, res: Response): Promis
 
 export async function handleGetObjectives(req: Request, res: Response): Promise<void> {
   const ipo = await requireIpo(String(req.params.slug));
-  const objectives = getIssueObjectives(ipo);
+  const objectives = await getIssueObjectivesAsync(ipo);
   sendSuccess(res, objectives, 200, {
     requestId: req.requestId,
     dataStatus: objectives.length > 0 ? 'AVAILABLE' : 'UNAVAILABLE',
@@ -102,7 +107,7 @@ export async function handleGetObjectives(req: Request, res: Response): Promise<
 export async function handleGetRisks(req: Request, res: Response): Promise<void> {
   const ipo = await requireIpo(String(req.params.slug));
   const category = req.query.category ? String(req.query.category) : undefined;
-  const all = getRiskDisclosures(ipo, category);
+  const all = await getRiskDisclosuresAsync(ipo, category);
   const page = Number(req.query.page ?? 1) || 1;
   const limit = Number(req.query.limit ?? 20) || 20;
   const start = (page - 1) * limit;
@@ -123,7 +128,7 @@ export async function handleGetRisks(req: Request, res: Response): Promise<void>
 
 export async function handleGetDocuments(req: Request, res: Response): Promise<void> {
   const ipo = await requireIpo(String(req.params.slug));
-  const documents = getDocuments(ipo);
+  const documents = await getDocumentsAsync(ipo);
   sendSuccess(res, documents, 200, {
     requestId: req.requestId,
     dataStatus: documents.length > 0 ? 'AVAILABLE' : 'UNAVAILABLE',

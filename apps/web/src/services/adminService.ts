@@ -81,3 +81,146 @@ export const getSystemHealth = () =>
     integrations: IntegrationStatusRecord[];
     timestamp: string;
   }>('GET', '/system-health');
+
+export interface ExtractedIpoDraftPayload {
+  companyName: string;
+  slug: string;
+  symbol: string | null;
+  category: 'MAINBOARD' | 'SME';
+  exchange: 'NSE' | 'BSE' | 'NSE_BSE';
+  industry: string | null;
+  status: 'ANNOUNCED' | 'UPCOMING' | 'OPEN' | 'CLOSED' | 'ALLOTTED' | 'LISTED' | 'WITHDRAWN';
+  priceBandLow: number | null;
+  priceBandHigh: number | null;
+  lotSize: number | null;
+  issueSizeCr: number | null;
+  freshIssueCr: number | null;
+  offerForSaleCr: number | null;
+  openDate: string | null;
+  closeDate: string | null;
+  allotmentDate: string | null;
+  dematRefundDate: string | null;
+  listingDate: string | null;
+  listingGainPct: number | null;
+  registrar: string | null;
+  leadManagers: string[];
+  subscription: {
+    total: number | null;
+    qib: number | null;
+    nii: number | null;
+    retail: number | null;
+    employee: number | null;
+  };
+  profile: {
+    description: string | null;
+    businessModel: string | null;
+    simpleExplanation: string | null;
+    productsAndServices: string[];
+    revenueSources: string[];
+    geographicalPresence: string | null;
+    majorCustomers: string[];
+    competitiveAdvantages: string[];
+  };
+  financials: Array<{
+    financialYear: string;
+    isEstimate: boolean;
+    revenueCr: number | null;
+    ebitdaCr: number | null;
+    ebitdaMarginPct: number | null;
+    patCr: number | null;
+    patMarginPct: number | null;
+    eps: number | null;
+    netWorthCr: number | null;
+    borrowingsCr: number | null;
+    operatingCashFlowCr: number | null;
+  }>;
+  shareholding: {
+    preIpoPromoterPct: number | null;
+    postIpoPromoterPct: number | null;
+    publicPct: number | null;
+    promoters: string[];
+    notes: string[];
+  };
+  objectives: Array<{
+    category: 'CAPEX' | 'DEBT_REPAYMENT' | 'WORKING_CAPITAL' | 'GENERAL_CORPORATE' | 'ACQUISITION' | 'OTHER';
+    title: string;
+    description: string | null;
+    amountCr: number | null;
+    percentageOfFreshIssue: number | null;
+  }>;
+  peers: Array<{
+    companyName: string;
+    ticker: string | null;
+    reportingPeriod: string | null;
+    revenueCr: number | null;
+    ebitdaMarginPct: number | null;
+    patMarginPct: number | null;
+    eps: number | null;
+    peRatio: number | null;
+    debtToEquity: number | null;
+  }>;
+  risks: Array<{
+    category:
+      | 'BUSINESS'
+      | 'FINANCIAL'
+      | 'INDUSTRY'
+      | 'CUSTOMER_CONCENTRATION'
+      | 'SUPPLIER_CONCENTRATION'
+      | 'LEGAL_REGULATORY'
+      | 'PROMOTER'
+      | 'OPERATIONAL'
+      | 'MARKET';
+    title: string;
+    simpleExplanation: string;
+    pageReference: string | null;
+  }>;
+}
+
+export interface IngestionDraftRecord {
+  _id: string;
+  filename: string;
+  status: 'EXTRACTED' | 'PUBLISHED' | 'FAILED';
+  pageCount: number;
+  extractedFieldsCount: number;
+  totalTrackableFields: number;
+  missingFields: string[];
+  modelUsed: string;
+  providerUsed: string;
+  publishedSlug: string | null;
+  payload: ExtractedIpoDraftPayload;
+  errorMessage: string | null;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+async function adminDelete<T>(path: string): Promise<ApiSuccessResponse<T>> {
+  const res = await fetch(`${API_CONFIG.baseUrl}/admin${path}`, {
+    method: 'DELETE',
+    headers: {
+      Accept: 'application/json',
+      ...getAdminAuthHeaders(),
+    },
+  });
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json?.success) {
+    throw new ApiClientError(
+      res.status,
+      json?.error?.code ?? 'ADMIN_ERROR',
+      json?.error?.message ?? `Admin request failed (${res.status})`
+    );
+  }
+  return json as ApiSuccessResponse<T>;
+}
+
+export const extractPdfToIpoDraft = (filename: string, contentBase64: string) =>
+  adminRequest<IngestionDraftRecord>('POST', '/pdf-ingest/extract', { filename, contentBase64 });
+
+export const listIngestionDrafts = () =>
+  adminRequest<IngestionDraftRecord[]>('GET', '/pdf-ingest/drafts');
+
+export const publishIngestionDraft = (id: string, payload: ExtractedIpoDraftPayload) =>
+  adminRequest<{ slug: string; draft: IngestionDraftRecord }>('POST', `/pdf-ingest/drafts/${id}/publish`, { payload });
+
+export const deleteIngestionDraft = (id: string) =>
+  adminDelete<{ deleted: boolean }>(`/pdf-ingest/drafts/${id}`);

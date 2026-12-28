@@ -12,10 +12,17 @@ import type {
 import { API_CONFIG, ApiClientError, apiGet } from '../lib/apiClient';
 
 async function apiMutate<T>(method: 'POST' | 'DELETE', path: string, body?: unknown): Promise<ApiSuccessResponse<T>> {
+  let token: string | null = null;
+  try {
+    token = window.localStorage.getItem('ipovista_access_token');
+  } catch {
+    token = null;
+  }
   const res = await fetch(`${API_CONFIG.baseUrl}${path}`, {
     method,
     headers: {
       Accept: 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
     },
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),

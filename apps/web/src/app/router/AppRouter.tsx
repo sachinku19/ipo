@@ -169,6 +169,9 @@ const AdminBillingPage = lazy(() =>
 const AdminSupportPage = lazy(() =>
   import('../../features/business/BusinessPages').then((m) => ({ default: m.AdminSupportPage }))
 );
+const AdminPdfIngestPage = lazy(() =>
+  import('../../features/admin/AdminPdfIngestPage').then((m) => ({ default: m.AdminPdfIngestPage }))
+);
 const EnterpriseWorkspacesPage = lazy(() =>
   import('../../features/enterprise/EnterprisePages').then((m) => ({ default: m.EnterpriseWorkspacesPage }))
 );
@@ -192,6 +195,7 @@ export function AppRouter() {
         <Routes>
           {/* Separate Admin Control Centre layout */}
           <Route path="/admin" element={<AdminLayout><AdminOverviewPage /></AdminLayout>} />
+          <Route path="/admin/pdf-ingest" element={<AdminLayout><AdminPdfIngestPage /></AdminLayout>} />
           <Route path="/admin/ipos" element={<AdminLayout><AdminIposPage /></AdminLayout>} />
           <Route path="/admin/ipos/:id" element={<AdminLayout><AdminIposPage /></AdminLayout>} />
           <Route path="/admin/data-quality" element={<AdminLayout><AdminDataQualityPage /></AdminLayout>} />
