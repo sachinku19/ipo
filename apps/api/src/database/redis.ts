@@ -1,0 +1,142 @@
+import { Redis } from 'ioredis';
+import { env } from '../config/env.js';
+
+export interface RedisConnectionStatus {
+  configured: boolean;
+  connected: boolean;
+  status: 'connected' | 'disconnected' | 'not_configured';
+}
+
+export const IPO_LIST_CACHE_KEY = 'ipovista:ipos:all';
+const REVOKED_JTI_PREFIX = 'ipovista:revoked-jti:';
+const memoryRevokedJtis = new Set<string>();
+
+let client: Redis | null = null;
+let lastErrorLoggedAt = 0;
+
+function logRedisWarning(msg: string) {
+  const now = Date.now();
+  if (now - lastErrorLoggedAt > 30_000) {
+    lastErrorLoggedAt = now;
+    console.warn(`[redis] ${msg}`);
+  }
+}
+
+function getClient(): Redis | null {
+  if (!env.REDIS_URL) return null;
+  if (client) return client;
+
+  const useTls = env.REDIS_URL.startsWith('rediss://');
+  client = new Redis(env.REDIS_URL, {
+    lazyConnect: true,
+    enableOfflineQueue: false,
+    maxRetriesPerRequest: 1,
+    connectTimeout: 4000,
+    ...(useTls ? { tls: {} } : {}),
+    retryStrategy: (times: number) => (times > 3 ? null : Math.min(times * 500, 2000)),
+  });
+
+  client.on('error', (err: Error) => {
+    logRedisWarning(`connection error: ${err.message}`);
+  });
+
+  return client;
+}
+
+export function getRedisStatus(): RedisConnectionStatus {
+  if (!env.REDIS_URL) {
+    return { configured: false, connected: false, status: 'not_configured' };
+  }
+  const connected = Boolean(client && client.status === 'ready');
+  return {
+    configured: true,
+    connected,
+    status: connected ? 'connected' : 'disconnected',
+  };
+}
+
+export async function connectRedis(): Promise<void> {
+  const redis = getClient();
+  if (!redis) {
+    console.info('[redis] REDIS_URL not set; running with in-memory fallback.');
+    return;
+  }
+  try {
+    if (redis.status === 'wait') {
+      await redis.connect();
+    }
+    const pong = await redis.ping();
+    if (pong === 'PONG') {
+      console.info('[redis] Connected successfully.');
+    }
+  } catch (err) {
+    logRedisWarning(`startup connection skipped (fallback active): ${err instanceof Error ? err.message : 'error'}`);
+  }
+}
+
+export async function disconnectRedis(): Promise<void> {
+  if (!client) return;
+  const active = client;
+  client = null;
+  try {
+    await active.quit();
+  } catch {
+    active.disconnect();
+  }
+}
+
+export async function cacheGetJson<T>(key: string): Promise<T | null> {
+  if (!client || client.status !== 'ready') return null;
+  try {
+    const raw = await client.get(key);
+    if (!raw) return null;
+    return JSON.parse(raw) as T;
+  } catch (err) {
+    logRedisWarning(`GET failed for ${key}: ${err instanceof Error ? err.message : 'error'}`);
+    return null;
+  }
+}
+
+export async function cacheSetJson(key: string, value: unknown, ttlSeconds: number): Promise<void> {
+  if (!client || client.status !== 'ready') return;
+  try {
+    await client.set(key, JSON.stringify(value), 'EX', Math.max(1, Math.floor(ttlSeconds)));
+  } catch (err) {
+    logRedisWarning(`SET failed for ${key}: ${err instanceof Error ? err.message : 'error'}`);
+  }
+}
+
+export async function cacheDelete(...keys: string[]): Promise<void> {
+  if (!client || client.status !== 'ready' || keys.length === 0) return;
+  try {
+    await client.del(...keys);
+  } catch (err) {
+    logRedisWarning(`DEL failed: ${err instanceof Error ? err.message : 'error'}`);
+  }
+}
+
+export async function invalidateIpoCache(): Promise<void> {
+  await cacheDelete(IPO_LIST_CACHE_KEY);
+}
+
+export async function revokeTokenJti(jti: string, ttlSeconds = env.JWT_REFRESH_EXPIRES_IN_SECONDS): Promise<void> {
+  memoryRevokedJtis.add(jti);
+  if (!client || client.status !== 'ready') return;
+  try {
+    await client.set(`${REVOKED_JTI_PREFIX}${jti}`, '1', 'EX', Math.max(60, Math.floor(ttlSeconds)));
+  } catch (err) {
+    logRedisWarning(`token revocation sync failed: ${err instanceof Error ? err.message : 'error'}`);
+  }
+}
+
+export async function isTokenRevoked(jti: string): Promise<boolean> {
+  if (memoryRevokedJtis.has(jti)) return true;
+  if (!client || client.status !== 'ready') return false;
+  try {
+    const val = await client.get(`${REVOKED_JTI_PREFIX}${jti}`);
+    return val === '1';
+  } catch (err) {
+    logRedisWarning(`token revocation check failed: ${err instanceof Error ? err.message : 'error'}`);
+    return false;
+  }
+}

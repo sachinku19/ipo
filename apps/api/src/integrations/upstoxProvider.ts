@@ -1,6 +1,7 @@
 import type { IpoCategory, IpoExchange, IpoRecord, IpoStatus } from '@ipovista/shared-types';
 import { env } from '../config/env.js';
 import { getDatabaseStatus } from '../database/connection.js';
+import { invalidateIpoCache } from '../database/redis.js';
 import { IpoModel } from '../modules/ipo/ipo.model.js';
 
 export interface UpstoxIpoSummary {
@@ -236,6 +237,10 @@ export async function syncUpstoxIposToMongo(): Promise<{
       { upsert: true, new: true }
     );
     upserted += 1;
+  }
+
+  if (upserted > 0) {
+    await invalidateIpoCache();
   }
 
   return {

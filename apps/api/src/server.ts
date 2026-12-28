@@ -2,10 +2,12 @@ import http from 'node:http';
 import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { connectDatabase, disconnectDatabase } from './database/connection.js';
+import { connectRedis, disconnectRedis } from './database/redis.js';
 import { initializeSocketServer } from './sockets/index.js';
 
 async function bootstrap() {
   await connectDatabase();
+  await connectRedis();
 
   const app = createApp();
   const server = http.createServer(app);
@@ -19,7 +21,7 @@ async function bootstrap() {
   const shutdown = async () => {
     console.info('[api] Shutting down gracefully...');
     server.close(async () => {
-      await disconnectDatabase();
+      await Promise.all([disconnectRedis(), disconnectDatabase()]);
       process.exit(0);
     });
   };

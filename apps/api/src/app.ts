@@ -5,6 +5,7 @@ import rateLimit from 'express-rate-limit';
 import type { HealthResponse } from '@ipovista/shared-types';
 import { env } from './config/env.js';
 import { getDatabaseStatus } from './database/connection.js';
+import { getRedisStatus } from './database/redis.js';
 import { requestLogger } from './middleware/requestLogger.js';
 import { sanitizeRequestInput } from './middleware/sanitize.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
@@ -116,6 +117,7 @@ export function createApp() {
   // Readiness probe for container orchestrators & load balancers
   app.get(`${env.API_PREFIX}/ready`, (req, res) => {
     const db = getDatabaseStatus();
+    const redis = getRedisStatus();
     const ready = env.NODE_ENV === 'production' ? db.connected : true;
     res.status(ready ? 200 : 503).json({
       success: ready,
@@ -123,6 +125,7 @@ export function createApp() {
         ready,
         environment: env.NODE_ENV,
         database: db.status,
+        redis: redis.status,
       },
       meta: { timestamp: new Date().toISOString(), requestId: req.requestId },
     });

@@ -3,6 +3,7 @@ import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { getDatabaseStatus } from '../../database/connection.js';
+import { isTokenRevoked, revokeTokenJti } from '../../database/redis.js';
 import { HttpErrors } from '../../utils/apiError.js';
 import { sendSuccess } from '../../utils/apiResponse.js';
 import { isConfiguredAdminEmail } from '../rbac/authorization.middleware.js';
@@ -27,7 +28,6 @@ interface StoredUser {
 
 const memoryUsersByEmail = new Map<string, StoredUser>();
 const memoryUsersById = new Map<string, StoredUser>();
-const revokedRefreshJtis = new Set<string>();
 
 const registerSchema = z.object({
   name: z.string().trim().min(2, 'Name must be at least 2 characters').max(80),
@@ -232,7 +232,7 @@ authRouter.post('/refresh', async (req, res, next) => {
       return;
     }
     const claims = verifyRefreshToken(parsed.data.refreshToken);
-    if (!claims || revokedRefreshJtis.has(claims.jti)) {
+    if (!claims || (await isTokenRevoked(claims.jti))) {
       next(HttpErrors.unauthorized('Invalid or expired refresh token.'));
       return;
     }
@@ -241,7 +241,7 @@ authRouter.post('/refresh', async (req, res, next) => {
       next(HttpErrors.unauthorized('Account unavailable.'));
       return;
     }
-    revokedRefreshJtis.add(claims.jti);
+    await revokeTokenJti(claims.jti);
     const effectiveUser = await applyConfiguredAdminRole(user);
     const tokens = issueTokenPair(effectiveUser);
     sendSuccess(
@@ -260,11 +260,11 @@ authRouter.post('/refresh', async (req, res, next) => {
   }
 });
 
-authRouter.post('/logout', (req, res) => {
+authRouter.post('/logout', async (req, res) => {
   const token = typeof req.body?.refreshToken === 'string' ? req.body.refreshToken : '';
   if (token) {
     const claims = verifyRefreshToken(token);
-    if (claims) revokedRefreshJtis.add(claims.jti);
+    if (claims) await revokeTokenJti(claims.jti);
   }
   sendSuccess(res, { loggedOut: true }, 200, { requestId: req.requestId });
 });

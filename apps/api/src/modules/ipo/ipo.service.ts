@@ -9,6 +9,7 @@ import type { IpoListQuery } from '@ipovista/validation';
 import { COMPLIANCE_COPY } from '@ipovista/config';
 import { env } from '../../config/env.js';
 import { getDatabaseStatus } from '../../database/connection.js';
+import { cacheGetJson, cacheSetJson, IPO_LIST_CACHE_KEY } from '../../database/redis.js';
 import { loadDevelopmentFixtures } from './fixtures/anjaliLabtech.fixture.js';
 import { IpoModel } from './ipo.model.js';
 import {
@@ -73,8 +74,14 @@ export async function loadAllIpoRecords(): Promise<{
   const db = getDatabaseStatus();
   let dbRecords: IpoRecord[] = [];
   if (db.connected) {
-    const docs = await IpoModel.find().lean<any[]>();
-    dbRecords = docs.map(mapMongoDoc);
+    const cached = await cacheGetJson<IpoRecord[]>(IPO_LIST_CACHE_KEY);
+    if (cached) {
+      dbRecords = cached;
+    } else {
+      const docs = await IpoModel.find().lean<any[]>();
+      dbRecords = docs.map(mapMongoDoc);
+      await cacheSetJson(IPO_LIST_CACHE_KEY, dbRecords, 60);
+    }
   }
 
   const devFixtures = loadDevelopmentFixtures(env.DEV_FIXTURES_ENABLED);

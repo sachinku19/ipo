@@ -17,6 +17,7 @@ import {
 } from '@ipovista/validation';
 import { env } from '../../config/env.js';
 import { getDatabaseStatus } from '../../database/connection.js';
+import { getRedisStatus, invalidateIpoCache } from '../../database/redis.js';
 import { AppError, HttpErrors } from '../../utils/apiError.js';
 import { sendSuccess } from '../../utils/apiResponse.js';
 import { asyncHandler } from '../../utils/asyncHandler.js';
@@ -79,12 +80,14 @@ async function probePythonHealth(): Promise<'ONLINE' | 'OFFLINE'> {
 async function buildIntegrationStatuses(): Promise<IntegrationStatusRecord[]> {
   const now = new Date().toISOString();
   const db = getDatabaseStatus();
+  const redis = getRedisStatus();
   const py = await probePythonHealth();
   const ai = getAiProviderStatus();
 
   return [
     { id: 'int-api', name: 'Node Express API', category: 'Core Backend', configured: true, healthStatus: 'ONLINE', lastCheckedAt: now, note: `Running in ${env.NODE_ENV} mode.` },
     { id: 'int-db', name: 'MongoDB Persistence', category: 'Database', configured: db.configured, healthStatus: db.connected ? 'ONLINE' : db.configured ? 'OFFLINE' : 'NOT_CONFIGURED', lastCheckedAt: now, note: db.connected ? 'Connected.' : 'Set MONGODB_URI to enable persistent storage.' },
+    { id: 'int-redis', name: 'Redis Cache (Upstash)', category: 'Cache & Sessions', configured: redis.configured, healthStatus: redis.connected ? 'ONLINE' : redis.configured ? 'OFFLINE' : 'NOT_CONFIGURED', lastCheckedAt: now, note: redis.connected ? 'Connected — caching IPO reads & refresh-token revocations.' : redis.configured ? 'Configured but unreachable; in-memory fallback active.' : 'Set REDIS_URL to enable shared caching.' },
     { id: 'int-py', name: 'Python FastAPI Analytics', category: 'Analytics & AI', configured: true, healthStatus: py, lastCheckedAt: now, note: `Probed ${env.ANALYTICS_SERVICE_URL}/health.` },
     { id: 'int-ai', name: 'LLM Provider', category: 'AI Research', configured: ai.configured, healthStatus: ai.configured ? 'ONLINE' : 'NOT_CONFIGURED', lastCheckedAt: now, note: ai.notice },
     { id: 'int-gmp', name: 'GMP Feed Gate', category: 'Compliance', configured: env.GMP_MODULE_ENABLED, healthStatus: env.GMP_MODULE_ENABLED ? 'ONLINE' : 'RESTRICTED', lastCheckedAt: now, note: env.GMP_MODULE_ENABLED ? 'Enabled by configuration.' : 'Disabled pending legal review.' },
@@ -308,6 +311,8 @@ adminRouter.post(
       );
     }
 
+    await invalidateIpoCache();
+
     recordAuditEvent({
       actorId: req.admin!.id,
       actorRole: req.admin!.role,
@@ -329,6 +334,7 @@ adminRouter.post('/ipos/:id/archive', requirePermission('ipo.archive'), (req, re
   record.version += 1;
   record.updatedBy = req.admin!.id;
   record.updatedAt = new Date().toISOString();
+  void invalidateIpoCache();
   recordAuditEvent({
     actorId: req.admin!.id,
     actorRole: req.admin!.role,
