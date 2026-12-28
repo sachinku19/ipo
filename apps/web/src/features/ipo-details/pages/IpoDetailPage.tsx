@@ -32,6 +32,7 @@ import {
 import {
   DataFreshnessIndicator,
   IpoCategoryBadge,
+  IpoCompanyLogo,
   IpoStatusBadge,
   IpoWatchlistButton,
 } from '../../../components/ipo';
@@ -48,10 +49,15 @@ import {
   UseOfProceedsChart,
   ValuationPanel,
 } from '../components/ResearchBlocks';
+import {
+  AiAnalysisTeaserCard,
+  AiDeepAnalysisSection,
+} from '../components/AiDeepAnalysisSection';
 import styles from './IpoDetailPage.module.css';
 
 const TABS = [
   { id: 'overview', label: 'Overview & Structure' },
+  { id: 'ai-analysis', label: 'AI Analysis' },
   { id: 'financials', label: 'Financials' },
   { id: 'valuation', label: 'Valuation & Peers' },
   { id: 'shareholding', label: 'Shareholding & Proceeds' },
@@ -198,6 +204,7 @@ export function IpoDetailPage() {
       <PageHeader
         title={ipo.companyName}
         description={`${ipo.name} • ${formatExchange(ipo.exchange)}${ipo.industry ? ` • ${ipo.industry}` : ''}${ipo.symbol ? ` • ${ipo.symbol}` : ''}`}
+        leading={<IpoCompanyLogo companyName={ipo.companyName} logoUrl={ipo.logoUrl} size={46} />}
         breadcrumb={[
           { label: 'Dashboard', to: ROUTE_PATHS.overview },
           { label: 'IPO Explorer', to: ROUTE_PATHS.ipoExplorer },
@@ -224,9 +231,7 @@ export function IpoDetailPage() {
         <Card variant="subtle" compact>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 'var(--text-caption)' }}>
             <ShieldAlert size={16} color="var(--color-highlight)" style={{ flexShrink: 0 }} />
-            <span>
-              <strong>Development Research Fixture:</strong> Derived strictly from user-provided research PDF headline values. Figures are reported (`UNVERIFIED`), excluded from official counts, and no unofficial GMP is included.
-            </span>
+            <span>Sample preview data — verify against official filings.</span>
           </div>
         </Card>
       )}
@@ -243,6 +248,11 @@ export function IpoDetailPage() {
       {activeTab === 'overview' && (
         <div className={styles.stack}>
           <IpoSummary ipo={ipo} structure={structureQuery.data?.data} />
+          <AiAnalysisTeaserCard
+            slug={ipo.slug}
+            companyName={ipo.companyName}
+            onOpenTab={() => setActiveTab('ai-analysis')}
+          />
           {structureQuery.data?.data && <IssueStructureChart structure={structureQuery.data.data} />}
           {profileQuery.isLoading ? (
             <Skeleton height={160} />
@@ -250,6 +260,10 @@ export function IpoDetailPage() {
             <CompanyOverview profile={profileQuery.data?.data ?? null} />
           )}
         </div>
+      )}
+
+      {activeTab === 'ai-analysis' && (
+        <AiDeepAnalysisSection slug={ipo.slug} companyName={ipo.companyName} />
       )}
 
       {activeTab === 'financials' && (

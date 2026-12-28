@@ -41,7 +41,7 @@ export function SubscriptionDashboardPage() {
       />
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
-        <div style={{ flex: 1, minWidth: 220, maxWidth: 360 }}>
+        <div style={{ flex: 1, minWidth: 'min(100%, 220px)', maxWidth: 360 }}>
           <SearchInput value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search IPO..." />
         </div>
         <div style={{ display: 'inline-flex', gap: 4, padding: 3, borderRadius: 8, background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}>
@@ -80,7 +80,7 @@ export function SubscriptionDashboardPage() {
           <SubscriptionCategoryChart rows={rows} />
           <SubscriptionTable rows={rows} />
           <Card compact>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14, fontSize: 12.5, color: 'var(--color-text-secondary)' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 14, fontSize: 12.5, color: 'var(--color-text-secondary)' }}>
               <div><strong>QIB (Qualified Institutional Buyers):</strong> Mutual funds, banks, insurers, and FPIs bidding in the institutional pool.</div>
               <div><strong>NII / HNI:</strong> Non-institutional investors bidding above ₹2 lakh (sHNI &amp; bHNI segments).</div>
               <div><strong>Retail (RII):</strong> Individual investors bidding up to ₹2 lakh per application.</div>

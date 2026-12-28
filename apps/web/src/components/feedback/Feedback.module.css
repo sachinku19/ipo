@@ -41,3 +41,10 @@
   color: var(--color-text-secondary);
   line-height: 1.55;
 }
+
+@media (max-width: 640px) {
+  .stateBox {
+    padding: 24px 16px;
+    border-radius: 12px;
+  }
+}

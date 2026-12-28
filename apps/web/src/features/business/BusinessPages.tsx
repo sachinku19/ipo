@@ -69,7 +69,7 @@ export function PricingPage() {
       {query.isLoading ? (
         <Skeleton height={220} />
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 14 }}>
           {plans.map((plan) => {
             const price = cycle === 'MONTHLY' ? plan.monthlyPriceInr : plan.annualPriceInr;
             return (
@@ -135,7 +135,7 @@ export function BillingAccountPage() {
       <SeoHead title="Subscription & Billing" description="Manage your IPOVISTA subscription, usage limits, and referral code." canonicalPath="/account/billing" noindex />
       <PageHeader title="Subscription & Billing" description="Manage your plan tier, AI usage limits, and referral attribution." />
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 12 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 12 }}>
         <Card compact>
           <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>Current Plan</div>
           <div style={{ fontSize: 22, fontWeight: 700, margin: '4px 0' }}>{sub?.tier ?? '—'}</div>
@@ -143,7 +143,7 @@ export function BillingAccountPage() {
           <div style={{ marginTop: 12, display: 'flex', gap: 8 }}>
             <Link to={ROUTE_PATHS.pricing}><Button size="sm" variant="primary">View Plans</Button></Link>
             {sub && sub.tier !== 'FREE' && sub.status === 'ACTIVE' && (
-              <Button size="sm" variant="ghost" onClick={() => cancelMut.mutate()}>Cancel</Button>
+              <Button size="sm" variant="ghost" loading={cancelMut.isPending} onClick={() => cancelMut.mutate()}>Cancel</Button>
             )}
           </div>
         </Card>
@@ -221,8 +221,8 @@ export function SupportPage() {
         <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} placeholder="Describe your issue or correction..." style={{ marginTop: 10, width: '100%', padding: 8, borderRadius: 6, border: '1px solid var(--color-border)' }} />
         {err && <div style={{ color: 'var(--color-negative)', fontSize: 12, marginTop: 6 }}>{err}</div>}
         <div style={{ marginTop: 10 }}>
-          <Button size="sm" variant="primary" disabled={createMut.isPending} onClick={() => createMut.mutate()}>
-            Submit Ticket
+          <Button size="sm" variant="primary" loading={createMut.isPending} onClick={() => createMut.mutate()}>
+            {createMut.isPending ? 'Submitting…' : 'Submit Ticket'}
           </Button>
         </div>
       </Card>
@@ -305,7 +305,7 @@ export function AdminBillingPage() {
             <option value="PRO">PRO</option>
             <option value="PREMIUM">PREMIUM</option>
           </select>
-          <Button size="sm" variant="primary" onClick={() => mut.mutate()}>Assign Plan</Button>
+          <Button size="sm" variant="primary" loading={mut.isPending} onClick={() => mut.mutate()}>Assign Plan</Button>
         </div>
       </Card>
     </div>
@@ -336,8 +336,22 @@ export function AdminSupportPage() {
                 </div>
                 <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                   <Badge tone={t.status === 'RESOLVED' ? 'positive' : 'neutral'}>{t.status}</Badge>
-                  <Button size="sm" variant="secondary" onClick={() => mut.mutate({ id: t.id, status: 'IN_PROGRESS' })}>In Progress</Button>
-                  <Button size="sm" variant="primary" onClick={() => mut.mutate({ id: t.id, status: 'RESOLVED' })}>Resolve</Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    loading={mut.isPending && mut.variables?.id === t.id && mut.variables?.status === 'IN_PROGRESS'}
+                    onClick={() => mut.mutate({ id: t.id, status: 'IN_PROGRESS' })}
+                  >
+                    In Progress
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    loading={mut.isPending && mut.variables?.id === t.id && mut.variables?.status === 'RESOLVED'}
+                    onClick={() => mut.mutate({ id: t.id, status: 'RESOLVED' })}
+                  >
+                    Resolve
+                  </Button>
                 </div>
               </div>
             </Card>

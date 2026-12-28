@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { GlobalActivityBar } from '../../components/feedback/GlobalActivityBar';
 import { ThemeProvider } from './ThemeProvider';
 import { AuthProvider } from './AuthProvider';
 
@@ -18,7 +19,10 @@ export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        <QueryClientProvider client={queryClient}>
+          <GlobalActivityBar />
+          {children}
+        </QueryClientProvider>
       </AuthProvider>
     </ThemeProvider>
   );

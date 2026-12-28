@@ -174,3 +174,29 @@
   color: var(--color-text-secondary);
   overflow-x: auto;
 }
+
+@media (max-width: 640px) {
+  .sheet {
+    padding: 16px 14px;
+    gap: 14px;
+    font-size: 13px;
+    line-height: 1.62;
+  }
+  .callout {
+    padding: 12px;
+    font-size: 13px;
+  }
+  .table th,
+  .table td {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  .kvKey {
+    min-width: 105px;
+    white-space: normal;
+  }
+  .footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

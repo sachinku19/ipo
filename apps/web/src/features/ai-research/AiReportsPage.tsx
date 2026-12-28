@@ -38,7 +38,7 @@ export function AiReportsPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
       <PageHeader
         title="Saved Research Reports"
-        description="Evidence-backed IPO research briefs separating verified facts, calculations, interpretations, and missing disclosures."
+        description="Structured IPO briefs covering financials, valuation, and key risks."
         breadcrumb={[
           { label: 'AI Research', to: ROUTE_PATHS.aiResearch },
           { label: 'Reports' },
@@ -47,7 +47,7 @@ export function AiReportsPage() {
 
       <Card compact>
         <div style={{ display: 'flex', gap: 10, alignItems: 'end', flexWrap: 'wrap' }}>
-          <div style={{ minWidth: 240 }}>
+          <div style={{ minWidth: 'min(100%, 240px)' }}>
             <Select
               label="IPO to Analyze"
               value={slug}
@@ -57,7 +57,8 @@ export function AiReportsPage() {
           </div>
           <Button
             variant="primary"
-            disabled={!slug || genMutation.isPending}
+            disabled={!slug}
+            loading={genMutation.isPending}
             leftIcon={<FileBarChart2 size={14} />}
             onClick={() => genMutation.mutate()}
           >
@@ -72,7 +73,7 @@ export function AiReportsPage() {
           description="Click “Generate & Save Report” above to compile an evidence-backed brief with missing-information transparency."
         />
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 12 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 12 }}>
           {reports.map((r) => (
             <Card key={r.id} compact>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
@@ -83,7 +84,12 @@ export function AiReportsPage() {
                 >
                   {r.title}
                 </button>
-                <Button variant="ghost" size="sm" onClick={() => delMutation.mutate(r.id)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  loading={delMutation.isPending && delMutation.variables === r.id}
+                  onClick={() => delMutation.mutate(r.id)}
+                >
                   <Trash2 size={13} />
                 </Button>
               </div>

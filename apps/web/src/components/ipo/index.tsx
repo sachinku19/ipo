@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bookmark, Clock } from 'lucide-react';
 import type { FreshnessLevel, IpoCategory, IpoRecord, IpoStatus, PriceBand } from '@ipovista/shared-types';
@@ -57,6 +58,40 @@ export function IpoSubscriptionSummary({
   );
 }
 
+export function IpoCompanyLogo({
+  companyName,
+  logoUrl,
+  size = 36,
+}: {
+  companyName: string;
+  logoUrl?: string | null;
+  size?: number;
+}) {
+  const [failed, setFailed] = useState(false);
+  const showImg = Boolean(logoUrl) && !failed;
+
+  return (
+    <div
+      className={`${styles.avatar} ${showImg ? styles.avatarLogo : ''}`}
+      style={{ width: size, height: size, fontSize: Math.max(11, Math.round(size * 0.34)) }}
+      aria-hidden="true"
+    >
+      {showImg ? (
+        <img
+          src={logoUrl!}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        companyInitials(companyName)
+      )}
+    </div>
+  );
+}
+
 export function IpoCompanyIdentity({
   ipo,
   linkToDetail = true,
@@ -74,9 +109,7 @@ export function IpoCompanyIdentity({
 
   return (
     <div className={styles.identity}>
-      <div className={styles.avatar} aria-hidden="true">
-        {ipo.logoUrl ? <img src={ipo.logoUrl} alt="" /> : companyInitials(ipo.companyName)}
-      </div>
+      <IpoCompanyLogo companyName={ipo.companyName} logoUrl={ipo.logoUrl} size={36} />
       <div className={styles.nameBlock}>
         {titleEl}
         <div className={styles.meta}>

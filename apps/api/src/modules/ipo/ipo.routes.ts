@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
 import {
   ipoIdParamSchema,
   ipoListQuerySchema,
@@ -28,6 +29,22 @@ import {
   handleGetShareholding,
   handleGetValuation,
 } from '../ipo-details/ipo-details.controller.js';
+import {
+  handleGenerateIpoAiAnalysis,
+  handleGetIpoAiAnalysis,
+} from '../ipo-analysis/ipoAnalysis.controller.js';
+
+const aiAnalysisLimiter = rateLimit({
+  windowMs: 60_000,
+  max: 12,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: { code: 'RATE_LIMITED', message: 'Please wait a moment before generating another analysis.' },
+    meta: { timestamp: new Date().toISOString() },
+  },
+});
 
 export const ipoRouter = Router();
 
@@ -52,5 +69,7 @@ ipoRouter.get('/:slug/shareholding', validateParams(ipoSlugParamSchema), asyncHa
 ipoRouter.get('/:slug/objectives', validateParams(ipoSlugParamSchema), asyncHandler(handleGetObjectives));
 ipoRouter.get('/:slug/risks', validateParams(ipoSlugParamSchema), validateQuery(paginationQuerySchema), asyncHandler(handleGetRisks));
 ipoRouter.get('/:slug/documents', validateParams(ipoSlugParamSchema), asyncHandler(handleGetDocuments));
+ipoRouter.get('/:slug/ai-analysis', validateParams(ipoSlugParamSchema), asyncHandler(handleGetIpoAiAnalysis));
+ipoRouter.post('/:slug/ai-analysis', aiAnalysisLimiter, validateParams(ipoSlugParamSchema), asyncHandler(handleGenerateIpoAiAnalysis));
 
 ipoRouter.get('/:slug', validateParams(ipoSlugParamSchema), asyncHandler(handleGetIpoBySlug));

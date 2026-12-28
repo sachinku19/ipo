@@ -64,3 +64,15 @@
 .error {
   color: var(--color-negative);
 }
+
+@media (max-width: 640px) {
+  .control {
+    font-size: 16px;
+    min-height: 44px;
+    padding: 10px 12px;
+    border-radius: 10px;
+  }
+  .searchInput {
+    padding-left: 36px;
+  }
+}

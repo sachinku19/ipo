@@ -86,7 +86,7 @@ export function AiDocumentsPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
       <PageHeader
         title="IPO Document Explorer"
-        description="Upload private RHP, DRHP, or research PDFs for async page-level extraction and citation indexing."
+        description="Manage document uploads and research PDFs."
         breadcrumb={[
           { label: 'AI Research', to: ROUTE_PATHS.aiResearch },
           { label: 'Documents' },
@@ -163,8 +163,8 @@ export function AiDocumentsPage() {
         <ErrorState message={(docsQuery.error as Error).message} onRetry={() => void docsQuery.refetch()} />
       ) : docs.length === 0 ? (
         <EmptyState
-          title="No PDF documents uploaded yet"
-          description="Upload a PDF above to run async pypdf extraction, section detection, prompt-injection scanning, and page indexing."
+          title="No documents available"
+          description="Uploaded RHP, DRHP, and research PDFs appear here once indexed."
         />
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -190,7 +190,12 @@ export function AiDocumentsPage() {
                     </Button>
                   )}
                   {isAdmin && (
-                    <Button variant="danger" size="sm" onClick={() => deleteMutation.mutate(d.id)}>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      loading={deleteMutation.isPending && deleteMutation.variables === d.id}
+                      onClick={() => deleteMutation.mutate(d.id)}
+                    >
                       <Trash2 size={13} />
                     </Button>
                   )}

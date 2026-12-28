@@ -27,16 +27,16 @@ export function NotificationsPage() {
       <PageHeader
         title="Notifications"
         description="Alerts filtered strictly by your notification preferences with duplicate prevention."
-        breadcrumb={[{ label: 'My IPO', to: ROUTE_PATHS.myDashboard }, { label: 'Notifications' }]}
+        breadcrumb={[{ label: 'My IPO', to: ROUTE_PATHS.myIpo }, { label: 'Notifications' }]}
         actions={
-          <Button variant="secondary" size="sm" leftIcon={<CheckCheck size={14} />} onClick={() => readAll.mutate()}>
+          <Button variant="secondary" size="sm" loading={readAll.isPending} leftIcon={<CheckCheck size={14} />} onClick={() => readAll.mutate()}>
             Mark all read
           </Button>
         }
       />
 
       {items.length === 0 ? (
-        <EmptyState title="No notifications yet" description="Real IPO and watchlist updates will appear here — no fake alerts are generated." />
+        <EmptyState title="No notifications yet" description="IPO and watchlist updates will appear here." />
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {items.map((n) => (
@@ -51,7 +51,12 @@ export function NotificationsPage() {
                   <p style={{ fontSize: 12.5, color: 'var(--color-text-secondary)' }}>{n.message}</p>
                 </div>
                 {!n.isRead && (
-                  <Button variant="ghost" size="sm" onClick={() => readOne.mutate(n.id)}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    loading={readOne.isPending && readOne.variables === n.id}
+                    onClick={() => readOne.mutate(n.id)}
+                  >
                     Mark read
                   </Button>
                 )}

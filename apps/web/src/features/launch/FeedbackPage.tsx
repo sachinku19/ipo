@@ -118,8 +118,8 @@ export function FeedbackPage() {
             {error && <div style={{ color: 'var(--color-negative)', fontSize: '0.86rem' }}>{error}</div>}
 
             <div>
-              <Button type="submit" variant="primary" disabled={submitting}>
-                {submitting ? 'Submitting...' : 'Submit Feedback'}
+              <Button type="submit" variant="primary" loading={submitting}>
+                {submitting ? 'Submitting…' : 'Submit Feedback'}
               </Button>
             </div>
           </form>

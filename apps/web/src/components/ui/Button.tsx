@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { Loader2 } from 'lucide-react';
 import styles from './Button.module.css';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -6,6 +7,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   size?: 'sm' | 'md' | 'lg';
   leftIcon?: ReactNode;
   rightIcon?: ReactNode;
+  loading?: boolean;
 }
 
 export function Button({
@@ -13,19 +15,24 @@ export function Button({
   size = 'md',
   leftIcon,
   rightIcon,
+  loading = false,
+  disabled,
   className = '',
   children,
   ...props
 }: ButtonProps) {
+  const iconSize = size === 'sm' ? 12 : size === 'lg' ? 16 : 14;
   return (
     <button
       type="button"
-      className={`${styles.button} ${styles[variant]} ${styles[size]} ${className}`}
+      disabled={Boolean(disabled || loading)}
+      aria-busy={loading || undefined}
+      className={`${styles.button} ${styles[variant]} ${styles[size]} ${loading ? styles.loading : ''} ${className}`}
       {...props}
     >
-      {leftIcon}
+      {loading ? <Loader2 size={iconSize} className={styles.spinner} aria-hidden="true" /> : leftIcon}
       {children}
-      {rightIcon}
+      {!loading && rightIcon}
     </button>
   );
 }

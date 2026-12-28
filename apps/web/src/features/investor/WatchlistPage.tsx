@@ -43,7 +43,7 @@ export function WatchlistPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
       <PageHeader
         title="IPO Watchlist"
-        description="Save IPOs you want to research. Duplicate entries are automatically prevented."
+        description="IPOs you saved for research and quick tracking."
         breadcrumb={[{ label: 'My IPO', to: ROUTE_PATHS.myIpo }, { label: 'Watchlist' }]}
       />
 
@@ -52,8 +52,8 @@ export function WatchlistPage() {
           <Input label="IPO Slug" value={slug} onChange={(e) => setSlug(e.target.value)} required />
           <Input label="Company Name" value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
           <Input label="Personal Note" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Check RHP debt ratio" />
-          <Button type="submit" variant="primary" leftIcon={<Plus size={14} />} disabled={addMut.isPending}>
-            Add to Watchlist
+          <Button type="submit" variant="primary" leftIcon={<Plus size={14} />} loading={addMut.isPending}>
+            {addMut.isPending ? 'Adding…' : 'Add to Watchlist'}
           </Button>
         </form>
         {errorMsg && <p style={{ color: 'var(--color-negative)', fontSize: 12, marginTop: 8 }}>{errorMsg}</p>}
@@ -72,7 +72,12 @@ export function WatchlistPage() {
                   <Link to={`/ipos/${w.ipoSlug}`} style={{ fontWeight: 600 }}>{w.companyName}</Link>
                   {w.notes && <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>{w.notes}</div>}
                 </div>
-                <Button variant="danger" size="sm" onClick={() => delMut.mutate(w.id)}>
+                <Button
+                  variant="danger"
+                  size="sm"
+                  loading={delMut.isPending && delMut.variables === w.id}
+                  onClick={() => delMut.mutate(w.id)}
+                >
                   <Trash2 size={13} />
                 </Button>
               </div>

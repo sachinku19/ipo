@@ -139,31 +139,19 @@ export function IpoExplorerPage() {
     >
       <PageHeader
         title="IPO Explorer"
-        description="Discover, track and understand India's IPO opportunities."
+        description="Discover, track, and compare Indian IPOs."
         breadcrumb={[{ label: 'Dashboard', to: ROUTE_PATHS.overview }, { label: 'IPO Explorer' }]}
         actions={
           <Button
             variant="secondary"
             size="sm"
             onClick={() => void refetch()}
-            disabled={isFetching}
+            loading={isFetching}
             leftIcon={<RefreshCw size={14} />}
           >
             {isFetching ? 'Refreshing…' : 'Refresh'}
           </Button>
         }
-      />
-
-      <DataFreshnessIndicator
-        level={includesDevFixtures ? 'UNVERIFIED_OBSERVATION' : items.length > 0 ? 'VERIFIED_OFFICIAL' : 'UNAVAILABLE'}
-        sourceName={
-          includesDevFixtures
-            ? 'Includes unverified development research fixture'
-            : items.length > 0
-              ? 'Connected IPO source'
-              : 'No official feed connected'
-        }
-        updatedAt={data?.meta?.timestamp ?? null}
       />
 
       {/* Status tabs with dynamic counts */}

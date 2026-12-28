@@ -28,7 +28,7 @@ export function AdminOverviewPage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      <PageHeader title="Operations Overview" description="Derived live from actual backend records and health probes — zero hardcoded counts." />
+      <PageHeader title="Operations Overview" description="Live platform metrics and service health." />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: 12 }}>
         <Card compact><StatDisplay label="Managed IPOs" value={m.ipoOperations.managedTotal} meta={`${m.ipoOperations.published} published • ${m.ipoOperations.drafts} draft`} /></Card>
         <Card compact><StatDisplay label="Pending Data Reviews" value={m.dataOperations.pendingDataReviews} meta={`${m.dataOperations.approvedReviews} approved`} /></Card>
@@ -73,13 +73,15 @@ export function AdminIposPage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      <PageHeader title="IPO Operations" description="Create draft IPO records, publish with permission checks, and archive outdated entries." />
+      <PageHeader title="IPO Operations" description="Create, publish, and archive IPO listings." />
       <Card compact>
         <form onSubmit={onSubmit} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10, alignItems: 'end' }}>
           <Input label="Slug (lowercase-hyphens)" value={slug} onChange={(e) => setSlug(e.target.value)} required placeholder="example-tech-ipo" />
           <Input label="Company Name" value={companyName} onChange={(e) => setCompanyName(e.target.value)} required />
           <Select label="Category" value={category} onChange={(e) => setCategory(e.target.value as 'MAINBOARD' | 'SME')} options={[{ value: 'MAINBOARD', label: 'Mainboard' }, { value: 'SME', label: 'SME' }]} />
-          <Button type="submit" variant="primary">Create Draft</Button>
+          <Button type="submit" variant="primary" loading={createMut.isPending}>
+            {createMut.isPending ? 'Creating…' : 'Create Draft'}
+          </Button>
         </form>
         {msg && <p style={{ marginTop: 8, fontSize: 12, color: 'var(--color-text-secondary)' }}>{msg}</p>}
       </Card>
@@ -100,10 +102,24 @@ export function AdminIposPage() {
               render: (r) => (
                 <div style={{ display: 'inline-flex', gap: 6 }}>
                   {r.workflowState !== 'PUBLISHED' && r.workflowState !== 'ARCHIVED' && (
-                    <Button size="sm" variant="primary" onClick={() => pubMut.mutate(r.id)}>Publish</Button>
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      loading={pubMut.isPending && pubMut.variables === r.id}
+                      onClick={() => pubMut.mutate(r.id)}
+                    >
+                      Publish
+                    </Button>
                   )}
                   {r.workflowState !== 'ARCHIVED' && (
-                    <Button size="sm" variant="danger" onClick={() => archMut.mutate(r.id)}>Archive</Button>
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      loading={archMut.isPending && archMut.variables === r.id}
+                      onClick={() => archMut.mutate(r.id)}
+                    >
+                      Archive
+                    </Button>
                   )}
                 </div>
               ),
@@ -129,7 +145,7 @@ export function AdminDataQualityPage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      <PageHeader title="Data Verification Centre" description="Approve or reject proposed financial/market values while preserving decision history." />
+      <PageHeader title="Data Verification Centre" description="Review and approve pending financial disclosures." />
       <Card compact>
         <DataTable
           rows={query.data?.data ?? []}
@@ -147,8 +163,22 @@ export function AdminDataQualityPage() {
               render: (r) =>
                 r.status === 'PENDING' ? (
                   <div style={{ display: 'inline-flex', gap: 6 }}>
-                    <Button size="sm" variant="primary" onClick={() => appMut.mutate(r.id)}>Approve</Button>
-                    <Button size="sm" variant="danger" onClick={() => rejMut.mutate(r.id)}>Reject</Button>
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      loading={appMut.isPending && appMut.variables === r.id}
+                      onClick={() => appMut.mutate(r.id)}
+                    >
+                      Approve
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      loading={rejMut.isPending && rejMut.variables === r.id}
+                      onClick={() => rejMut.mutate(r.id)}
+                    >
+                      Reject
+                    </Button>
                   </div>
                 ) : (
                   <span style={{ fontSize: 11.5, color: 'var(--color-text-muted)' }}>By {r.reviewedBy}</span>
@@ -165,7 +195,7 @@ export function AdminIntegrationsPage() {
   const query = useQuery({ queryKey: ['admin-integrations'], queryFn: getAdminIntegrations });
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      <PageHeader title="Data Sources & Integrations" description="Live connectivity probes — no secrets exposed, no fake active connections." />
+      <PageHeader title="Data Sources & Integrations" description="Connected provider health and configuration status." />
       <Card compact>
         <DataTable
           rows={query.data?.data ?? []}
@@ -197,7 +227,7 @@ export function AdminUsersPage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      <PageHeader title="User Management" description="Account metadata only — zero passwords, tokens, or private documents exposed." />
+      <PageHeader title="User Management" description="Manage registered accounts and access status." />
       <Card compact>
         <DataTable
           rows={query.data?.data ?? []}
@@ -213,9 +243,23 @@ export function AdminUsersPage() {
               align: 'right',
               render: (r) =>
                 r.status === 'ACTIVE' ? (
-                  <Button size="sm" variant="danger" onClick={() => susp.mutate(r.id)}>Suspend</Button>
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    loading={susp.isPending && susp.variables === r.id}
+                    onClick={() => susp.mutate(r.id)}
+                  >
+                    Suspend
+                  </Button>
                 ) : (
-                  <Button size="sm" variant="primary" onClick={() => react.mutate(r.id)}>Reactivate</Button>
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    loading={react.isPending && react.variables === r.id}
+                    onClick={() => react.mutate(r.id)}
+                  >
+                    Reactivate
+                  </Button>
                 ),
             },
           ]}
@@ -230,7 +274,7 @@ export function AdminJobsPage() {
   const rows = query.data?.data ?? [];
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      <PageHeader title="Background Jobs" description="Monitoring queue — no fake scheduled sync jobs are fabricated." />
+      <PageHeader title="Background Jobs" description="Recent ingestion and sync tasks." />
       {rows.length === 0 ? (
         <EmptyState title="No background jobs queued" description="PDF ingestion and provider sync jobs appear here when triggered." />
       ) : (
@@ -244,7 +288,7 @@ export function AdminAuditLogsPage() {
   const query = useQuery({ queryKey: ['admin-audit'], queryFn: getAdminAuditLogs });
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      <PageHeader title="Immutable Audit Logs" description="Append-only record of administrative actions with sensitive fields redacted." />
+      <PageHeader title="Audit Logs" description="Chronological record of administrative changes." />
       <Card compact>
         <DataTable
           rows={query.data?.data ?? []}

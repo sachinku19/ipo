@@ -38,6 +38,6 @@ export function applyThemeToDocument(resolved: ResolvedTheme): void {
   document.documentElement.style.colorScheme = resolved;
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute('content', resolved === 'dark' ? '#171916' : '#25866A');
+    meta.setAttribute('content', resolved === 'dark' ? '#0F1212' : '#25866A');
   }
 }

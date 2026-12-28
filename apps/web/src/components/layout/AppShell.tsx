@@ -138,7 +138,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className={styles.main}>
-        <header className={styles.topbar}>
+        <header className={styles.topbar} data-app-topbar>
           <div className={styles.topbarLeft}>
             <div className={styles.mobileMenuTrigger}>
               <IconButton label="Open menu" bordered onClick={() => setMobileDrawerOpen(true)}>

@@ -34,7 +34,7 @@ export function PreferencesPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
       <PageHeader
         title="Notification Preferences"
-        description="Manage alert categories, global mute, and future Android/email delivery channels."
+        description="Manage alert preferences, account, and appearance."
         breadcrumb={[{ label: 'My IPO', to: ROUTE_PATHS.myDashboard }, { label: 'Preferences' }]}
       />
 

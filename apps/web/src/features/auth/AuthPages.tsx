@@ -39,8 +39,8 @@ export function LoginPage() {
           <Input id="login-email" type="email" label="Email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
           <Input id="login-password" type="password" label="Password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
           {error && <div role="alert" style={{ color: 'var(--color-negative)', fontSize: 13 }}>{error}</div>}
-          <Button type="submit" variant="primary" disabled={busy} style={{ width: '100%', marginTop: 4 }}>
-            {busy ? 'Signing in...' : 'Sign In'}
+          <Button type="submit" variant="primary" loading={busy} style={{ width: '100%', marginTop: 4 }}>
+            {busy ? 'Signing in…' : 'Sign In'}
           </Button>
         </form>
         <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', margin: '1rem 0 0', textAlign: 'center' }}>
@@ -91,8 +91,8 @@ export function RegisterPage() {
           <Input id="reg-email" type="email" label="Email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
           <Input id="reg-password" type="password" label="Password (min 8 characters)" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="new-password" />
           {error && <div role="alert" style={{ color: 'var(--color-negative)', fontSize: 13 }}>{error}</div>}
-          <Button type="submit" variant="primary" disabled={busy} style={{ width: '100%', marginTop: 4 }}>
-            {busy ? 'Creating account...' : 'Create Account'}
+          <Button type="submit" variant="primary" loading={busy} style={{ width: '100%', marginTop: 4 }}>
+            {busy ? 'Creating account…' : 'Create Account'}
           </Button>
         </form>
         <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', margin: '1rem 0 0', textAlign: 'center' }}>

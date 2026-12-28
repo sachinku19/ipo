@@ -199,10 +199,10 @@ export function AdminPdfIngestPage() {
     <div className={styles.page}>
       <PageHeader
         title="PDF → IPO Studio"
-        description="Upload a deep IPO research PDF (RHP, DRHP, or analysis paper). Python extracts text and AI structures every verified field for review before publishing live."
+        description="Upload an IPO research PDF to extract structured details, review fields, and publish."
         actions={
           <Badge tone="positive">
-            <ShieldCheck size={12} /> Admin-Only Ingestion
+            <ShieldCheck size={12} /> Admin Only
           </Badge>
         }
       />
@@ -230,7 +230,7 @@ export function AdminPdfIngestPage() {
             style={{ display: 'none' }}
           />
           <div className={styles.dropIcon}>
-            {extractMut.isPending ? <Sparkles size={24} /> : <UploadCloud size={24} />}
+            {extractMut.isPending ? <Sparkles size={24} className="ipovista-spin" /> : <UploadCloud size={24} />}
           </div>
           <h3 className={styles.dropTitle}>
             {extractMut.isPending
@@ -238,22 +238,22 @@ export function AdminPdfIngestPage() {
               : 'Drop your IPO Research PDF here, or click to browse'}
           </h3>
           <p className={styles.dropSubtitle}>
-            Supports text-based RHP, DRHP, prospectus summaries, and research papers up to 15 MB. Missing fields remain strictly <strong>null</strong> — never fabricated.
+            Text-based RHP, DRHP, or research PDFs up to 15 MB.
           </p>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-            <Badge tone="neutral">Python pypdf</Badge>
-            <Badge tone="accent">Structured AI JSON</Badge>
-            <Badge tone="neutral">Human Review Required</Badge>
+            <Badge tone="neutral">PDF Extractor</Badge>
+            <Badge tone="accent">Structured AI</Badge>
+            <Badge tone="neutral">Review Before Publish</Badge>
           </div>
         </div>
 
         {/* 4-Step Live Pipeline */}
         <div className={styles.pipeline} style={{ marginTop: 14 }}>
           {[
-            { num: 1, label: 'Validate %PDF- header' },
-            { num: 2, label: 'Extract pages (pypdf)' },
-            { num: 3, label: 'AI structured mapping' },
-            { num: 4, label: 'Review & publish live' },
+            { num: 1, label: 'Validate PDF' },
+            { num: 2, label: 'Read pages' },
+            { num: 3, label: 'Extract details' },
+            { num: 4, label: 'Review & publish' },
           ].map((step) => {
             const done = stage > step.num || (step.num === 4 && Boolean(publishedSlug));
             const active = stage === step.num && !done;
@@ -283,10 +283,10 @@ export function AdminPdfIngestPage() {
             <CheckCircle2 size={20} color="var(--color-accent)" />
             <div>
               <strong style={{ color: 'var(--color-text)', fontSize: 14 }}>
-                IPO published live to MongoDB Atlas &amp; Redis cache refreshed
+                IPO published live
               </strong>
               <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
-                Now visible across Dashboard, IPO Explorer, Calendar, Financials, Valuation, Risks, and AI Research.
+                Available across Dashboard, IPO Explorer, Calendar, and IPO Details.
               </div>
             </div>
           </div>
@@ -702,7 +702,7 @@ export function AdminPdfIngestPage() {
 
           <div className={styles.actionBar} style={{ marginTop: 20 }}>
             <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
-              Publishing writes to <strong>MongoDB Atlas</strong>, attaches full research tabs to <code>/ipos/{draft.slug}</code>, clears <strong>Redis cache</strong>, and logs an immutable audit event.
+              Review extracted fields before publishing to <code>/ipos/{draft.slug}</code>.
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
               <Button variant="secondary" size="sm" onClick={() => { setActiveDraft(null); setDraft(null); setStage(0); }}>
@@ -711,7 +711,7 @@ export function AdminPdfIngestPage() {
               <Button
                 variant="primary"
                 size="sm"
-                disabled={publishMut.isPending}
+                loading={publishMut.isPending}
                 onClick={() => publishMut.mutate()}
               >
                 {publishMut.isPending
@@ -777,7 +777,12 @@ export function AdminPdfIngestPage() {
                         </Button>
                       </Link>
                     )}
-                    <Button variant="danger" size="sm" onClick={() => deleteMut.mutate(item._id)}>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      loading={deleteMut.isPending && deleteMut.variables === item._id}
+                      onClick={() => deleteMut.mutate(item._id)}
+                    >
                       <Trash2 size={13} />
                     </Button>
                   </div>

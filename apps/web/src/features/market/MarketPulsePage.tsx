@@ -35,18 +35,19 @@ export function MarketPulsePage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
       <PageHeader
         title="Market Pulse"
-        description="Real-time snapshot of Indian IPO activity, pipeline counts, subscription availability, and data-source status."
+        description="Snapshot of Indian IPO activity, pipeline counts, and subscription status."
         actions={
           <Button
             variant="secondary"
             size="sm"
+            loading={overviewQuery.isFetching || listQuery.isFetching}
             leftIcon={<RefreshCw size={13} />}
             onClick={() => {
               void overviewQuery.refetch();
               void listQuery.refetch();
             }}
           >
-            Refresh
+            {overviewQuery.isFetching || listQuery.isFetching ? 'Refreshing…' : 'Refresh'}
           </Button>
         }
       />

@@ -31,7 +31,7 @@ export function InvestorDashboardPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
       <PageHeader
         title="My IPO"
-        description="Your personal workspace — derived strictly from your saved watchlist, applications, and portfolio records."
+        description="Your watchlist, applications, and allotment overview."
         breadcrumb={[{ label: 'Dashboard', to: ROUTE_PATHS.overview }, { label: 'My IPO' }]}
       />
 
@@ -45,7 +45,7 @@ export function InvestorDashboardPage() {
         <Card compact><StatDisplay label="Unrealized P/L" value={perf?.totalUnrealizedPnl !== null && perf?.totalUnrealizedPnl !== undefined ? formatInr(perf.totalUnrealizedPnl) : null} meta="Requires current price" /></Card>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 14 }}>
         <Card>
           <SectionHeader title="Watchlist" subtitle={`${watchlist.length} saved IPO(s)`} />
           <Link to={ROUTE_PATHS.watchlist}><Button variant="secondary" size="sm" rightIcon={<ArrowRight size={13} />}>Manage Watchlist</Button></Link>

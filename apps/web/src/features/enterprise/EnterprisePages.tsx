@@ -107,12 +107,12 @@ export function EnterpriseWorkspacesPage() {
         description="Strict organization-level isolation, workspace roles, and SHA-256 hashed external API keys."
       />
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 12 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 12 }}>
         <Card compact>
           <h3 style={{ margin: '0 0 8px', fontSize: 14 }}>1. Create Organization</h3>
           <div style={{ display: 'flex', gap: 8 }}>
             <input value={orgName} onChange={(e) => setOrgName(e.target.value)} placeholder="Organization name" style={{ flex: 1, padding: 7, borderRadius: 6, border: '1px solid var(--color-border)' }} />
-            <Button size="sm" variant="primary" disabled={orgName.trim().length < 2} onClick={() => createOrgMut.mutate()}>Create</Button>
+            <Button size="sm" variant="primary" disabled={orgName.trim().length < 2} loading={createOrgMut.isPending} onClick={() => createOrgMut.mutate()}>Create</Button>
           </div>
           {orgs.length > 0 && (
             <div style={{ marginTop: 8, fontSize: 12, color: 'var(--color-text-secondary)' }}>
@@ -125,7 +125,7 @@ export function EnterpriseWorkspacesPage() {
           <h3 style={{ margin: '0 0 8px', fontSize: 14 }}>2. Create Workspace</h3>
           <div style={{ display: 'flex', gap: 8 }}>
             <input value={wsName} onChange={(e) => setWsName(e.target.value)} placeholder="Workspace name" style={{ flex: 1, padding: 7, borderRadius: 6, border: '1px solid var(--color-border)' }} />
-            <Button size="sm" variant="primary" disabled={!activeOrgId || wsName.trim().length < 2} onClick={() => createWsMut.mutate()}>Create</Button>
+            <Button size="sm" variant="primary" disabled={!activeOrgId || wsName.trim().length < 2} loading={createWsMut.isPending} onClick={() => createWsMut.mutate()}>Create</Button>
           </div>
         </Card>
 
@@ -133,7 +133,7 @@ export function EnterpriseWorkspacesPage() {
           <h3 style={{ margin: '0 0 8px', fontSize: 14 }}>3. Issue Scoped API Key</h3>
           <div style={{ display: 'flex', gap: 8 }}>
             <input value={keyLabel} onChange={(e) => setKeyLabel(e.target.value)} placeholder="Key label" style={{ flex: 1, padding: 7, borderRadius: 6, border: '1px solid var(--color-border)' }} />
-            <Button size="sm" variant="secondary" disabled={!activeOrgId || keyLabel.trim().length < 2} onClick={() => createKeyMut.mutate()}>Generate</Button>
+            <Button size="sm" variant="secondary" disabled={!activeOrgId || keyLabel.trim().length < 2} loading={createKeyMut.isPending} onClick={() => createKeyMut.mutate()}>Generate</Button>
           </div>
           {revealedSecret && (
             <div style={{ marginTop: 8, fontSize: 11, background: 'var(--color-bg)', padding: 8, borderRadius: 6, border: '1px solid var(--color-border)', wordBreak: 'break-all' }}>
@@ -146,7 +146,7 @@ export function EnterpriseWorkspacesPage() {
       {workspaces.length === 0 ? (
         <EmptyState title="No workspaces yet" description="Create an organization and workspace above to collaborate with strict isolation." />
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 10 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 10 }}>
           {workspaces.map((ws) => (
             <Card key={ws.id} compact>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
@@ -208,7 +208,7 @@ export function EnterpriseAdminPage() {
         </div>
       </Card>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 10 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 10 }}>
         <Card compact>
           <h3 style={{ margin: '0 0 8px', fontSize: 14 }}>AI Model Registry</h3>
           {ov.models.map((m) => (

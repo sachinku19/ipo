@@ -68,7 +68,7 @@ export function IpoCalendarPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
       <PageHeader
         title="IPO Calendar"
-        description="Chronological schedule of bidding opens, closes, allotments, refunds, and listings derived strictly from loaded IPO records."
+        description="Upcoming and recent IPO open, close, allotment, and listing dates."
       />
 
       <Card compact>

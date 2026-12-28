@@ -1,66 +1,94 @@
 [data-theme='dark'] {
   color-scheme: dark;
 
-  /* IPOVISTA Premium Matte Graphite + Muted Emerald + Subtle Champagne */
-  --color-bg: #171916;
-  --color-app-bg: #1B1E1A;
-  --color-sidebar-bg: #1B1E1A;
-  --color-topbar-bg: rgba(27, 30, 26, 0.94);
-  --color-surface: #222620;
-  --color-surface-secondary: #282D26;
-  --color-surface-elevated: #30362E;
-  --color-surface-hover: #30362E;
-  --color-input-bg: #20241F;
+  /* IPOVISTA Velvet Dark — Deep Pine-Charcoal + Muted Emerald + Dusty Rose-Pink */
+  --color-bg: #0F1212;
+  --color-app-bg: #121616;
+  --color-sidebar-bg: #111515;
+  --color-topbar-bg: rgba(17, 21, 21, 0.88);
+  --color-surface: #161B1B;
+  --color-surface-secondary: #1D2322;
+  --color-surface-elevated: #212827;
+  --color-surface-hover: #242C2B;
+  --color-input-bg: #131717;
 
-  --color-text: #E8EAE3;
-  --color-text-secondary: #B0B5AA;
-  --color-text-muted: #858C80;
-  --color-text-disabled: #62695F;
-  --color-text-inverse: #171916;
+  --color-text: #EEF2F1;
+  --color-text-secondary: #A4B1AE;
+  --color-text-muted: #707E7A;
+  --color-text-disabled: #505C59;
+  --color-text-inverse: #0D1412;
 
-  --color-accent: #72A88B;
-  --color-accent-muted: #59866C;
-  --color-accent-hover: #81B798;
-  --color-accent-light: #26382C;
-  --color-accent-border: #3B5644;
+  /* Primary: Refined Mint-Emerald */
+  --color-accent: #54C496;
+  --color-accent-muted: #3FA57C;
+  --color-accent-hover: #6BD2A7;
+  --color-accent-light: rgba(84, 196, 150, 0.14);
+  --color-accent-border: rgba(84, 196, 150, 0.30);
 
-  --color-highlight: #C4A675;
-  --color-highlight-soft: #393226;
-  --color-highlight-border: #564B38;
+  /* Secondary: Tasteful Dusty Rose-Pink */
+  --color-highlight: #E889A8;
+  --color-highlight-soft: rgba(232, 137, 168, 0.13);
+  --color-highlight-border: rgba(232, 137, 168, 0.30);
 
-  --color-positive: #83B99A;
-  --color-positive-soft: #26382C;
-  --color-negative: #D88780;
-  --color-negative-soft: #3A2625;
-  --color-negative-border: #5B3B39;
-  --color-warning: #D5B276;
-  --color-neutral: #9CA79A;
-  --color-info: #9AAFA5;
+  --color-positive: #5CD09E;
+  --color-positive-soft: rgba(92, 208, 158, 0.14);
+  --color-negative: #EB7B95;
+  --color-negative-soft: rgba(235, 123, 149, 0.14);
+  --color-negative-border: rgba(235, 123, 149, 0.32);
+  --color-warning: #E8A0B4;
+  --color-neutral: #909E9A;
+  --color-info: #8BB8C9;
 
-  --color-border: #363C33;
-  --color-border-secondary: #2D332B;
-  --color-border-strong: #484F45;
+  --color-border: #262E2D;
+  --color-border-secondary: #1E2524;
+  --color-border-strong: #343F3D;
 
-  --color-tooltip-bg: #30362E;
-  --color-tooltip-text: #E8EAE3;
-  --color-tooltip-border: #484F45;
+  --color-tooltip-bg: #202625;
+  --color-tooltip-text: #EEF2F1;
+  --color-tooltip-border: #343F3D;
 
-  --color-skeleton-base: #282D26;
-  --color-skeleton-shine: #343B31;
+  --color-skeleton-base: #191F1E;
+  --color-skeleton-shine: #252E2C;
 
-  --color-chart-grid: #2D332B;
-  --color-chart-primary: #72A88B;
-  --color-chart-secondary: #C4A675;
-  --color-chart-tertiary: #9AAFA5;
-  --color-chart-negative: #D88780;
+  --color-chart-grid: #232B2A;
+  --color-chart-primary: #54C496;
+  --color-chart-secondary: #E889A8;
+  --color-chart-tertiary: #8BB8C9;
+  --color-chart-negative: #EB7B95;
 
-  /* Restrained matte elevation — no glowing edges */
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.24);
-  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.28);
-  --shadow-overlay: 0 14px 36px rgba(0, 0, 0, 0.44);
+  /* Crisp velvet elevation — subtle ambient depth, zero harsh glare */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.34);
+  --shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.38);
+  --shadow-overlay: 0 16px 40px rgba(0, 0, 0, 0.56);
 }
 
-/* Subtle matte refinements in dark mode */
+/* Whisper-subtle emerald & dusty-rose ambient backdrop in dark mode */
+[data-theme='dark'] body {
+  background-color: var(--color-bg);
+  background-image:
+    radial-gradient(ellipse 65% 45% at 12% 0%, rgba(84, 196, 150, 0.055), transparent 65%),
+    radial-gradient(ellipse 55% 40% at 92% 4%, rgba(232, 137, 168, 0.05), transparent 62%);
+  background-attachment: fixed;
+}
+
+/* Delicate emerald-to-rose top hairline glow on active topbar */
+[data-theme='dark'] [data-app-topbar]::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(84, 196, 150, 0.28) 30%,
+    rgba(232, 137, 168, 0.24) 70%,
+    transparent 100%
+  );
+}
+
 [data-theme='dark'] input::placeholder,
 [data-theme='dark'] textarea::placeholder {
   color: var(--color-text-muted);
@@ -76,24 +104,23 @@
 
 [data-theme='dark'] * {
   scrollbar-width: thin;
-  scrollbar-color: #363C33 #1B1E1A;
+  scrollbar-color: #2B3432 transparent;
 }
 
 [data-theme='dark'] ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 
 [data-theme='dark'] ::-webkit-scrollbar-track {
-  background: #1B1E1A;
+  background: transparent;
 }
 
 [data-theme='dark'] ::-webkit-scrollbar-thumb {
-  background: #363C33;
+  background: #2B3432;
   border-radius: 999px;
-  border: 2px solid #1B1E1A;
 }
 
 [data-theme='dark'] ::-webkit-scrollbar-thumb:hover {
-  background: #484F45;
+  background: #3F4E4B;
 }

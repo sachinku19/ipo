@@ -34,16 +34,22 @@ export interface PageHeaderProps {
   title: string;
   description?: string;
   breadcrumb?: BreadcrumbItem[];
+  leading?: ReactNode;
   actions?: ReactNode;
 }
 
-export function PageHeader({ title, description, breadcrumb, actions }: PageHeaderProps) {
+export function PageHeader({ title, description, breadcrumb, leading, actions }: PageHeaderProps) {
   return (
     <header className={styles.pageHeader}>
       <div>
         {breadcrumb && breadcrumb.length > 0 && <Breadcrumb items={breadcrumb} />}
-        <h1 className={styles.pageTitle}>{title}</h1>
-        {description && <p className={styles.pageDesc}>{description}</p>}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          {leading}
+          <div>
+            <h1 className={styles.pageTitle}>{title}</h1>
+            {description && <p className={styles.pageDesc}>{description}</p>}
+          </div>
+        </div>
       </div>
       {actions && <div>{actions}</div>}
     </header>

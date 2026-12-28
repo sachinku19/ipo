@@ -34,7 +34,7 @@ export function GmpDashboardPage() {
       <MarketDataDisclaimer title="Unofficial Observation" body={COMPLIANCE_COPY.gmpNotice} />
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
-        <div style={{ flex: 1, minWidth: 220, maxWidth: 360 }}>
+        <div style={{ flex: 1, minWidth: 'min(100%, 220px)', maxWidth: 360 }}>
           <SearchInput
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -82,7 +82,7 @@ export function GmpDashboardPage() {
           description={data?.meta?.notice ?? 'No authorized GMP provider is currently active.'}
         />
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 14 }}>
           {resp.items.map((item) => <GmpOverviewCard key={item.id} item={item} />)}
         </div>
       )}

@@ -52,3 +52,16 @@
   --z-drawer: 50;
   --z-modal: 60;
 }
+
+@media (max-width: 640px) {
+  :root {
+    --text-display: 1.45rem;
+    --text-page: 1.2rem;
+    --text-section: 0.96rem;
+    --text-stat: 1.25rem;
+    --topbar-height: 56px;
+    --mobile-nav-height: 62px;
+    --space-5: 16px;
+    --space-6: 18px;
+  }
+}

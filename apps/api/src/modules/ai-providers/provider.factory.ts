@@ -40,53 +40,78 @@ class GeminiProvider implements AiProviderAdapter {
   isConfigured() {
     return Boolean(env.GEMINI_API_KEY);
   }
+  private getModelChain(): string[] {
+    const primary = this.modelName.includes('gemini') ? this.modelName : 'gemini-2.5-flash';
+    const fallbacks = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+    return Array.from(new Set([primary, ...fallbacks]));
+  }
   async generate(req: AiGenerationRequest): Promise<AiGenerationResponse> {
-    const model = this.modelName.includes('gemini') ? this.modelName : 'gemini-2.5-flash';
-    let lastStatus = 0;
-    for (let attempt = 1; attempt <= 2; attempt += 1) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), req.timeoutMs ?? env.AI_TIMEOUT_MS);
-      try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-          model
-        )}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: req.systemPrompt }] },
-            contents: [{ role: 'user', parts: [{ text: req.userPrompt }] }],
-            generationConfig: {
-              maxOutputTokens: req.maxTokens ?? 1024,
-              temperature: 0.2,
-              ...(req.jsonMode ? { responseMimeType: 'application/json' } : {}),
-              ...(model.includes('2.5') ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
-            },
-          }),
-          signal: controller.signal,
-        });
-        if (!res.ok) {
-          lastStatus = res.status;
-          if ((res.status === 503 || res.status === 429 || res.status === 500) && attempt < 2) {
-            await new Promise((r) => setTimeout(r, 1200));
-            continue;
+    const models = this.getModelChain();
+    let lastError = 'AI provider (gemini) request failed.';
+
+    for (const model of models) {
+      for (let attempt = 1; attempt <= 2; attempt += 1) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), req.timeoutMs ?? env.AI_TIMEOUT_MS);
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+            model
+          )}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: req.systemPrompt }] },
+              contents: [{ role: 'user', parts: [{ text: req.userPrompt }] }],
+              generationConfig: {
+                maxOutputTokens: req.maxTokens ?? 1024,
+                temperature: 0.2,
+                ...(req.jsonMode ? { responseMimeType: 'application/json' } : {}),
+                ...(model === 'gemini-2.5-flash' ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+              },
+            }),
+            signal: controller.signal,
+          });
+          if (!res.ok) {
+            lastError = `AI provider (gemini:${model}) returned HTTP ${res.status}`;
+            if (res.status === 503 || res.status === 429 || res.status === 500) {
+              if (attempt < 2) {
+                await new Promise((r) => setTimeout(r, res.status === 429 ? 2000 : 1200));
+                continue;
+              }
+              console.warn(`[ai] ${lastError}, trying next Gemini fallback model.`);
+              break;
+            }
+            if (res.status === 404) {
+              // Model unavailable for this API key — try next fallback model immediately
+              break;
+            }
+            throw new Error(lastError);
           }
-          throw new Error(`AI provider (gemini) returned HTTP ${res.status}`);
+          const json = (await res.json()) as any;
+          const text = json?.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+          if (!text) {
+            lastError = `Empty response from AI provider (gemini:${model}).`;
+            break;
+          }
+          return {
+            text,
+            provider: this.providerName,
+            model,
+            usageTokens: json?.usageMetadata?.totalTokenCount ?? null,
+          };
+        } catch (err) {
+          if (err instanceof Error && err.name === 'AbortError') {
+            lastError = `AI provider (gemini:${model}) timed out.`;
+            break;
+          }
+          throw err;
+        } finally {
+          clearTimeout(timer);
         }
-        const json = (await res.json()) as any;
-        const text = json?.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
-        if (!text) throw new Error('Empty response from AI provider (gemini).');
-        return {
-          text,
-          provider: this.providerName,
-          model,
-          usageTokens: json?.usageMetadata?.totalTokenCount ?? null,
-        };
-      } finally {
-        clearTimeout(timer);
       }
     }
-    throw new Error(`AI provider (gemini) returned HTTP ${lastStatus}`);
+    throw new Error(lastError);
   }
 }
 

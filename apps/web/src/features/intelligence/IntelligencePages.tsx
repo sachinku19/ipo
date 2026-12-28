@@ -77,7 +77,7 @@ export function IntelligenceDashboardPage() {
       <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <h2 style={{ fontSize: 16, margin: 0 }}>Detected Insights</h2>
         {ov && ov.insights.length > 0 ? (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 10 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 10 }}>
             {ov.insights.map((ins) => <InsightCard key={ins.id} insight={ins} />)}
           </div>
         ) : (
@@ -88,7 +88,7 @@ export function IntelligenceDashboardPage() {
       <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <h2 style={{ fontSize: 16, margin: 0 }}>Statistical Anomaly Observations</h2>
         {ov && ov.anomalies.length > 0 ? (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 10 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 10 }}>
             {ov.anomalies.map((a) => <AnomalyIndicator key={a.id} anomaly={a} />)}
           </div>
         ) : (
@@ -271,7 +271,7 @@ export function SectorIntelligencePage() {
       ) : data.sectors.length === 0 ? (
         <EmptyState title="No eligible official sector records" description={`Excluded dev fixtures: ${data.excludedFixtureCount}. Toggle "Include dev fixtures" in development to preview sector aggregation.`} />
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 10 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 10 }}>
           {data.sectors.map((s) => (
             <Card key={s.sector} compact>
               <strong style={{ fontSize: 14 }}>{s.sector}</strong>
@@ -399,7 +399,7 @@ export function AnomaliesPage() {
           description="No stored records currently exceed deterministic deviation thresholds (z-score, margin swing, freshness, or OFS concentration)."
         />
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 10 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 10 }}>
           {anomalies.map((a) => <AnomalyIndicator key={a.id} anomaly={a} />)}
         </div>
       )}

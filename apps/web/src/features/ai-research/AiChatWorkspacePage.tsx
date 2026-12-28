@@ -73,7 +73,7 @@ export function AiChatWorkspacePage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
       <PageHeader
         title="AI Research Workspace"
-        description="Ask grounded questions backed by indexed PDF pages and deterministic calculations."
+        description="Ask questions about IPO filings, financials, and key risks."
         breadcrumb={[
           { label: 'AI Research', to: ROUTE_PATHS.aiResearch },
           { label: 'Workspace' },
@@ -177,7 +177,7 @@ export function AiChatWorkspacePage() {
                 background: 'var(--color-surface)',
               }}
             />
-            <Button type="submit" variant="primary" disabled={chatMutation.isPending} leftIcon={<Send size={14} />}>
+            <Button type="submit" variant="primary" loading={chatMutation.isPending} leftIcon={<Send size={14} />}>
               {chatMutation.isPending ? 'Thinking…' : 'Ask'}
             </Button>
           </form>

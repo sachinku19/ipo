@@ -109,8 +109,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start', maxWidth: 460 }}>
                 <h2 style={{ margin: 0, fontSize: 18, color: 'var(--color-text)' }}>Administrator Sign-In Required</h2>
                 <p style={{ margin: 0, fontSize: 13, color: 'var(--color-text-secondary)', lineHeight: 1.6 }}>
-                  The Admin Control Centre is protected by JWT authentication. Sign in with an account whose email is
-                  authorized in the server&apos;s <code>ADMIN_EMAILS</code> configuration.
+                  Sign in with an authorized administrator account to continue.
                 </p>
                 <div style={{ display: 'flex', gap: 10 }}>
                   <Link to="/login">
@@ -127,9 +126,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'flex-start', maxWidth: 520 }}>
                 <h2 style={{ margin: 0, fontSize: 18, color: 'var(--color-text)' }}>Administrator Access Required</h2>
                 <p style={{ margin: 0, fontSize: 13, color: 'var(--color-text-secondary)', lineHeight: 1.6 }}>
-                  You are signed in as <strong>{user.email}</strong> (<code>{user.role}</code>), which does not have
-                  administrator privileges. Add this email to <code>ADMIN_EMAILS</code> in your backend environment and
-                  sign in again.
+                  Signed in as <strong>{user.email}</strong>. Administrator privileges are required to view this page.
                 </p>
                 <Link to={ROUTE_PATHS.overview}>
                   <Button variant="secondary" size="sm">Return to Dashboard</Button>

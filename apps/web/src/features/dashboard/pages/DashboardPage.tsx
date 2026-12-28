@@ -98,30 +98,28 @@ export function DashboardPage() {
       transition={{ duration: 0.2 }}
     >
       <PageHeader
-        title="Investor Dashboard"
-        description={`Good day — ${APP_IDENTITY.tagline} Official IPO disclosures, activity, and research entry points.`}
+        title="Dashboard"
+        description="Indian IPO overview and recent activity."
         breadcrumb={[{ label: 'IPOVISTA', to: ROUTE_PATHS.overview }, { label: 'Dashboard' }]}
         actions={
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => void refetch()}
-            disabled={isFetching}
-            leftIcon={<RefreshCw size={14} className={isFetching ? 'spin' : undefined} />}
-          >
-            {isFetching ? 'Refreshing…' : 'Refresh'}
-          </Button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            {(overview?.lastSyncedAt || data?.meta?.timestamp) && (
+              <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
+                Updated {formatTimestamp(overview?.lastSyncedAt ?? data?.meta?.timestamp ?? null)}
+              </span>
+            )}
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void refetch()}
+              loading={isFetching}
+              leftIcon={<RefreshCw size={14} />}
+            >
+              {isFetching ? 'Refreshing…' : 'Refresh'}
+            </Button>
+          </div>
         }
       />
-
-      <div className={styles.metaRow}>
-        <DataFreshnessIndicator
-          level={officialAvailable ? 'VERIFIED_OFFICIAL' : 'UNAVAILABLE'}
-          sourceName={overview?.sourceNote ?? 'Checking API…'}
-          updatedAt={overview?.lastSyncedAt ?? data?.meta?.timestamp ?? null}
-        />
-        <Badge tone="neutral">Market status: Unavailable</Badge>
-      </div>
 
       {error && (
         <ErrorState
@@ -173,7 +171,7 @@ export function DashboardPage() {
       <section aria-label="Featured IPO">
         <SectionHeader
           title="Featured IPO"
-          subtitle="Selected using IPOVISTA's documented ranking rule (status, verification level, and completeness)."
+          subtitle="Highlighted open or upcoming issue."
           action={
             <Link to={ROUTE_PATHS.ipoExplorer} style={{ fontSize: 'var(--text-caption)', color: 'var(--color-accent)', fontWeight: 600 }}>
               Explore all IPOs →
@@ -183,16 +181,11 @@ export function DashboardPage() {
         {isLoading ? (
           <Skeleton height={210} />
         ) : overview?.featuredIpo ? (
-          <>
-            <IpoCard
-              ipo={overview.featuredIpo}
-              saved={watchlist.isSaved(overview.featuredIpo.slug)}
-              onToggleWatchlist={() => watchlist.toggle(overview.featuredIpo!.slug, overview.featuredIpo!.companyName)}
-            />
-            <p className={styles.fixtureNote}>
-              Ranking rule: {overview.featuredRankingRule}
-            </p>
-          </>
+          <IpoCard
+            ipo={overview.featuredIpo}
+            saved={watchlist.isSaved(overview.featuredIpo.slug)}
+            onToggleWatchlist={() => watchlist.toggle(overview.featuredIpo!.slug, overview.featuredIpo!.companyName)}
+          />
         ) : (
           <EmptyState
             title="No featured IPO available"

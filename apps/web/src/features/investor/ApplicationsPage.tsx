@@ -34,7 +34,7 @@ export function ApplicationsPage() {
         initialStatus: 'DRAFT',
       }),
     onSuccess: () => {
-      setFeedback('Application logged as DRAFT (never auto-confirmed).');
+      setFeedback('Application added.');
       void qc.invalidateQueries({ queryKey: ['applications'] });
     },
     onError: (e) => setFeedback((e as Error).message),
@@ -43,7 +43,7 @@ export function ApplicationsPage() {
   const statusMut = useMutation({
     mutationFn: ({ id, next }: { id: string; next: ApplicationStatus }) => transitionApplication(id, next),
     onSuccess: () => {
-      setFeedback('Status updated and recorded in immutable event log.');
+      setFeedback('Status updated.');
       void qc.invalidateQueries({ queryKey: ['applications'] });
     },
     onError: (e) => setFeedback((e as Error).message),
@@ -60,7 +60,7 @@ export function ApplicationsPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
       <PageHeader
         title="My Applications"
-        description="Track IPO applications with validated lifecycle transitions. Never enter UPI PIN, OTP, or bank passwords."
+        description="Track your IPO applications, lot sizes, and allotment status."
         breadcrumb={[{ label: 'My IPO', to: ROUTE_PATHS.myDashboard }, { label: 'Applications' }]}
       />
 
@@ -71,7 +71,9 @@ export function ApplicationsPage() {
           <Input label="Lots" type="number" min={1} value={lots} onChange={(e) => setLots(e.target.value)} required />
           <Input label="Lot Size" type="number" min={1} value={lotSize} onChange={(e) => setLotSize(e.target.value)} required />
           <Input label="Applied Price (₹)" type="number" min={1} value={price} onChange={(e) => setPrice(e.target.value)} required />
-          <Button type="submit" variant="primary" leftIcon={<Plus size={14} />}>Add Application</Button>
+          <Button type="submit" variant="primary" leftIcon={<Plus size={14} />} loading={createMut.isPending}>
+            {createMut.isPending ? 'Saving…' : 'Add Application'}
+          </Button>
         </form>
         {feedback && <p style={{ fontSize: 12, marginTop: 8, color: 'var(--color-text-secondary)' }}>{feedback}</p>}
       </Card>
@@ -93,6 +95,7 @@ export function ApplicationsPage() {
                   <Badge tone="accent">{a.status}</Badge>
                   <Select
                     aria-label="Update status"
+                    disabled={statusMut.isPending && statusMut.variables?.id === a.id}
                     value=""
                     onChange={(e) => {
                       if (e.target.value) statusMut.mutate({ id: a.id, next: e.target.value as ApplicationStatus });

@@ -59,7 +59,7 @@ export function PortfolioPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
       <PageHeader
         title="IPO Portfolio"
-        description="Track allotted shares, cost basis, and realized/unrealized P/L. GMP is never used as a substitute for market price."
+        description="Track allotted shares, cost basis, and returns."
         breadcrumb={[{ label: 'My IPO', to: ROUTE_PATHS.myDashboard }, { label: 'Portfolio' }]}
       />
 
@@ -77,7 +77,9 @@ export function PortfolioPage() {
           <Input label="Allotted Qty" type="number" min={0} value={qty} onChange={(e) => setQty(e.target.value)} required />
           <Input label="Issue Price (₹)" type="number" min={1} value={issuePrice} onChange={(e) => setIssuePrice(e.target.value)} required />
           <Input label="Current Price (opt.)" type="number" min={1} value={currentPrice} onChange={(e) => setCurrentPrice(e.target.value)} placeholder="Manual" />
-          <Button type="submit" variant="primary" leftIcon={<Plus size={14} />}>Add Holding</Button>
+          <Button type="submit" variant="primary" leftIcon={<Plus size={14} />} loading={addMut.isPending}>
+            {addMut.isPending ? 'Saving…' : 'Add Holding'}
+          </Button>
         </form>
       </Card>
 
@@ -97,7 +99,12 @@ export function PortfolioPage() {
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   {e.unrealizedPnl !== null && <Badge tone={e.unrealizedPnl >= 0 ? 'positive' : 'negative'}>Unrealized: {formatInr(e.unrealizedPnl)}</Badge>}
-                  <Button variant="danger" size="sm" onClick={() => delMut.mutate(e.id)}>
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    loading={delMut.isPending && delMut.variables === e.id}
+                    onClick={() => delMut.mutate(e.id)}
+                  >
                     <Trash2 size={13} />
                   </Button>
                 </div>

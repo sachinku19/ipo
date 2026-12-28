@@ -116,3 +116,25 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 640px) {
+  .panel {
+    padding: 12px;
+    border-radius: 12px;
+  }
+  .messages {
+    min-height: 200px;
+    max-height: 60vh;
+  }
+  .msg {
+    padding: 10px 12px;
+    font-size: var(--text-caption);
+  }
+  .msgUser {
+    max-width: 92%;
+  }
+  .itemBtn {
+    padding: 10px 12px;
+    min-height: 40px;
+  }
+}

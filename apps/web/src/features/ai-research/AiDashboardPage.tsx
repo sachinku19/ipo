@@ -69,7 +69,7 @@ export function AiDashboardPage() {
         </Card>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 14 }}>
         <Card>
           <SectionHeader title="Research Workspace" subtitle="Chat with inline citations & side-by-side page viewer." />
           <Link to={ROUTE_PATHS.aiResearchChat}>

@@ -48,6 +48,12 @@
   gap: 4px;
   border-bottom: 1px solid var(--color-border);
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.tabsRow::-webkit-scrollbar {
+  display: none;
 }
 
 .tabBtn {
@@ -205,6 +211,36 @@
   .mobileList {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
+  }
+}
+
+@media (max-width: 640px) {
+  .toolbar {
+    gap: 8px;
+  }
+  .searchWrap {
+    min-width: 100%;
+    max-width: none;
+  }
+  .categoryGroup {
+    flex: 1;
+    justify-content: space-between;
+  }
+  .catBtn {
+    flex: 1;
+    padding: 8px 10px;
+    text-align: center;
+  }
+  .tabBtn {
+    padding: 9px 11px;
+    font-size: var(--text-caption);
+  }
+  .filtersGrid {
+    grid-template-columns: 1fr;
+  }
+  .pagination {
+    justify-content: center;
+    text-align: center;
   }
 }

@@ -286,3 +286,46 @@
   flex-wrap: wrap;
   gap: 12px;
 }
+
+@media (max-width: 640px) {
+  .page {
+    gap: 14px;
+  }
+  .dropzone {
+    padding: 24px 16px;
+    border-radius: 12px;
+  }
+  .pipeline {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .tabBar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .tabBar::-webkit-scrollbar {
+    display: none;
+  }
+  .tabBtn {
+    flex-shrink: 0;
+    padding: 8px 12px;
+  }
+  .grid2,
+  .grid3 {
+    grid-template-columns: 1fr;
+  }
+  .textarea {
+    font-size: 16px;
+  }
+  .cellInput {
+    font-size: 14px;
+    min-width: 78px;
+    padding: 7px 8px;
+  }
+  .actionBar,
+  .successBanner {
+    padding: 12px 14px;
+  }
+}

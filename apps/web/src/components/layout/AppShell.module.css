@@ -216,39 +216,69 @@
   .main,
   .sidebarCollapsed ~ .main {
     margin-left: 0;
+    width: 100%;
+    overflow-x: clip;
   }
   .mobileMenuTrigger {
     display: inline-flex;
+    flex-shrink: 0;
   }
   .mobileBrand {
     display: flex;
     align-items: center;
+    min-width: 0;
   }
   .topbar {
-    padding: 0 var(--space-4);
+    padding: 0 12px;
+    gap: 8px;
+  }
+  .topbarLeft {
+    gap: 8px;
+    max-width: none;
+    min-width: 0;
+  }
+  .topbarRight {
+    gap: 6px;
   }
   .topbarSearch {
     display: none;
   }
+  .profilePill {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    justify-content: center;
+    border-radius: var(--radius-full);
+  }
   .profileLabel {
     display: none;
   }
+  .avatar {
+    width: 28px;
+    height: 28px;
+    font-size: 11px;
+  }
   .content {
-    padding: var(--space-4);
-    padding-bottom: calc(var(--mobile-nav-height) + var(--space-6));
+    padding: 16px 14px calc(var(--mobile-nav-height) + 28px + env(safe-area-inset-bottom));
+    min-width: 0;
   }
   .mobileBottomNav {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: center;
     position: fixed;
     left: 0;
     right: 0;
     bottom: 0;
-    height: var(--mobile-nav-height);
-    background: var(--color-surface);
+    min-height: var(--mobile-nav-height);
+    height: auto;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    background: var(--color-topbar-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     border-top: 1px solid var(--color-border);
     z-index: var(--z-topbar);
-    padding-bottom: env(safe-area-inset-bottom);
+    gap: 2px;
   }
   .mobileTab {
     display: flex;
@@ -256,12 +286,24 @@
     align-items: center;
     justify-content: center;
     gap: 3px;
+    min-height: 46px;
+    padding: 4px 2px;
+    border-radius: var(--radius-md);
     font-size: 10.5px;
     font-weight: 500;
     color: var(--color-text-secondary);
+    transition: background-color var(--duration-fast) var(--ease-standard),
+      color var(--duration-fast) var(--ease-standard);
   }
   .mobileTabActive {
+    background: var(--color-accent-light);
     color: var(--color-accent);
     font-weight: 600;
+  }
+}
+
+@media (max-width: 480px) {
+  .content {
+    padding: 14px 12px calc(var(--mobile-nav-height) + 24px + env(safe-area-inset-bottom));
   }
 }

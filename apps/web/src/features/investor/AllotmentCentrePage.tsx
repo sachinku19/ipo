@@ -39,14 +39,14 @@ export function AllotmentCentrePage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
       <PageHeader
         title="Allotment Centre"
-        description="Official registrar portals and manual outcome logging. IPOVISTA never simulates lookups or stores PAN/OTP."
+        description="Official registrar portals and personal allotment tracking."
         breadcrumb={[{ label: 'My IPO', to: ROUTE_PATHS.myDashboard }, { label: 'Allotment Centre' }]}
         actions={<Badge tone="positive"><ShieldCheck size={12} /> No PAN / OTP Storage</Badge>}
       />
 
       <Card>
         <SectionHeader title="Official Registrar Portals" subtitle="Check your status directly on the authorized registrar website." />
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: 12 }}>
           {registrars.map((r) => (
             <div key={r.id} style={{ padding: 12, borderRadius: 10, background: 'var(--color-bg)', border: '1px solid var(--color-border)' }}>
               <div style={{ fontWeight: 600, fontSize: 13 }}>{r.name}</div>
@@ -60,7 +60,7 @@ export function AllotmentCentrePage() {
       </Card>
 
       <Card compact>
-        <SectionHeader title="Record Manual Allotment Outcome" subtitle="Tagged strictly as USER_ENTERED — never impersonates official data." />
+        <SectionHeader title="Log Allotment Result" subtitle="Save your allotment status after checking the registrar portal." />
         <form onSubmit={onSubmit} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, alignItems: 'end' }}>
           <Input label="Company" value={companyName} onChange={(e) => setCompanyName(e.target.value)} required />
           <Input label="IPO Slug" value={ipoSlug} onChange={(e) => setIpoSlug(e.target.value)} required />
@@ -76,7 +76,9 @@ export function AllotmentCentrePage() {
             ]}
           />
           <Input label="Allotted Shares" type="number" min={0} value={qty} onChange={(e) => setQty(e.target.value)} />
-          <Button type="submit" variant="primary">Save Outcome</Button>
+          <Button type="submit" variant="primary" loading={mut.isPending}>
+            {mut.isPending ? 'Saving…' : 'Save Outcome'}
+          </Button>
         </form>
       </Card>
 

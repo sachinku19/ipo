@@ -26,11 +26,11 @@ export function AdminGrowthPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
       <PageHeader
         title="Growth & Acquisition Dashboard"
-        description="Derived strictly from observed first-party events and live platform records."
+        description="User activity and acquisition overview."
         actions={<Badge tone="neutral">{data.dataSource}</Badge>}
       />
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.85rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '0.85rem' }}>
         <Card compact>
           <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>Observed Events</div>
           <div style={{ fontSize: 24, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{data.acquisition.totalEvents}</div>
@@ -57,7 +57,7 @@ export function AdminGrowthPage() {
         </Card>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '0.85rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '0.85rem' }}>
         <Card compact>
           <h3 style={{ margin: '0 0 0.65rem', fontSize: 14 }}>Engagement Signals</h3>
           <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.8 }}>
@@ -150,7 +150,7 @@ export function AdminContentPage() {
 
       <Card compact>
         <h3 style={{ margin: '0 0 0.75rem', fontSize: 14 }}>Create Draft Guide</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 10 }}>
           <input placeholder="slug-example" value={slug} onChange={(e) => setSlug(e.target.value)} style={{ padding: 8, borderRadius: 6, border: '1px solid var(--color-border)' }} />
           <input placeholder="Article title" value={title} onChange={(e) => setTitle(e.target.value)} style={{ padding: 8, borderRadius: 6, border: '1px solid var(--color-border)' }} />
           <select value={category} onChange={(e) => setCategory(e.target.value as ArticleCategory)} style={{ padding: 8, borderRadius: 6, border: '1px solid var(--color-border)' }}>
@@ -168,8 +168,8 @@ export function AdminContentPage() {
         <textarea placeholder="Opening body paragraph..." value={body} onChange={(e) => setBody(e.target.value)} rows={3} style={{ marginTop: 10, width: '100%', padding: 8, borderRadius: 6, border: '1px solid var(--color-border)' }} />
         {err && <div style={{ color: 'var(--color-negative)', fontSize: 12, marginTop: 6 }}>{err}</div>}
         <div style={{ marginTop: 10 }}>
-          <Button variant="primary" size="sm" onClick={() => createMut.mutate()} disabled={createMut.isPending}>
-            Save Draft
+          <Button variant="primary" size="sm" loading={createMut.isPending} onClick={() => createMut.mutate()}>
+            {createMut.isPending ? 'Saving…' : 'Save Draft'}
           </Button>
         </div>
       </Card>
@@ -192,17 +192,32 @@ export function AdminContentPage() {
                     {art.status}
                   </Badge>
                   {art.status === 'DRAFT' && (
-                    <Button size="sm" variant="secondary" onClick={() => reviewMut.mutate({ id: art.id, action: 'SUBMIT_FOR_REVIEW' })}>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      loading={reviewMut.isPending && reviewMut.variables?.id === art.id && reviewMut.variables?.action === 'SUBMIT_FOR_REVIEW'}
+                      onClick={() => reviewMut.mutate({ id: art.id, action: 'SUBMIT_FOR_REVIEW' })}
+                    >
                       Submit for Review
                     </Button>
                   )}
                   {art.status !== 'PUBLISHED' && (
-                    <Button size="sm" variant="primary" onClick={() => publishMut.mutate(art.id)}>
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      loading={publishMut.isPending && publishMut.variables === art.id}
+                      onClick={() => publishMut.mutate(art.id)}
+                    >
                       Publish
                     </Button>
                   )}
                   {art.status !== 'ARCHIVED' && (
-                    <Button size="sm" variant="ghost" onClick={() => reviewMut.mutate({ id: art.id, action: 'ARCHIVE' })}>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      loading={reviewMut.isPending && reviewMut.variables?.id === art.id && reviewMut.variables?.action === 'ARCHIVE'}
+                      onClick={() => reviewMut.mutate({ id: art.id, action: 'ARCHIVE' })}
+                    >
                       Archive
                     </Button>
                   )}
@@ -261,10 +276,20 @@ export function AdminFeedbackPage() {
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 6 }}>
-                  <Button size="sm" variant="secondary" onClick={() => updateMut.mutate({ id: t.id, status: 'IN_REVIEW' })}>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    loading={updateMut.isPending && updateMut.variables?.id === t.id && updateMut.variables?.status === 'IN_REVIEW'}
+                    onClick={() => updateMut.mutate({ id: t.id, status: 'IN_REVIEW' })}
+                  >
                     In Review
                   </Button>
-                  <Button size="sm" variant="primary" onClick={() => updateMut.mutate({ id: t.id, status: 'RESOLVED' })}>
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    loading={updateMut.isPending && updateMut.variables?.id === t.id && updateMut.variables?.status === 'RESOLVED'}
+                    onClick={() => updateMut.mutate({ id: t.id, status: 'RESOLVED' })}
+                  >
                     Resolve
                   </Button>
                 </div>

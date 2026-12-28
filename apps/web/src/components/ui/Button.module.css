@@ -12,12 +12,32 @@
   white-space: nowrap;
   transition: background-color var(--duration-fast) var(--ease-standard),
     border-color var(--duration-fast) var(--ease-standard),
-    color var(--duration-fast) var(--ease-standard);
+    color var(--duration-fast) var(--ease-standard),
+    transform 100ms var(--ease-standard),
+    opacity 140ms var(--ease-standard);
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .button:disabled {
-  opacity: 0.5;
+  opacity: 0.55;
   cursor: not-allowed;
+}
+
+.loading {
+  cursor: wait;
+}
+
+@keyframes ipovista-btn-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.spinner {
+  animation: ipovista-btn-spin 0.7s linear infinite;
+  flex-shrink: 0;
 }
 
 .sm { padding: 7px 11px; font-size: var(--text-caption); }
@@ -67,6 +87,14 @@
   background: var(--color-surface-secondary);
   color: var(--color-text);
 }
-.iconSm { width: 30px; height: 30px; }
+.iconSm { width: 32px; height: 32px; }
 .iconMd { width: 36px; height: 36px; }
 .iconBordered { border-color: var(--color-border); background: var(--color-surface); }
+
+@media (max-width: 640px) {
+  .sm { min-height: 36px; padding: 8px 12px; }
+  .md { min-height: 42px; padding: 10px 15px; }
+  .lg { min-height: 46px; padding: 12px 18px; }
+  .iconSm { width: 34px; height: 34px; }
+  .iconMd { width: 38px; height: 38px; }
+}

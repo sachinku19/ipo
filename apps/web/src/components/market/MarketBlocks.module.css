@@ -11,6 +11,10 @@
   line-height: 1.5;
 }
 
+:global([data-theme='dark']) .disclaimer {
+  color: var(--color-highlight);
+}
+
 .grid3 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -63,8 +67,14 @@
 
 @media (max-width: 560px) {
   .grid3,
-  .grid4,
+  .grid4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
   .matrixGrid {
+    grid-template-columns: 1fr;
+  }
+  .formGrid {
     grid-template-columns: 1fr;
   }
 }
