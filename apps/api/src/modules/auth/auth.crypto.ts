@@ -1,18 +1,79 @@
 import crypto from 'node:crypto';
+import mongoose, { Schema } from 'mongoose';
 import { env } from '../../config/env.js';
+import { getDatabaseStatus } from '../../database/connection.js';
 
-const EPHEMERAL_ACCESS_SECRET = crypto.randomBytes(32).toString('hex');
-const EPHEMERAL_REFRESH_SECRET = crypto.randomBytes(32).toString('hex');
+let accessSecret = env.JWT_ACCESS_SECRET || crypto.randomBytes(32).toString('hex');
+let refreshSecret = env.JWT_REFRESH_SECRET || crypto.randomBytes(32).toString('hex');
 
-if (env.NODE_ENV === 'production' && (!env.JWT_ACCESS_SECRET || !env.JWT_REFRESH_SECRET)) {
-  console.warn(
-    '[auth] JWT_ACCESS_SECRET / JWT_REFRESH_SECRET not set; using ephemeral per-process secrets. ' +
-      'Set strong 32+ char secrets in Render Environment Variables so sessions survive restarts.'
-  );
+interface SigningKeyDoc {
+  _id: string;
+  accessSecret: string;
+  refreshSecret: string;
 }
 
-const ACCESS_SECRET = env.JWT_ACCESS_SECRET || EPHEMERAL_ACCESS_SECRET;
-const REFRESH_SECRET = env.JWT_REFRESH_SECRET || EPHEMERAL_REFRESH_SECRET;
+const signingKeySchema = new Schema<SigningKeyDoc>(
+  {
+    _id: { type: String, required: true },
+    accessSecret: { type: String, required: true },
+    refreshSecret: { type: String, required: true },
+  },
+  { collection: 'system_signing_keys', versionKey: false, timestamps: true }
+);
+
+const SigningKeyModel =
+  (mongoose.models.SystemSigningKey as mongoose.Model<SigningKeyDoc> | undefined) ??
+  mongoose.model<SigningKeyDoc>('SystemSigningKey', signingKeySchema);
+
+/**
+ * Loads or initializes server-side JWT signing keys.
+ * Precedence: explicit env vars (JWT_ACCESS_SECRET / JWT_REFRESH_SECRET) > MongoDB persisted CSPRNG keys > ephemeral memory.
+ * Keys are strictly server-side and never exposed via any API or log.
+ */
+export async function initPersistentJwtSecrets(): Promise<void> {
+  if (env.JWT_ACCESS_SECRET && env.JWT_REFRESH_SECRET) {
+    accessSecret = env.JWT_ACCESS_SECRET;
+    refreshSecret = env.JWT_REFRESH_SECRET;
+    console.info('[auth] Using JWT signing secrets from environment variables.');
+    return;
+  }
+
+  if (!getDatabaseStatus().connected) {
+    if (env.NODE_ENV === 'production') {
+      console.warn('[auth] MongoDB disconnected and JWT env vars unset; using ephemeral secrets.');
+    }
+    return;
+  }
+
+  try {
+    const existing = await SigningKeyModel.findById('jwt_v1').lean<SigningKeyDoc>();
+    if (existing?.accessSecret && existing?.refreshSecret) {
+      accessSecret = env.JWT_ACCESS_SECRET || existing.accessSecret;
+      refreshSecret = env.JWT_REFRESH_SECRET || existing.refreshSecret;
+      console.info('[auth] Loaded persistent JWT signing keys from MongoDB (sessions survive restarts).');
+      return;
+    }
+
+    const generated: SigningKeyDoc = {
+      _id: 'jwt_v1',
+      accessSecret: env.JWT_ACCESS_SECRET || accessSecret,
+      refreshSecret: env.JWT_REFRESH_SECRET || refreshSecret,
+    };
+    await SigningKeyModel.updateOne(
+      { _id: 'jwt_v1' },
+      { $setOnInsert: generated },
+      { upsert: true }
+    );
+    const saved = await SigningKeyModel.findById('jwt_v1').lean<SigningKeyDoc>();
+    if (saved?.accessSecret && saved?.refreshSecret) {
+      accessSecret = env.JWT_ACCESS_SECRET || saved.accessSecret;
+      refreshSecret = env.JWT_REFRESH_SECRET || saved.refreshSecret;
+    }
+    console.info('[auth] Persisted JWT signing keys in MongoDB (sessions survive restarts).');
+  } catch (err) {
+    console.warn('[auth] Failed to load persistent JWT keys:', err instanceof Error ? err.message : 'error');
+  }
+}
 
 export interface JwtClaims {
   sub: string;
@@ -117,17 +178,17 @@ export function issueTokenPair(user: { id: string; email: string; name: string; 
     exp: now + env.JWT_REFRESH_EXPIRES_IN_SECONDS,
   };
   return {
-    accessToken: signToken(accessClaims, ACCESS_SECRET),
-    refreshToken: signToken(refreshClaims, REFRESH_SECRET),
+    accessToken: signToken(accessClaims, accessSecret),
+    refreshToken: signToken(refreshClaims, refreshSecret),
     expiresIn: env.JWT_ACCESS_EXPIRES_IN_SECONDS,
     refreshJti: refreshClaims.jti,
   };
 }
 
 export function verifyAccessToken(token: string): JwtClaims | null {
-  return verifyToken(token, ACCESS_SECRET, 'access');
+  return verifyToken(token, accessSecret, 'access');
 }
 
 export function verifyRefreshToken(token: string): JwtClaims | null {
-  return verifyToken(token, REFRESH_SECRET, 'refresh');
+  return verifyToken(token, refreshSecret, 'refresh');
 }

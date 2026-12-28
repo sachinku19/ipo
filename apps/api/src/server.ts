@@ -3,10 +3,12 @@ import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { connectDatabase, disconnectDatabase } from './database/connection.js';
 import { connectRedis, disconnectRedis } from './database/redis.js';
+import { initPersistentJwtSecrets } from './modules/auth/auth.crypto.js';
 import { initializeSocketServer } from './sockets/index.js';
 
 async function bootstrap() {
   await connectDatabase();
+  await initPersistentJwtSecrets();
   await connectRedis();
 
   const app = createApp();
