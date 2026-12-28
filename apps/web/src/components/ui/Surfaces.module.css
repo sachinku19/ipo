@@ -85,7 +85,7 @@
 @media (max-width: 640px) {
   .card {
     padding: 14px;
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
   }
   .compact {
     padding: 12px;

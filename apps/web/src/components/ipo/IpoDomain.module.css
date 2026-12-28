@@ -243,7 +243,7 @@
   .listItem {
     padding: 13px;
     gap: 10px;
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
   }
   .name {
     white-space: normal;

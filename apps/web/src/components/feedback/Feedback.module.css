@@ -45,6 +45,6 @@
 @media (max-width: 640px) {
   .stateBox {
     padding: 24px 16px;
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
   }
 }

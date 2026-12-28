@@ -1,5 +1,96 @@
-import type { GmpListResponse, SubscriptionSnapshotRecord } from '@ipovista/shared-types';
-import { apiGet } from '../lib/apiClient';
+import type { ApiSuccessResponse, ConfidenceStatus, GmpListResponse, SubscriptionSnapshotRecord } from '@ipovista/shared-types';
+import { API_CONFIG, ApiClientError, apiGet } from '../lib/apiClient';
+
+export interface ScoredGmpObservationItem {
+  id: string;
+  ipoId: string;
+  ipoSlug: string;
+  companyName: string;
+  category: 'MAINBOARD' | 'SME';
+  value: number;
+  sourceName: string;
+  sourceUrl?: string | null;
+  sourceType: 'unofficial-tracker' | 'authorized-api' | 'user-submitted' | 'none';
+  observedAt: string;
+  fetchedAt: string;
+  verificationStatus: 'VERIFIED' | 'PENDING_REVIEW' | 'UNVERIFIED';
+  reportingNotes?: string | null;
+  ageHours: number;
+  isStale: boolean;
+  isSuperseded: boolean;
+  isOutlier: boolean;
+  rawWeight: number;
+  weightPct: number;
+  deviationFromMedian: number;
+  excludeReason: 'SUPERSEDED' | 'STALE' | 'OUTLIER' | null;
+}
+
+export interface GmpConsensusItem {
+  ipoId: string;
+  slug: string;
+  companyName: string;
+  category: 'MAINBOARD' | 'SME';
+  upperPriceBand: number | null;
+  lotSize: number | null;
+  weightedAverage: number | null;
+  simpleAverage: number | null;
+  median: number | null;
+  min: number | null;
+  max: number | null;
+  stdDev: number | null;
+  spreadInr: number | null;
+  spreadPct: number | null;
+  consensusPctOfBand: number | null;
+  impliedListingPrice: number | null;
+  impliedLotEstimate: number | null;
+  totalObservations: number;
+  uniqueSourcesCount: number;
+  includedSourcesCount: number;
+  outlierCount: number;
+  staleCount: number;
+  confidence: ConfidenceStatus;
+  latestObservedAt: string | null;
+  algorithm: {
+    name: string;
+    halfLifeHours: number;
+    maxAgeHours: number;
+    outlierMethod: 'IQR_TUKEY_1.5' | 'MAD_3.0' | 'NONE';
+  };
+  sources: ScoredGmpObservationItem[];
+}
+
+export interface GmpConsensusListResponse {
+  enabled: boolean;
+  disclaimer: string;
+  items: GmpConsensusItem[];
+}
+
+async function gmpMutate<T>(method: 'POST' | 'DELETE', path: string, body?: unknown): Promise<ApiSuccessResponse<T>> {
+  let token: string | null = null;
+  try {
+    token = window.localStorage.getItem('ipovista_access_token');
+  } catch {
+    token = null;
+  }
+  const res = await fetch(`${API_CONFIG.baseUrl}${path}`, {
+    method,
+    headers: {
+      Accept: 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+    },
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json?.success) {
+    throw new ApiClientError(
+      res.status,
+      json?.error?.code ?? 'REQUEST_ERROR',
+      json?.error?.message ?? `Request failed with HTTP ${res.status}`
+    );
+  }
+  return json as ApiSuccessResponse<T>;
+}
 
 export function fetchGmpList(params: { search?: string; category?: string; page?: number } = {}, signal?: AbortSignal) {
   const qs = new URLSearchParams();
@@ -7,6 +98,35 @@ export function fetchGmpList(params: { search?: string; category?: string; page?
   if (params.category && params.category !== 'ALL') qs.set('category', params.category);
   if (params.page) qs.set('page', String(params.page));
   return apiGet<GmpListResponse>(`/gmp${qs.toString() ? `?${qs.toString()}` : ''}`, signal);
+}
+
+export function fetchGmpConsensusList(params: { search?: string; category?: string } = {}, signal?: AbortSignal) {
+  const qs = new URLSearchParams();
+  if (params.search) qs.set('search', params.search);
+  if (params.category && params.category !== 'ALL') qs.set('category', params.category);
+  return apiGet<GmpConsensusListResponse>(`/gmp/consensus${qs.toString() ? `?${qs.toString()}` : ''}`, signal);
+}
+
+export function fetchGmpConsensusDetail(slug: string, signal?: AbortSignal) {
+  return apiGet<{ slug: string; enabled: boolean; disclaimer: string; consensus: GmpConsensusItem | null }>(
+    `/gmp/${encodeURIComponent(slug)}/consensus`,
+    signal
+  );
+}
+
+export function createGmpObservation(payload: {
+  ipoSlug: string;
+  value: number;
+  sourceName: string;
+  sourceUrl?: string | null;
+  sourceType?: 'unofficial-tracker' | 'authorized-api' | 'user-submitted';
+  reportingNotes?: string | null;
+}) {
+  return gmpMutate<unknown>('POST', '/gmp/observations', payload);
+}
+
+export function deleteGmpObservation(id: string) {
+  return gmpMutate<{ deleted: boolean }>('DELETE', `/gmp/observations/${encodeURIComponent(id)}`);
 }
 
 export function fetchGmpDetail(slug: string, signal?: AbortSignal) {

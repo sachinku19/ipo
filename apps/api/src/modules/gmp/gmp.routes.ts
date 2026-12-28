@@ -1,12 +1,55 @@
 import { Router } from 'express';
+import { z } from 'zod';
 import { gmpQuerySchema, ipoIdParamSchema, ipoSlugParamSchema } from '@ipovista/validation';
 import { COMPLIANCE_COPY } from '@ipovista/config';
 import { asyncHandler } from '../../utils/asyncHandler.js';
+import { HttpErrors } from '../../utils/apiError.js';
 import { sendSuccess } from '../../utils/apiResponse.js';
-import { validateParams, validateQuery } from '../../middleware/validate.js';
+import { validateBody, validateParams, validateQuery } from '../../middleware/validate.js';
 import { env } from '../../config/env.js';
 import { getDatabaseStatus } from '../../database/connection.js';
+import { getIpoBySlug } from '../ipo/ipo.service.js';
+import { recordAuditEvent } from '../audit/audit.service.js';
+import { requireAdmin, requirePermission } from '../rbac/authorization.middleware.js';
 import { GmpObservationModel } from './gmp.model.js';
+import { computeGmpConsensus, type RawGmpObservationInput } from './gmp.consensus.js';
+
+const createObservationSchema = z.object({
+  ipoSlug: z.string().trim().min(1).max(160),
+  value: z.number().finite().min(-5000).max(50000),
+  sourceName: z.string().trim().min(2).max(120),
+  sourceUrl: z
+    .string()
+    .trim()
+    .url()
+    .refine((u) => /^https?:\/\//i.test(u), 'Source URL must use http(s)://')
+    .nullable()
+    .optional(),
+  sourceType: z
+    .enum(['unofficial-tracker', 'authorized-api', 'user-submitted'])
+    .default('unofficial-tracker'),
+  observedAt: z.string().datetime().optional(),
+  verificationStatus: z.enum(['VERIFIED', 'PENDING_REVIEW', 'UNVERIFIED']).default('UNVERIFIED'),
+  reportingNotes: z.string().trim().max(400).nullable().optional(),
+});
+
+function toRawInput(doc: any): RawGmpObservationInput {
+  return {
+    id: String(doc._id),
+    ipoId: String(doc.ipoId),
+    ipoSlug: String(doc.ipoSlug),
+    companyName: String(doc.companyName),
+    category: doc.category === 'SME' ? 'SME' : 'MAINBOARD',
+    value: typeof doc.value === 'number' ? doc.value : null,
+    sourceName: String(doc.sourceName),
+    sourceUrl: doc.sourceUrl ?? null,
+    sourceType: doc.sourceType ?? 'unofficial-tracker',
+    observedAt: String(doc.observedAt),
+    fetchedAt: String(doc.fetchedAt ?? doc.observedAt),
+    verificationStatus: doc.verificationStatus ?? 'UNVERIFIED',
+    reportingNotes: doc.reportingNotes ?? null,
+  };
+}
 
 export const gmpRouter = Router();
 
@@ -83,6 +126,153 @@ gmpRouter.get(
   })
 );
 
+// Multi-source outlier-resistant consensus list (static route BEFORE /:slug)
+gmpRouter.get(
+  '/consensus',
+  validateQuery(gmpQuerySchema),
+  asyncHandler(async (req, res) => {
+    const query = req.query as any;
+    if (!env.GMP_MODULE_ENABLED) {
+      sendSuccess(
+        res,
+        { enabled: false, disclaimer: COMPLIANCE_COPY.gmpNotice, items: [] },
+        200,
+        {
+          requestId: req.requestId,
+          dataStatus: 'RESTRICTED',
+          notice: 'Market observation consensus is disabled by GMP_MODULE_ENABLED=false pending legal review.',
+        }
+      );
+      return;
+    }
+
+    if (!getDatabaseStatus().connected) {
+      sendSuccess(
+        res,
+        { enabled: true, disclaimer: COMPLIANCE_COPY.gmpNotice, items: [] },
+        200,
+        {
+          requestId: req.requestId,
+          dataStatus: 'UNAVAILABLE',
+          notice: 'Observation store unavailable without MongoDB connection.',
+        }
+      );
+      return;
+    }
+
+    const filter: Record<string, unknown> = {};
+    if (query.category && query.category !== 'ALL') filter.category = query.category;
+    if (query.search) {
+      const escaped = String(query.search).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      filter.companyName = { $regex: escaped, $options: 'i' };
+    }
+
+    const docs = await GmpObservationModel.find(filter).sort({ observedAt: -1 }).limit(1000).lean<any[]>();
+    const bySlug = new Map<string, RawGmpObservationInput[]>();
+    for (const d of docs) {
+      const key = String(d.ipoSlug).toLowerCase();
+      const arr = bySlug.get(key) ?? [];
+      arr.push(toRawInput(d));
+      bySlug.set(key, arr);
+    }
+
+    const summaries = [];
+    for (const [slug, entries] of bySlug.entries()) {
+      const ipo = await getIpoBySlug(slug);
+      const consensus = computeGmpConsensus(entries, {
+        upperPriceBand: ipo?.priceBand?.high ?? null,
+        lotSize: ipo?.lotSize ?? null,
+      });
+      if (consensus) summaries.push(consensus);
+    }
+
+    summaries.sort((a, b) => Date.parse(b.latestObservedAt ?? '') - Date.parse(a.latestObservedAt ?? ''));
+
+    sendSuccess(
+      res,
+      { enabled: true, disclaimer: COMPLIANCE_COPY.gmpNotice, items: summaries },
+      200,
+      {
+        requestId: req.requestId,
+        dataStatus: summaries.length > 0 ? 'AVAILABLE' : 'UNAVAILABLE',
+      }
+    );
+  })
+);
+
+// Admin-only cited observation entry (append-only, never fabricates or scrapes)
+gmpRouter.post(
+  '/observations',
+  requireAdmin,
+  requirePermission('ipo.update'),
+  validateBody(createObservationSchema),
+  asyncHandler(async (req, res) => {
+    if (!env.GMP_MODULE_ENABLED) {
+      throw HttpErrors.forbidden('GMP observation ingestion is disabled by GMP_MODULE_ENABLED=false.');
+    }
+    if (!getDatabaseStatus().connected) {
+      throw HttpErrors.unavailable('Database unavailable.');
+    }
+    const body = req.body as z.infer<typeof createObservationSchema>;
+    const ipo = await getIpoBySlug(body.ipoSlug.toLowerCase());
+    if (!ipo) throw HttpErrors.notFound(`IPO "${body.ipoSlug}" not found.`);
+
+    const now = new Date().toISOString();
+    const doc = await GmpObservationModel.create({
+      ipoId: ipo.id,
+      ipoSlug: ipo.slug,
+      companyName: ipo.companyName,
+      category: ipo.category,
+      value: body.value,
+      currency: 'INR',
+      sourceName: body.sourceName,
+      sourceUrl: body.sourceUrl ?? null,
+      sourceType: body.sourceType,
+      observedAt: body.observedAt ?? now,
+      fetchedAt: now,
+      verificationStatus: body.verificationStatus,
+      reportingNotes: body.reportingNotes ?? null,
+    });
+
+    recordAuditEvent({
+      actorId: req.admin!.id,
+      actorRole: req.admin!.role,
+      action: 'GMP_OBSERVATION_ADDED',
+      resourceType: 'GMP_OBSERVATION',
+      resourceId: String(doc._id),
+      newValue: {
+        ipoSlug: ipo.slug,
+        value: body.value,
+        sourceName: body.sourceName,
+        sourceUrl: body.sourceUrl ?? null,
+      },
+      requestId: req.requestId ?? null,
+    });
+
+    sendSuccess(res, toRawInput(doc), 201, { requestId: req.requestId });
+  })
+);
+
+gmpRouter.delete(
+  '/observations/:id',
+  requireAdmin,
+  requirePermission('ipo.update'),
+  asyncHandler(async (req, res) => {
+    if (!getDatabaseStatus().connected) throw HttpErrors.unavailable('Database unavailable.');
+    const deleted = await GmpObservationModel.findByIdAndDelete(String(req.params.id));
+    if (!deleted) throw HttpErrors.notFound('Observation not found.');
+    recordAuditEvent({
+      actorId: req.admin!.id,
+      actorRole: req.admin!.role,
+      action: 'GMP_OBSERVATION_DELETED',
+      resourceType: 'GMP_OBSERVATION',
+      resourceId: String(req.params.id),
+      requestId: req.requestId ?? null,
+    });
+    sendSuccess(res, { deleted: true }, 200, { requestId: req.requestId });
+  })
+);
+
 gmpRouter.get(
   '/:id/history',
   validateParams(ipoIdParamSchema),
@@ -115,6 +305,49 @@ gmpRouter.get(
       requestId: req.requestId,
       dataStatus: history.length > 0 ? 'AVAILABLE' : 'UNAVAILABLE',
     });
+  })
+);
+
+gmpRouter.get(
+  '/:slug/consensus',
+  validateParams(ipoSlugParamSchema),
+  asyncHandler(async (req, res) => {
+    const slug = String(req.params.slug).toLowerCase();
+    if (!env.GMP_MODULE_ENABLED) {
+      sendSuccess(
+        res,
+        { slug, enabled: false, disclaimer: COMPLIANCE_COPY.gmpNotice, consensus: null },
+        200,
+        { requestId: req.requestId, dataStatus: 'RESTRICTED', notice: COMPLIANCE_COPY.gmpNotice }
+      );
+      return;
+    }
+    if (!getDatabaseStatus().connected) {
+      sendSuccess(
+        res,
+        { slug, enabled: true, disclaimer: COMPLIANCE_COPY.gmpNotice, consensus: null },
+        200,
+        { requestId: req.requestId, dataStatus: 'UNAVAILABLE' }
+      );
+      return;
+    }
+    const [ipo, docs] = await Promise.all([
+      getIpoBySlug(slug),
+      GmpObservationModel.find({ ipoSlug: slug }).sort({ observedAt: -1 }).limit(200).lean<any[]>(),
+    ]);
+    const consensus = computeGmpConsensus(docs.map(toRawInput), {
+      upperPriceBand: ipo?.priceBand?.high ?? null,
+      lotSize: ipo?.lotSize ?? null,
+    });
+    sendSuccess(
+      res,
+      { slug, enabled: true, disclaimer: COMPLIANCE_COPY.gmpNotice, consensus },
+      200,
+      {
+        requestId: req.requestId,
+        dataStatus: consensus ? 'AVAILABLE' : 'UNAVAILABLE',
+      }
+    );
   })
 );
 

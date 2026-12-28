@@ -7,7 +7,7 @@
 .dropzone {
   position: relative;
   border: 1.5px dashed var(--color-border-strong);
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--color-surface);
   padding: clamp(28px, 4vw, 44px) 24px;
   display: flex;
@@ -102,7 +102,7 @@
   flex-direction: column;
   gap: 12px;
   padding: 16px 18px;
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--color-surface-secondary);
   border: 1px solid var(--color-border);
 }
@@ -270,14 +270,14 @@
   flex-wrap: wrap;
   gap: 12px;
   padding: 14px 18px;
-  border-radius: 12px;
+  border-radius: 8px;
   border: 1px solid var(--color-border-strong);
   background: var(--color-surface-elevated);
 }
 
 .successBanner {
   padding: 14px 18px;
-  border-radius: 12px;
+  border-radius: 8px;
   border: 1px solid var(--color-accent-border);
   background: var(--color-accent-light);
   display: flex;
@@ -293,7 +293,7 @@
   }
   .dropzone {
     padding: 24px 16px;
-    border-radius: 12px;
+    border-radius: 8px;
   }
   .pipeline {
     grid-template-columns: 1fr;
