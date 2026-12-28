@@ -26,21 +26,41 @@ function getClient(): Redis | null {
   if (!env.REDIS_URL) return null;
   if (client) return client;
 
-  const useTls = env.REDIS_URL.startsWith('rediss://');
-  client = new Redis(env.REDIS_URL, {
-    lazyConnect: true,
-    enableOfflineQueue: false,
-    maxRetriesPerRequest: 1,
-    connectTimeout: 4000,
-    ...(useTls ? { tls: {} } : {}),
-    retryStrategy: (times: number) => (times > 3 ? null : Math.min(times * 500, 2000)),
-  });
+  const trimmed = env.REDIS_URL.trim();
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+    if (parsed.protocol !== 'redis:' && parsed.protocol !== 'rediss:') {
+      throw new Error(`Unsupported protocol "${parsed.protocol}"`);
+    }
+  } catch {
+    logRedisWarning(
+      'REDIS_URL is invalid (expected rediss://user:pass@host:port, not a redis-cli command); running with in-memory fallback.'
+    );
+    return null;
+  }
 
-  client.on('error', (err: Error) => {
-    logRedisWarning(`connection error: ${err.message}`);
-  });
+  try {
+    const useTls = parsed.protocol === 'rediss:';
+    client = new Redis(trimmed, {
+      lazyConnect: true,
+      enableOfflineQueue: false,
+      maxRetriesPerRequest: 1,
+      connectTimeout: 4000,
+      ...(useTls ? { tls: {} } : {}),
+      retryStrategy: (times: number) => (times > 3 ? null : Math.min(times * 500, 2000)),
+    });
 
-  return client;
+    client.on('error', (err: Error) => {
+      logRedisWarning(`connection error: ${err.message}`);
+    });
+
+    return client;
+  } catch (err) {
+    logRedisWarning(`client init failed (fallback active): ${err instanceof Error ? err.message : 'invalid config'}`);
+    client = null;
+    return null;
+  }
 }
 
 export function getRedisStatus(): RedisConnectionStatus {
