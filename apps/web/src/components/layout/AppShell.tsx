@@ -73,7 +73,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     </NavLink>
                   );
                   return collapsed ? (
-                    <Tooltip key={item.to} content={item.label}>
+                    <Tooltip key={item.to} content={item.label} placement="right">
                       {link}
                     </Tooltip>
                   ) : (
@@ -88,7 +88,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               {!collapsed && <div className={styles.groupLabel}>Administration</div>}
               <div className={styles.navList}>
                 {collapsed ? (
-                  <Tooltip content="Admin Control Centre">
+                  <Tooltip content="Admin Control Centre" placement="right">
                     <NavLink
                       to={ROUTE_PATHS.admin}
                       className={({ isActive }) =>

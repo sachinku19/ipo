@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { IconButton } from './Button';
 import styles from './Overlays.module.css';
@@ -42,28 +43,55 @@ export function Tooltip({
 }: {
   content: string;
   children: ReactNode;
-  placement?: 'top' | 'bottom';
+  placement?: 'top' | 'bottom' | 'right';
 }) {
-  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLSpanElement>(null);
+  const [coords, setCoords] = useState<{ top: number; left: number } | null>(null);
+
+  const show = () => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (placement === 'right') {
+      setCoords({ top: rect.top + rect.height / 2, left: rect.right + 10 });
+    } else if (placement === 'top') {
+      setCoords({ top: rect.top - 8, left: rect.left + rect.width / 2 });
+    } else {
+      setCoords({ top: rect.bottom + 8, left: rect.left + rect.width / 2 });
+    }
+  };
+
+  const hide = () => setCoords(null);
+
+  const placementClass =
+    placement === 'right'
+      ? styles.tooltipRight
+      : placement === 'top'
+        ? styles.tooltipTop
+        : styles.tooltipBottom;
+
   return (
     <span
+      ref={wrapRef}
       className={styles.tooltipWrap}
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
-      onFocus={() => setOpen(true)}
-      onBlur={() => setOpen(false)}
+      onMouseEnter={show}
+      onMouseLeave={hide}
+      onFocus={show}
+      onBlur={hide}
     >
       {children}
-      {open && (
-        <span
-          role="tooltip"
-          className={`${styles.tooltipBox} ${
-            placement === 'top' ? styles.tooltipTop : styles.tooltipBottom
-          }`}
-        >
-          {content}
-        </span>
-      )}
+      {coords &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <span
+            role="tooltip"
+            className={`${styles.tooltipBox} ${placementClass}`}
+            style={{ top: coords.top, left: coords.left }}
+          >
+            {content}
+          </span>,
+          document.body
+        )}
     </span>
   );
 }
