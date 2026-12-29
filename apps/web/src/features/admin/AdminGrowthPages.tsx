@@ -145,7 +145,7 @@ export function AdminContentPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
       <PageHeader
         title="Content Publishing Workflow"
-        description="Manage educational guides across Draft → Review → Published → Archived states."
+        description="Draft and publish educational guides."
       />
 
       <Card compact>
@@ -250,7 +250,7 @@ export function AdminFeedbackPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
       <PageHeader
         title="Feedback & Data Correction Queue"
-        description="Triage user-reported bugs, feature requests, and data inaccuracy reports."
+        description="Review user feedback and bug reports."
       />
 
       {query.isLoading ? (

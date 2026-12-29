@@ -47,7 +47,7 @@ export function IntelligenceDashboardPage() {
       />
       <PageHeader
         title="IPOVISTA Intelligence Centre"
-        description="Evidence-driven analytics, reproducible anomaly checks, and transparent research dimensions."
+        description="Shareholding, financials, and valuation analytics."
         actions={
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <Badge tone={ov?.analyticsServiceStatus === 'ONLINE' ? 'positive' : 'highlight'}>
@@ -147,7 +147,7 @@ export function AdvancedComparePage() {
       <SeoHead title="Advanced IPO Comparison" description="Compare up to 5 Indian IPOs side by side across fundamentals, structure, valuation, and market signals." canonicalPath="/compare/advanced" />
       <PageHeader
         title="Advanced IPO Comparison"
-        description="Compare up to 5 IPOs side-by-side. Never labels one company as the best investment."
+        description="Compare up to 5 IPOs side by side."
       />
       <Card compact>
         <div style={{ fontSize: 13, marginBottom: 8 }}>Select 2–5 IPOs ({selected.length} selected):</div>
@@ -223,7 +223,7 @@ export function HistoricalPerformancePage() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
       <SeoHead title="Historical Listing Performance & Backtesting" description="Chronological IPO backtesting with strict anti-leakage controls and sample transparency." canonicalPath="/intelligence/historical-performance" />
-      <PageHeader title="Historical Listing Performance & Backtesting" description="Chronological evaluation without future-data leakage or synthetic history." />
+      <PageHeader title="Historical Listing Performance" description="Past IPO listing gains and outcomes." />
       {query.isLoading || !data ? (
         <Skeleton height={180} />
       ) : (
@@ -258,7 +258,7 @@ export function SectorIntelligencePage() {
       <SeoHead title="Sector IPO Intelligence" description="Sector-level IPO activity, issue sizes, valuations, and listing outcomes." canonicalPath="/intelligence/sectors" />
       <PageHeader
         title="Sector & Market Intelligence"
-        description="Only eligible records meeting data-quality rules are included."
+        description="IPO activity and outcomes by sector."
         actions={
           <label style={{ fontSize: 12, display: 'flex', gap: 6, alignItems: 'center' }}>
             <input type="checkbox" checked={includeFixtures} onChange={(e) => setIncludeFixtures(e.target.checked)} />
@@ -301,7 +301,7 @@ export function PersonalizedIntelligencePage() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
       <SeoHead title="Personalized IPO Insights" description="Private watchlist and preference-driven IPO updates." canonicalPath="/intelligence/personalized" noindex />
-      <PageHeader title="Personalized IPO Insights" description="Based strictly on explicit preferences and tracked IPOs." />
+      <PageHeader title="Personalized Insights" description="Updates from your watchlist and preferences." />
       {query.isLoading ? (
         <Skeleton height={160} />
       ) : items.length === 0 ? (
@@ -347,7 +347,7 @@ export function IntelligenceReportsPage() {
       <SeoHead title="Structured IPO Research Reports" description="Generate 13-section source-grounded IPO research reports with version history and cutoff timestamps." canonicalPath="/intelligence/reports" />
       <PageHeader
         title="Advanced Research Report Generator"
-        description="13-section structured reports with cutoff timestamps, missing-data warnings, and version history."
+        description="Structured IPO research reports."
         actions={<Button size="sm" variant="secondary" onClick={() => window.print()}>Print / Export PDF</Button>}
       />
       <Card compact>
@@ -384,7 +384,7 @@ export function AnomaliesPage() {
       />
       <PageHeader
         title="Statistical Anomaly Observations"
-        description="Neutral statistical deviations detected deterministically—never equated with fraud or investment advice."
+        description="Notable variations in financials and demand."
         actions={
           <Badge tone={ovQuery.data?.data?.analyticsServiceStatus === 'ONLINE' ? 'positive' : 'highlight'}>
             Python Engine: {ovQuery.data?.data?.analyticsServiceStatus ?? 'UNKNOWN'}
@@ -396,7 +396,7 @@ export function AnomaliesPage() {
       ) : anomalies.length === 0 ? (
         <EmptyState
           title="No anomalies detected"
-          description="No stored records currently exceed deterministic deviation thresholds (z-score, margin swing, freshness, or OFS concentration)."
+          description="No unusual deviations found in current records."
         />
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 10 }}>

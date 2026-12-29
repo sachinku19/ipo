@@ -7,6 +7,7 @@ import { env } from './config/env.js';
 import { getDatabaseStatus } from './database/connection.js';
 import { getRedisStatus } from './database/redis.js';
 import { requestLogger } from './middleware/requestLogger.js';
+import { gzipCompression } from './middleware/compression.js';
 import { sanitizeRequestInput } from './middleware/sanitize.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { sendSuccess } from './utils/apiResponse.js';
@@ -56,6 +57,7 @@ export function createApp() {
     })
   );
   app.use(express.json({ limit: env.REQUEST_BODY_LIMIT }));
+  app.use(gzipCompression);
   app.use(sanitizeRequestInput);
   app.use(requestLogger);
 

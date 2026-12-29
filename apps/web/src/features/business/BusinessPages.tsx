@@ -50,7 +50,7 @@ export function PricingPage() {
       />
       <PageHeader
         title="Simple, Transparent Research Plans"
-        description="Essential disclosures, source provenance, and safety notices are always free. Final paid pricing is configurable draft."
+        description="Simple plans for IPO research."
         actions={
           <div style={{ display: 'flex', gap: 6 }}>
             <Button size="sm" variant={cycle === 'MONTHLY' ? 'primary' : 'secondary'} onClick={() => setCycle('MONTHLY')}>Monthly</Button>
@@ -133,7 +133,7 @@ export function BillingAccountPage() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
       <SeoHead title="Subscription & Billing" description="Manage your IPOVISTA subscription, usage limits, and referral code." canonicalPath="/account/billing" noindex />
-      <PageHeader title="Subscription & Billing" description="Manage your plan tier, AI usage limits, and referral attribution." />
+      <PageHeader title="Subscription & Billing" description="Manage your plan and usage." />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 12 }}>
         <Card compact>
@@ -196,7 +196,7 @@ export function SupportPage() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
       <SeoHead title="Customer Support & Tickets" description="Submit and track IPOVISTA account, billing, or IPO data accuracy support tickets." canonicalPath="/support" noindex />
-      <PageHeader title="Support & Tickets" description="Never share PAN, OTP, UPI PIN, or passwords in support tickets." />
+      <PageHeader title="Support" description="Get help with your account or IPO data." />
 
       <Card compact>
         <h3 style={{ margin: '0 0 10px', fontSize: 15 }}>Open a Support Ticket</h3>

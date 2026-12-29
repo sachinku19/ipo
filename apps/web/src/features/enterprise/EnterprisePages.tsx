@@ -104,7 +104,7 @@ export function EnterpriseWorkspacesPage() {
       />
       <PageHeader
         title="Enterprise Research Workspaces"
-        description="Strict organization-level isolation, workspace roles, and SHA-256 hashed external API keys."
+        description="Team research workspaces and API keys."
       />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 12 }}>

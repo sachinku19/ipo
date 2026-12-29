@@ -156,7 +156,20 @@ export async function cacheDelete(...keys: string[]): Promise<void> {
   }
 }
 
+const invalidationListeners = new Set<() => void>();
+
+export function onIpoCacheInvalidate(cb: () => void): void {
+  invalidationListeners.add(cb);
+}
+
 export async function invalidateIpoCache(): Promise<void> {
+  for (const cb of invalidationListeners) {
+    try {
+      cb();
+    } catch {
+      // Never block cache invalidation on listener error
+    }
+  }
   await cacheDelete(IPO_LIST_CACHE_KEY);
 }
 

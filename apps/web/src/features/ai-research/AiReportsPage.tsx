@@ -70,7 +70,7 @@ export function AiReportsPage() {
       {reports.length === 0 ? (
         <EmptyState
           title="No saved reports yet"
-          description="Click “Generate & Save Report” above to compile an evidence-backed brief with missing-information transparency."
+          description="Generate a structured brief for any IPO above."
         />
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 12 }}>

@@ -312,7 +312,7 @@ export function AdminSystemHealthPage() {
   const h = query.data.data;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      <PageHeader title="System Health" description="Real runtime telemetry from Node Express and upstream probes." breadcrumb={[{ label: 'Admin', to: ROUTE_PATHS.admin }, { label: 'System Health' }]} />
+      <PageHeader title="System Health" description="Server and database status." breadcrumb={[{ label: 'Admin', to: ROUTE_PATHS.admin }, { label: 'System Health' }]} />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
         <Card compact><StatDisplay label="API Status" value={h.api} tone="positive" /></Card>
         <Card compact><StatDisplay label="Node Version" value={h.nodeVersion} /></Card>

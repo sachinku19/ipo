@@ -32,7 +32,7 @@ export function AiDashboardPage() {
     >
       <PageHeader
         title="IPOVISTA Intelligence"
-        description="Evidence-backed IPO research powered by document extraction, deterministic calculations, and strict citations."
+        description="IPO research summaries and document insights."
         breadcrumb={[{ label: 'Dashboard', to: ROUTE_PATHS.overview }, { label: 'AI Research' }]}
         actions={
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

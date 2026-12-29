@@ -229,8 +229,8 @@
     min-width: 0;
   }
   .topbar {
-    padding: 0 12px;
-    gap: 8px;
+    padding: 0 8px;
+    gap: 6px;
   }
   .topbarLeft {
     gap: 8px;
@@ -259,7 +259,7 @@
     font-size: 11px;
   }
   .content {
-    padding: 16px 14px calc(var(--mobile-nav-height) + 28px + env(safe-area-inset-bottom));
+    padding: 12px 8px calc(var(--mobile-nav-height) + 24px + env(safe-area-inset-bottom));
     min-width: 0;
   }
   .mobileBottomNav {
@@ -304,6 +304,6 @@
 
 @media (max-width: 480px) {
   .content {
-    padding: 14px 12px calc(var(--mobile-nav-height) + 24px + env(safe-area-inset-bottom));
+    padding: 10px 6px calc(var(--mobile-nav-height) + 22px + env(safe-area-inset-bottom));
   }
 }

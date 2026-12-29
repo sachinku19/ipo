@@ -4,17 +4,26 @@ import { env } from '../../config/env.js';
 import { selectFeaturedIpo, sortIpos } from '../ipo/ipo.query.js';
 import { loadAllIpoRecords } from '../ipo/ipo.service.js';
 
+const ANALYTICS_HEALTH_TTL_MS = 30_000;
+let analyticsHealthCache: { status: 'ONLINE' | 'OFFLINE'; expiresAt: number } | null = null;
+
 async function checkAnalyticsReachable(): Promise<'ONLINE' | 'OFFLINE'> {
+  if (analyticsHealthCache && analyticsHealthCache.expiresAt > Date.now()) {
+    return analyticsHealthCache.status;
+  }
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 1000);
+  const timer = setTimeout(() => controller.abort(), 600);
+  let status: 'ONLINE' | 'OFFLINE' = 'OFFLINE';
   try {
     const res = await fetch(`${env.ANALYTICS_SERVICE_URL}/health`, { signal: controller.signal });
-    return res.ok ? 'ONLINE' : 'OFFLINE';
+    status = res.ok ? 'ONLINE' : 'OFFLINE';
   } catch {
-    return 'OFFLINE';
+    status = 'OFFLINE';
   } finally {
     clearTimeout(timer);
   }
+  analyticsHealthCache = { status, expiresAt: Date.now() + ANALYTICS_HEALTH_TTL_MS };
+  return status;
 }
 
 export async function getMarketOverview(): Promise<MarketOverviewResponse> {

@@ -64,7 +64,7 @@ export function FeedbackPage() {
 
       <PageHeader
         title="Feedback & Data Corrections"
-        description="Help keep IPOVISTA accurate and reliable. Never include PAN, OTP, UPI PIN, or passwords."
+        description="Report data issues or suggest improvements."
       />
 
       <Card>

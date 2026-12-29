@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useMemo, useState } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowUpDown, RefreshCw, SlidersHorizontal, X } from 'lucide-react';
@@ -78,28 +78,45 @@ export function IpoExplorerPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch]);
 
-  const queryParams = {
-    status,
-    category,
-    exchange,
-    search: debouncedSearch || undefined,
-    minPrice: minPrice || undefined,
-    maxPrice: maxPrice || undefined,
-    minIssueSize: minIssueSize || undefined,
-    maxIssueSize: maxIssueSize || undefined,
-    listingDateFrom: listingDateFrom || undefined,
-    listingDateTo: listingDateTo || undefined,
-    sortBy,
-    sortOrder,
-    page,
-    limit: 12,
-  };
+  const queryParams = useMemo(
+    () => ({
+      status,
+      category,
+      exchange,
+      search: debouncedSearch || undefined,
+      minPrice: minPrice || undefined,
+      maxPrice: maxPrice || undefined,
+      minIssueSize: minIssueSize || undefined,
+      maxIssueSize: maxIssueSize || undefined,
+      listingDateFrom: listingDateFrom || undefined,
+      listingDateTo: listingDateTo || undefined,
+      sortBy,
+      sortOrder,
+      page,
+      limit: 12,
+    }),
+    [
+      status,
+      category,
+      exchange,
+      debouncedSearch,
+      minPrice,
+      maxPrice,
+      minIssueSize,
+      maxIssueSize,
+      listingDateFrom,
+      listingDateTo,
+      sortBy,
+      sortOrder,
+      page,
+    ]
+  );
 
   const { data, isLoading, isFetching, error, refetch } = useQuery({
     queryKey: ['ipo-explorer', queryParams],
     queryFn: ({ signal }) => fetchIpoList(queryParams, signal),
     staleTime: 30_000,
-    retry: 1,
+    placeholderData: keepPreviousData,
   });
 
   const items = data?.data ?? [];

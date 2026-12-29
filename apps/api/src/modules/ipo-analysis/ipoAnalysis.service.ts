@@ -22,9 +22,11 @@ import {
   getFinancialStatementsAsync,
   getIssueObjectivesAsync,
   getPeerComparisonsAsync,
+  getRiskDisclosures,
   getRiskDisclosuresAsync,
   getShareholdingAsync,
   getValuationAnalysis,
+  loadIpoResearch,
 } from '../ipo-details/ipo-details.service.js';
 import { IpoAiAnalysisModel } from './ipoAnalysis.model.js';
 
@@ -119,6 +121,8 @@ const aiAnalysisOutputSchema = z.object({
 });
 
 const memoryFallbackStore = new Map<string, IpoDeepAnalysisRecord>();
+const l1AnalysisCache = new Map<string, { record: IpoDeepAnalysisRecord | null; expiresAt: number }>();
+const L1_ANALYSIS_TTL_MS = 30_000;
 const inFlightGenerations = new Map<string, Promise<IpoDeepAnalysisRecord>>();
 
 const DEFAULT_DISCLAIMER =
@@ -222,10 +226,22 @@ function sanitizeAnalysisRecord(doc: Record<string, unknown>): IpoDeepAnalysisRe
 
 export async function getStoredIpoAnalysis(slug: string): Promise<IpoDeepAnalysisRecord | null> {
   const normalized = slug.trim().toLowerCase();
+  const l1 = l1AnalysisCache.get(normalized);
+  if (l1 && l1.expiresAt > Date.now()) {
+    return l1.record;
+  }
   if (getDatabaseStatus().connected) {
     try {
       const doc = await IpoAiAnalysisModel.findOne({ slug: normalized }).lean();
-      if (doc) return sanitizeAnalysisRecord(doc as unknown as Record<string, unknown>);
+      if (doc) {
+        const sanitized = sanitizeAnalysisRecord(doc as unknown as Record<string, unknown>);
+        if (l1AnalysisCache.size > 100) l1AnalysisCache.clear();
+        l1AnalysisCache.set(normalized, { record: sanitized, expiresAt: Date.now() + L1_ANALYSIS_TTL_MS });
+        return sanitized;
+      }
+      if (l1AnalysisCache.size > 100) l1AnalysisCache.clear();
+      l1AnalysisCache.set(normalized, { record: null, expiresAt: Date.now() + L1_ANALYSIS_TTL_MS });
+      return null;
     } catch {
       // Fall through to memory store check
     }
@@ -233,15 +249,19 @@ export async function getStoredIpoAnalysis(slug: string): Promise<IpoDeepAnalysi
   return memoryFallbackStore.get(normalized) ?? null;
 }
 
-export async function hasIpoResearchData(slug: string): Promise<boolean> {
-  const ipo = await getIpoBySlug(slug);
+export async function hasIpoResearchData(slug: string, existingIpo?: IpoRecord | null): Promise<boolean> {
+  const ipo = existingIpo ?? (await getIpoBySlug(slug));
   if (!ipo) return false;
-  const [profile, statements, risks] = await Promise.all([
-    getCompanyProfileAsync(ipo),
-    getFinancialStatementsAsync(ipo),
-    getRiskDisclosuresAsync(ipo),
-  ]);
-  return Boolean(profile || statements.length > 0 || risks.length > 0);
+  const research = await loadIpoResearch(ipo.slug);
+  if (
+    research &&
+    (research.companyProfile ||
+      (research.financialStatements?.length ?? 0) > 0 ||
+      (research.risks?.length ?? 0) > 0)
+  ) {
+    return true;
+  }
+  return getRiskDisclosures(ipo).length > 0;
 }
 
 const ANALYSIS_SYSTEM_PROMPT = `You are a senior Indian equity research analyst writing structured, neutral, institutional-grade IPO deep-dive briefs for IPOVISTA.
@@ -533,6 +553,7 @@ function buildDeterministicFallbackAnalysis(params: {
 
 async function persistAnalysis(record: IpoDeepAnalysisRecord): Promise<void> {
   memoryFallbackStore.set(record.slug, record);
+  l1AnalysisCache.set(record.slug, { record, expiresAt: Date.now() + L1_ANALYSIS_TTL_MS });
   if (!getDatabaseStatus().connected) return;
   try {
     await IpoAiAnalysisModel.findOneAndUpdate(

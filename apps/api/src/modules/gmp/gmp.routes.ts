@@ -1,9 +1,10 @@
 import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { gmpQuerySchema, ipoIdParamSchema, ipoSlugParamSchema } from '@ipovista/validation';
 import { COMPLIANCE_COPY } from '@ipovista/config';
 import { asyncHandler } from '../../utils/asyncHandler.js';
-import { HttpErrors } from '../../utils/apiError.js';
+import { AppError, HttpErrors } from '../../utils/apiError.js';
 import { sendSuccess } from '../../utils/apiResponse.js';
 import { validateBody, validateParams, validateQuery } from '../../middleware/validate.js';
 import { env } from '../../config/env.js';
@@ -11,8 +12,21 @@ import { getDatabaseStatus } from '../../database/connection.js';
 import { getIpoBySlug } from '../ipo/ipo.service.js';
 import { recordAuditEvent } from '../audit/audit.service.js';
 import { requireAdmin, requirePermission } from '../rbac/authorization.middleware.js';
+import { getAlphaveLiveGmp } from './alphave.extractor.js';
 import { GmpObservationModel } from './gmp.model.js';
 import { computeGmpConsensus, type RawGmpObservationInput } from './gmp.consensus.js';
+
+const liveRefreshLimiter = rateLimit({
+  windowMs: 60_000,
+  max: 6,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: { code: 'RATE_LIMITED', message: 'Please wait a moment before refreshing live GMP again.' },
+    meta: { timestamp: new Date().toISOString() },
+  },
+});
 
 const createObservationSchema = z.object({
   ipoSlug: z.string().trim().min(1).max(160),
@@ -123,6 +137,62 @@ gmpRouter.get(
         },
       }
     );
+  })
+);
+
+// Live extracted GMP feed from public Alphave IPO page (respects GMP_MODULE_ENABLED)
+gmpRouter.get(
+  '/live',
+  asyncHandler(async (req, res) => {
+    if (!env.GMP_MODULE_ENABLED) {
+      sendSuccess(
+        res,
+        { enabled: false, disclaimer: COMPLIANCE_COPY.gmpNotice, snapshot: null },
+        200,
+        {
+          requestId: req.requestId,
+          dataStatus: 'RESTRICTED',
+          notice: 'GMP module is disabled by GMP_MODULE_ENABLED=false pending applicable legal review.',
+        }
+      );
+      return;
+    }
+    try {
+      const snapshot = await getAlphaveLiveGmp({ force: false });
+      sendSuccess(
+        res,
+        { enabled: true, disclaimer: COMPLIANCE_COPY.gmpNotice, snapshot },
+        200,
+        { requestId: req.requestId, dataStatus: 'AVAILABLE' }
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to extract live GMP data.';
+      console.error('[gmp-live] extract failed:', msg);
+      throw new AppError(502, 'GMP_LIVE_EXTRACT_FAILED', msg);
+    }
+  })
+);
+
+gmpRouter.post(
+  '/live/refresh',
+  liveRefreshLimiter,
+  asyncHandler(async (req, res) => {
+    if (!env.GMP_MODULE_ENABLED) {
+      throw HttpErrors.forbidden('GMP module is disabled by GMP_MODULE_ENABLED=false.');
+    }
+    try {
+      const snapshot = await getAlphaveLiveGmp({ force: true });
+      sendSuccess(
+        res,
+        { enabled: true, disclaimer: COMPLIANCE_COPY.gmpNotice, snapshot },
+        200,
+        { requestId: req.requestId, dataStatus: 'AVAILABLE' }
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Live GMP refresh failed.';
+      console.error('[gmp-live] refresh failed:', msg);
+      throw new AppError(502, 'GMP_LIVE_REFRESH_FAILED', msg);
+    }
   })
 );
 

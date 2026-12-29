@@ -18,7 +18,7 @@ export function ListingCalculatorPage() {
     >
       <PageHeader
         title="Listing Scenario Calculator"
-        description="Compute hypothetical listing prices, lot-wise profit/loss, and compare bearish, neutral, and bullish assumptions."
+        description="Estimate lot-wise listing profit or loss."
         breadcrumb={[{ label: 'Dashboard', to: ROUTE_PATHS.overview }, { label: 'Listing Calculator' }]}
       />
 

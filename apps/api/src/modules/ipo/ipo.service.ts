@@ -9,7 +9,7 @@ import type { IpoListQuery } from '@ipovista/validation';
 import { COMPLIANCE_COPY } from '@ipovista/config';
 import { env } from '../../config/env.js';
 import { getDatabaseStatus } from '../../database/connection.js';
-import { cacheGetJson, cacheSetJson, IPO_LIST_CACHE_KEY } from '../../database/redis.js';
+import { cacheGetJson, cacheSetJson, IPO_LIST_CACHE_KEY, onIpoCacheInvalidate } from '../../database/redis.js';
 import { loadDevelopmentFixtures } from './fixtures/anjaliLabtech.fixture.js';
 import { IpoModel } from './ipo.model.js';
 import { deriveIpoStatusFromDates } from './ipo.status.js';
@@ -75,6 +75,17 @@ function mapMongoDoc(doc: any): IpoRecord {
   };
 }
 
+// Short-TTL L1 in-process cache + in-flight deduplication so bursts and
+// Redis-unavailable environments never trigger redundant MongoDB scans.
+const L1_IPO_TTL_MS = 30_000;
+let l1Cache: { records: IpoRecord[]; expiresAt: number } | null = null;
+let l1InFlight: Promise<IpoRecord[]> | null = null;
+
+onIpoCacheInvalidate(() => {
+  l1Cache = null;
+  l1InFlight = null;
+});
+
 export async function loadAllIpoRecords(): Promise<{
   records: IpoRecord[];
   includesDevelopmentFixtures: boolean;
@@ -83,13 +94,28 @@ export async function loadAllIpoRecords(): Promise<{
   const db = getDatabaseStatus();
   let dbRecords: IpoRecord[] = [];
   if (db.connected) {
-    const cached = await cacheGetJson<IpoRecord[]>(IPO_LIST_CACHE_KEY);
-    if (cached) {
-      dbRecords = cached;
+    if (l1Cache && l1Cache.expiresAt > Date.now()) {
+      dbRecords = l1Cache.records;
+    } else if (l1InFlight) {
+      dbRecords = await l1InFlight;
     } else {
-      const docs = await IpoModel.find().lean<any[]>();
-      dbRecords = docs.map(mapMongoDoc);
-      await cacheSetJson(IPO_LIST_CACHE_KEY, dbRecords, 60);
+      l1InFlight = (async () => {
+        const cached = await cacheGetJson<IpoRecord[]>(IPO_LIST_CACHE_KEY);
+        if (cached) {
+          l1Cache = { records: cached, expiresAt: Date.now() + L1_IPO_TTL_MS };
+          return cached;
+        }
+        const docs = await IpoModel.find().lean<any[]>();
+        const mapped = docs.map(mapMongoDoc);
+        l1Cache = { records: mapped, expiresAt: Date.now() + L1_IPO_TTL_MS };
+        void cacheSetJson(IPO_LIST_CACHE_KEY, mapped, 60);
+        return mapped;
+      })();
+      try {
+        dbRecords = await l1InFlight;
+      } finally {
+        l1InFlight = null;
+      }
     }
   }
 
@@ -149,8 +175,18 @@ export async function getIpoFilterMetadata(): Promise<IpoFilterOptions> {
 }
 
 export async function getIpoBySlug(slug: string): Promise<IpoRecord | null> {
+  const normalized = slug.trim().toLowerCase();
+  if (l1Cache && l1Cache.expiresAt > Date.now()) {
+    const hit = l1Cache.records.find((r) => r.slug === normalized);
+    if (hit) return hit;
+  }
+  const db = getDatabaseStatus();
+  if (db.connected) {
+    const doc = await IpoModel.findOne({ slug: normalized }).lean<any>();
+    if (doc) return mapMongoDoc(doc);
+  }
   const { records } = await loadAllIpoRecords();
-  return records.find((r) => r.slug === slug) ?? null;
+  return records.find((r) => r.slug === normalized) ?? null;
 }
 
 export async function getIpoByIdOrSlug(idOrSlug: string): Promise<IpoRecord | null> {

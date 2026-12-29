@@ -14,6 +14,7 @@ import type {
 } from '@ipovista/shared-types';
 import { env } from '../../config/env.js';
 import { getDatabaseStatus } from '../../database/connection.js';
+import { onIpoCacheInvalidate } from '../../database/redis.js';
 import { IpoResearchModel, type IpoResearchDoc } from '../ipo-ingestion/ipoResearch.model.js';
 import {
   getFixtureCompanyProfile,
@@ -76,10 +77,26 @@ export function computeValuationAtPrice(
   };
 }
 
+const L1_RESEARCH_TTL_MS = 30_000;
+const researchCache = new Map<string, { doc: IpoResearchDoc | null; expiresAt: number }>();
+
+onIpoCacheInvalidate(() => {
+  researchCache.clear();
+});
+
 export async function loadIpoResearch(slug: string): Promise<IpoResearchDoc | null> {
   if (!getDatabaseStatus().connected) return null;
+  const normalized = slug.trim().toLowerCase();
+  const cached = researchCache.get(normalized);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.doc;
+  }
   try {
-    return await IpoResearchModel.findOne({ slug }).lean<IpoResearchDoc>();
+    const doc = await IpoResearchModel.findOne({ slug: normalized }).lean<IpoResearchDoc>();
+    // Bound map size safely so memory stays tiny on Render Free (512 MB)
+    if (researchCache.size > 100) researchCache.clear();
+    researchCache.set(normalized, { doc: doc ?? null, expiresAt: Date.now() + L1_RESEARCH_TTL_MS });
+    return doc ?? null;
   } catch {
     return null;
   }

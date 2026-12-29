@@ -15,19 +15,33 @@ export function requestLogger(req: Request, res: Response, next: NextFunction): 
   res.setHeader('x-request-id', requestId);
 
   const startedAt = performance.now();
+  const originalEnd = res.end.bind(res);
+  res.end = ((...args: Parameters<typeof originalEnd>) => {
+    if (!res.headersSent) {
+      const dur = Math.round(performance.now() - startedAt);
+      res.setHeader('Server-Timing', `total;dur=${dur}`);
+    }
+    return originalEnd(...args);
+  }) as typeof res.end;
+
   res.on('finish', () => {
     const durationMs = Math.round(performance.now() - startedAt);
-    console.info(
-      JSON.stringify({
-        level: 'info',
-        requestId,
-        method: req.method,
-        path: req.originalUrl,
-        statusCode: res.statusCode,
-        durationMs,
-        timestamp: new Date().toISOString(),
-      })
-    );
+    const isSlow = durationMs >= 800;
+    const logPayload = {
+      level: isSlow ? 'warn' : 'info',
+      ...(isSlow ? { slow: true } : {}),
+      requestId,
+      method: req.method,
+      path: req.originalUrl,
+      statusCode: res.statusCode,
+      durationMs,
+      timestamp: new Date().toISOString(),
+    };
+    if (isSlow) {
+      console.warn(JSON.stringify(logPayload));
+    } else {
+      console.info(JSON.stringify(logPayload));
+    }
   });
 
   next();

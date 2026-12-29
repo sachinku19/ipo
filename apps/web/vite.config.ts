@@ -17,11 +17,14 @@ export default defineConfig({
     },
   },
   build: {
+    target: 'es2020',
+    cssCodeSplit: true,
     rollupOptions: {
       output: {
         manualChunks: {
           vendor: ['react', 'react-dom', 'react-router-dom'],
           query: ['@tanstack/react-query'],
+          icons: ['lucide-react'],
           motion: ['framer-motion'],
           charts: ['recharts'],
         },

@@ -8,6 +8,7 @@ import {
   valuationQuerySchema,
 } from '@ipovista/validation';
 import { asyncHandler } from '../../utils/asyncHandler.js';
+import { smartCacheHeaders } from '../../middleware/cacheHeaders.js';
 import { validateParams, validateQuery } from '../../middleware/validate.js';
 import {
   createStatusListHandler,
@@ -49,27 +50,27 @@ const aiAnalysisLimiter = rateLimit({
 export const ipoRouter = Router();
 
 // Static routes MUST be registered before /:slug to prevent collisions.
-ipoRouter.get('/', validateQuery(ipoListQuerySchema), asyncHandler(handleListIpos));
-ipoRouter.get('/filters', asyncHandler(handleGetFilterOptions));
-ipoRouter.get('/recent', validateQuery(ipoListQuerySchema), asyncHandler(handleRecentIpos));
-ipoRouter.get('/upcoming', validateQuery(ipoListQuerySchema), asyncHandler(createStatusListHandler('UPCOMING')));
-ipoRouter.get('/open', validateQuery(ipoListQuerySchema), asyncHandler(createStatusListHandler('OPEN')));
-ipoRouter.get('/listed', validateQuery(ipoListQuerySchema), asyncHandler(createStatusListHandler('LISTED')));
+ipoRouter.get('/', smartCacheHeaders(30, 60), validateQuery(ipoListQuerySchema), asyncHandler(handleListIpos));
+ipoRouter.get('/filters', smartCacheHeaders(60, 120), asyncHandler(handleGetFilterOptions));
+ipoRouter.get('/recent', smartCacheHeaders(30, 60), validateQuery(ipoListQuerySchema), asyncHandler(handleRecentIpos));
+ipoRouter.get('/upcoming', smartCacheHeaders(30, 60), validateQuery(ipoListQuerySchema), asyncHandler(createStatusListHandler('UPCOMING')));
+ipoRouter.get('/open', smartCacheHeaders(30, 60), validateQuery(ipoListQuerySchema), asyncHandler(createStatusListHandler('OPEN')));
+ipoRouter.get('/listed', smartCacheHeaders(60, 120), validateQuery(ipoListQuerySchema), asyncHandler(createStatusListHandler('LISTED')));
 
-ipoRouter.get('/:id/subscription', validateParams(ipoIdParamSchema), asyncHandler(handleGetSubscription));
+ipoRouter.get('/:id/subscription', smartCacheHeaders(20, 40), validateParams(ipoIdParamSchema), asyncHandler(handleGetSubscription));
 ipoRouter.get('/:id/gmp', validateParams(ipoIdParamSchema), asyncHandler(handleGetGmp));
 
 // Stage 3 deep financial intelligence sub-routes (on-demand loading)
-ipoRouter.get('/:slug/profile', validateParams(ipoSlugParamSchema), asyncHandler(handleGetProfile));
-ipoRouter.get('/:slug/issue-structure', validateParams(ipoSlugParamSchema), asyncHandler(handleGetIssueStructure));
-ipoRouter.get('/:slug/financials', validateParams(ipoSlugParamSchema), asyncHandler(handleGetFinancials));
-ipoRouter.get('/:slug/valuation', validateParams(ipoSlugParamSchema), validateQuery(valuationQuerySchema), asyncHandler(handleGetValuation));
-ipoRouter.get('/:slug/peers', validateParams(ipoSlugParamSchema), asyncHandler(handleGetPeers));
-ipoRouter.get('/:slug/shareholding', validateParams(ipoSlugParamSchema), asyncHandler(handleGetShareholding));
-ipoRouter.get('/:slug/objectives', validateParams(ipoSlugParamSchema), asyncHandler(handleGetObjectives));
-ipoRouter.get('/:slug/risks', validateParams(ipoSlugParamSchema), validateQuery(paginationQuerySchema), asyncHandler(handleGetRisks));
-ipoRouter.get('/:slug/documents', validateParams(ipoSlugParamSchema), asyncHandler(handleGetDocuments));
-ipoRouter.get('/:slug/ai-analysis', validateParams(ipoSlugParamSchema), asyncHandler(handleGetIpoAiAnalysis));
+ipoRouter.get('/:slug/profile', smartCacheHeaders(60, 180), validateParams(ipoSlugParamSchema), asyncHandler(handleGetProfile));
+ipoRouter.get('/:slug/issue-structure', smartCacheHeaders(60, 180), validateParams(ipoSlugParamSchema), asyncHandler(handleGetIssueStructure));
+ipoRouter.get('/:slug/financials', smartCacheHeaders(60, 180), validateParams(ipoSlugParamSchema), asyncHandler(handleGetFinancials));
+ipoRouter.get('/:slug/valuation', smartCacheHeaders(60, 180), validateParams(ipoSlugParamSchema), validateQuery(valuationQuerySchema), asyncHandler(handleGetValuation));
+ipoRouter.get('/:slug/peers', smartCacheHeaders(60, 180), validateParams(ipoSlugParamSchema), asyncHandler(handleGetPeers));
+ipoRouter.get('/:slug/shareholding', smartCacheHeaders(60, 180), validateParams(ipoSlugParamSchema), asyncHandler(handleGetShareholding));
+ipoRouter.get('/:slug/objectives', smartCacheHeaders(60, 180), validateParams(ipoSlugParamSchema), asyncHandler(handleGetObjectives));
+ipoRouter.get('/:slug/risks', smartCacheHeaders(60, 180), validateParams(ipoSlugParamSchema), validateQuery(paginationQuerySchema), asyncHandler(handleGetRisks));
+ipoRouter.get('/:slug/documents', smartCacheHeaders(60, 180), validateParams(ipoSlugParamSchema), asyncHandler(handleGetDocuments));
+ipoRouter.get('/:slug/ai-analysis', smartCacheHeaders(30, 120), validateParams(ipoSlugParamSchema), asyncHandler(handleGetIpoAiAnalysis));
 ipoRouter.post('/:slug/ai-analysis', aiAnalysisLimiter, validateParams(ipoSlugParamSchema), asyncHandler(handleGenerateIpoAiAnalysis));
 
-ipoRouter.get('/:slug', validateParams(ipoSlugParamSchema), asyncHandler(handleGetIpoBySlug));
+ipoRouter.get('/:slug', smartCacheHeaders(30, 90), validateParams(ipoSlugParamSchema), asyncHandler(handleGetIpoBySlug));

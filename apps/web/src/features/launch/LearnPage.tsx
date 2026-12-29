@@ -43,7 +43,7 @@ export function LearnPage() {
 
       <PageHeader
         title="IPOVISTA Learn Centre"
-        description="Original, reviewed guides built to help you read IPO disclosures with clarity."
+        description="Simple guides to Indian IPOs."
       />
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>

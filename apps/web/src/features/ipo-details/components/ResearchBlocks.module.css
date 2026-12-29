@@ -102,7 +102,15 @@
     gap: 10px 14px;
   }
   .itemRow {
-    padding: 11px;
+    padding: 10px 0;
     gap: 8px;
+    border: none;
+    border-bottom: 1px solid var(--color-border);
+    border-radius: 0;
+    background: transparent;
+  }
+  .itemRow:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
   }
 }

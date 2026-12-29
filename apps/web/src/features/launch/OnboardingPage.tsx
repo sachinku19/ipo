@@ -98,7 +98,7 @@ export function OnboardingPage() {
 
       <PageHeader
         title="Welcome to IPOVISTA"
-        description="Set up your research preferences in under a minute. Skip anytime—no banking or PAN details required."
+        description="Set your IPO categories and alerts."
         actions={<Badge tone="neutral">Step {step} of 6</Badge>}
       />
 

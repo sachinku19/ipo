@@ -39,7 +39,7 @@ export function GmpDetailPage() {
       </Link>
       <PageHeader
         title={`GMP Consensus & History — ${slug}`}
-        description="Timestamped source observations aggregated with outlier filtering and recency decay weighting."
+        description="Reported GMP trend and sources."
         breadcrumb={[
           { label: 'GMP Consensus', to: ROUTE_PATHS.gmp },
           { label: slug },

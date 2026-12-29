@@ -21,7 +21,6 @@ import {
   Card,
   EmptyState,
   ErrorState,
-  PageHeader,
   SectionHeader,
   Skeleton,
   StatDisplay,
@@ -51,7 +50,6 @@ export function DashboardPage() {
     queryKey: ['market-overview'],
     queryFn: ({ signal }) => fetchMarketOverview(signal),
     staleTime: 60_000,
-    retry: 1,
   });
 
   const overview = data?.data;
@@ -97,29 +95,22 @@ export function DashboardPage() {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2 }}
     >
-      <PageHeader
-        title="Dashboard"
-        description="Indian IPO overview and recent activity."
-        breadcrumb={[{ label: 'IPOVISTA', to: ROUTE_PATHS.overview }, { label: 'Dashboard' }]}
-        actions={
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            {(overview?.lastSyncedAt || data?.meta?.timestamp) && (
-              <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
-                Updated {formatTimestamp(overview?.lastSyncedAt ?? data?.meta?.timestamp ?? null)}
-              </span>
-            )}
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => void refetch()}
-              loading={isFetching}
-              leftIcon={<RefreshCw size={14} />}
-            >
-              {isFetching ? 'Refreshing…' : 'Refresh'}
-            </Button>
-          </div>
-        }
-      />
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 10, flexWrap: 'wrap' }}>
+        {(overview?.lastSyncedAt || data?.meta?.timestamp) && (
+          <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
+            Updated {formatTimestamp(overview?.lastSyncedAt ?? data?.meta?.timestamp ?? null)}
+          </span>
+        )}
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => void refetch()}
+          loading={isFetching}
+          leftIcon={<RefreshCw size={14} />}
+        >
+          {isFetching ? 'Refreshing…' : 'Refresh'}
+        </Button>
+      </div>
 
       {error && (
         <ErrorState
@@ -272,7 +263,6 @@ export function DashboardPage() {
       <Card>
         <SectionHeader
           title="Latest IPO Activity"
-          subtitle="Most recently scheduled or updated IPO records."
           action={
             <Link to={ROUTE_PATHS.ipoExplorer} style={{ fontSize: 'var(--text-caption)', color: 'var(--color-accent)', fontWeight: 600 }}>
               Open Explorer →

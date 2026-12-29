@@ -129,6 +129,72 @@ export function deleteGmpObservation(id: string) {
   return gmpMutate<{ deleted: boolean }>('DELETE', `/gmp/observations/${encodeURIComponent(id)}`);
 }
 
+export interface AlphaveLiveGmpItem {
+  externalSlug: string;
+  matchedIpoSlug: string | null;
+  logoUrl: string | null;
+  companyName: string;
+  symbol: string | null;
+  category: 'MAINBOARD' | 'SME';
+  status: 'OPEN' | 'UPCOMING' | 'CLOSED' | 'LISTED';
+  openDate: string | null;
+  closeDate: string | null;
+  listingDate: string | null;
+  priceLow: number | null;
+  priceHigh: number | null;
+  lotSize: number | null;
+  minInvestment: number | null;
+  issueSizeCr: number | null;
+  gmp: number | null;
+  gmpImpliedPct: number | null;
+  estimatedListingPrice: number | null;
+  gmpAsOf: string | null;
+  subscriptionTotal: number | null;
+  subscriptionQib: number | null;
+  subscriptionNii: number | null;
+  subscriptionRetail: number | null;
+  subscriptionAsOf: string | null;
+  listingPrice: number | null;
+  currentPrice: number | null;
+  registrar: string | null;
+  sourceName: 'Alphave';
+  sourceUrl: string;
+}
+
+export interface AlphaveLiveGmpSnapshot {
+  sourceName: 'Alphave';
+  sourceUrl: string;
+  fetchedAt: string;
+  fromCache: boolean;
+  cooldownActive: boolean;
+  nextRefreshAllowedAt: string;
+  syncedNewObservations: number;
+  counts: {
+    totalInSource: number;
+    withGmp: number;
+    open: number;
+    upcoming: number;
+    closed: number;
+    listed: number;
+    avgOpenGmpPct: number | null;
+  };
+  items: AlphaveLiveGmpItem[];
+}
+
+export interface LiveGmpResponse {
+  enabled: boolean;
+  disclaimer: string;
+  snapshot: AlphaveLiveGmpSnapshot | null;
+}
+
+export function fetchLiveGmp(signal?: AbortSignal) {
+  return apiGet<LiveGmpResponse>('/gmp/live', signal);
+}
+
+export function refreshLiveGmp() {
+  return gmpMutate<LiveGmpResponse>('POST', '/gmp/live/refresh');
+}
+
 export function fetchGmpDetail(slug: string, signal?: AbortSignal) {
   return apiGet<{ slug: string; enabled: boolean; disclaimer: string; latest: any; history: any[] }>(
     `/gmp/${encodeURIComponent(slug)}`,

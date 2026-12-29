@@ -31,7 +31,7 @@ export function SubscriptionDashboardPage() {
     >
       <PageHeader
         title="Subscription Analytics"
-        description="Category-wise IPO demand across QIB, NII, Retail, Employee, and Shareholder pools."
+        description="Category-wise IPO subscription demand."
         breadcrumb={[{ label: 'Dashboard', to: ROUTE_PATHS.overview }, { label: 'Subscription Analytics' }]}
       />
 

@@ -42,7 +42,7 @@ export async function handleGetIpoAiAnalysis(req: Request, res: Response): Promi
 
   const [analysis, hasResearchData] = await Promise.all([
     getStoredIpoAnalysis(slug),
-    hasIpoResearchData(slug),
+    hasIpoResearchData(slug, ipo),
   ]);
 
   const payload: IpoDeepAnalysisResponse = {
