@@ -96,7 +96,9 @@ describe('GMP Multi-Source Consensus & Outlier Rejection Engine', () => {
 
   it('respects GMP_MODULE_ENABLED=false compliance gate and protects POST /observations', async () => {
     const prev = env.GMP_MODULE_ENABLED;
+    const prevCode = env.GMP_ACCESS_CODE;
     env.GMP_MODULE_ENABLED = false;
+    env.GMP_ACCESS_CODE = '';
     const app = createApp();
     const server: Server = app.listen(0);
     await new Promise<void>((resolve) => server.once('listening', () => resolve()));
@@ -119,6 +121,68 @@ describe('GMP Multi-Source Consensus & Outlier Rejection Engine', () => {
       assert.equal(postUnauth.status, 401);
     } finally {
       env.GMP_MODULE_ENABLED = prev;
+      env.GMP_ACCESS_CODE = prevCode;
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+
+  it('enforces server-side GMP_ACCESS_CODE with signed tokens and rejects invalid/missing tokens', async () => {
+    const prevEnabled = env.GMP_MODULE_ENABLED;
+    const prevCode = env.GMP_ACCESS_CODE;
+    env.GMP_MODULE_ENABLED = true;
+    env.GMP_ACCESS_CODE = 'test-secret-code-123';
+
+    const app = createApp();
+    const server: Server = app.listen(0);
+    await new Promise<void>((resolve) => server.once('listening', () => resolve()));
+    const { port } = server.address() as AddressInfo;
+    const baseUrl = `http://127.0.0.1:${port}/api/v1`;
+
+    try {
+      // Locked status before unlock
+      const statusBefore = await fetch(`${baseUrl}/gmp/access-status`);
+      const statusBeforeJson = (await statusBefore.json()) as any;
+      assert.equal(statusBeforeJson.data.protected, true);
+      assert.equal(statusBeforeJson.data.unlocked, false);
+
+      // Data route blocked with 401 GMP_LOCKED
+      const blocked = await fetch(`${baseUrl}/gmp/consensus`);
+      assert.equal(blocked.status, 401);
+      assert.equal(blocked.headers.get('x-robots-tag'), 'noindex, nofollow');
+
+      // Wrong passcode rejected
+      const wrong = await fetch(`${baseUrl}/gmp/unlock`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: 'wrong-code' }),
+      });
+      assert.equal(wrong.status, 401);
+
+      // Tampered token rejected
+      const tampered = await fetch(`${baseUrl}/gmp/consensus`, {
+        headers: { 'x-gmp-token': 'fake.signature' },
+      });
+      assert.equal(tampered.status, 401);
+
+      // Correct passcode returns signed token
+      const unlockRes = await fetch(`${baseUrl}/gmp/unlock`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: 'test-secret-code-123' }),
+      });
+      assert.equal(unlockRes.status, 200);
+      const unlockJson = (await unlockRes.json()) as any;
+      assert.equal(unlockJson.data.unlocked, true);
+      assert.ok(typeof unlockJson.data.token === 'string' && unlockJson.data.token.includes('.'));
+
+      // Unlocked access succeeds with valid token
+      const okRes = await fetch(`${baseUrl}/gmp/consensus`, {
+        headers: { 'x-gmp-token': unlockJson.data.token },
+      });
+      assert.equal(okRes.status, 200);
+    } finally {
+      env.GMP_MODULE_ENABLED = prevEnabled;
+      env.GMP_ACCESS_CODE = prevCode;
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
   });

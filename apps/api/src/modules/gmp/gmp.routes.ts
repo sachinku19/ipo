@@ -12,9 +12,28 @@ import { getDatabaseStatus } from '../../database/connection.js';
 import { getIpoBySlug } from '../ipo/ipo.service.js';
 import { recordAuditEvent } from '../audit/audit.service.js';
 import { requireAdmin, requirePermission } from '../rbac/authorization.middleware.js';
+import {
+  getTokenFromRequest,
+  isGmpProtectionEnabled,
+  requireGmpAccess,
+  verifyGmpCode,
+  verifyGmpUnlockToken,
+} from './gmp.access.js';
 import { getAlphaveLiveGmp } from './alphave.extractor.js';
 import { GmpObservationModel } from './gmp.model.js';
 import { computeGmpConsensus, type RawGmpObservationInput } from './gmp.consensus.js';
+
+const unlockLimiter = rateLimit({
+  windowMs: 15 * 60_000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: { code: 'RATE_LIMITED', message: 'Too many unlock attempts. Please wait 15 minutes.' },
+    meta: { timestamp: new Date().toISOString() },
+  },
+});
 
 const liveRefreshLimiter = rateLimit({
   windowMs: 60_000,
@@ -66,6 +85,48 @@ function toRawInput(doc: any): RawGmpObservationInput {
 }
 
 export const gmpRouter = Router();
+
+// Public access-status check (never exposes the access code)
+gmpRouter.get('/access-status', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  const isProtected = isGmpProtectionEnabled();
+  const unlocked = !isProtected || verifyGmpUnlockToken(getTokenFromRequest(req));
+  sendSuccess(
+    res,
+    { enabled: env.GMP_MODULE_ENABLED, protected: isProtected, unlocked },
+    200,
+    { requestId: req.requestId }
+  );
+});
+
+// Server-side passcode verification -> issues signed 12h HMAC token
+gmpRouter.post(
+  '/unlock',
+  unlockLimiter,
+  validateBody(z.object({ code: z.string().min(1).max(128) })),
+  (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    if (!env.GMP_MODULE_ENABLED) {
+      throw HttpErrors.forbidden('GMP module is currently disabled.');
+    }
+    const { code } = req.body as { code: string };
+    const result = verifyGmpCode(code, req);
+    if (!result.ok) {
+      throw new AppError(result.status, result.status === 429 ? 'GMP_LOCKED_OUT' : 'GMP_INVALID_CODE', result.message);
+    }
+    sendSuccess(
+      res,
+      { unlocked: true, token: result.token, expiresIn: result.expiresIn },
+      200,
+      { requestId: req.requestId }
+    );
+  }
+);
+
+// All GMP data routes below require a valid signed unlock token whenever GMP_ACCESS_CODE is set.
+gmpRouter.use(requireGmpAccess);
 
 gmpRouter.get(
   '/',

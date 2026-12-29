@@ -27,6 +27,7 @@ const rawEnvSchema = z.object({
     .optional()
     .default('false')
     .transform((v) => v === 'true'),
+  GMP_ACCESS_CODE: z.string().optional().default(''),
   ENABLE_DEV_FIXTURES: z.string().optional(),
   AI_PROVIDER: z.enum(['none', 'openai', 'gemini']).default('none'),
   AI_MODEL: z.string().default('gemini-2.5-flash'),

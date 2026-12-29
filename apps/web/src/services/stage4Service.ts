@@ -1,5 +1,91 @@
 import type { ApiSuccessResponse, ConfidenceStatus, GmpListResponse, SubscriptionSnapshotRecord } from '@ipovista/shared-types';
-import { API_CONFIG, ApiClientError, apiGet } from '../lib/apiClient';
+import { API_CONFIG, ApiClientError } from '../lib/apiClient';
+
+const GMP_TOKEN_KEY = 'ipovista_gmp_token';
+
+export function getGmpToken(): string | null {
+  try {
+    return window.sessionStorage.getItem(GMP_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setGmpToken(token: string): void {
+  try {
+    window.sessionStorage.setItem(GMP_TOKEN_KEY, token);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function clearGmpToken(): void {
+  try {
+    window.sessionStorage.removeItem(GMP_TOKEN_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+async function gmpFetch<T>(
+  method: 'GET' | 'POST' | 'DELETE',
+  path: string,
+  body?: unknown,
+  signal?: AbortSignal
+): Promise<ApiSuccessResponse<T>> {
+  let authToken: string | null = null;
+  try {
+    authToken = window.localStorage.getItem('ipovista_access_token');
+  } catch {
+    authToken = null;
+  }
+  const gmpToken = getGmpToken();
+  const res = await fetch(`${API_CONFIG.baseUrl}${path}`, {
+    method,
+    headers: {
+      Accept: 'application/json',
+      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+      ...(gmpToken ? { 'x-gmp-token': gmpToken } : {}),
+      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+    },
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    signal,
+  });
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json?.success) {
+    if (res.status === 401 && json?.error?.code === 'GMP_LOCKED') {
+      clearGmpToken();
+    }
+    throw new ApiClientError(
+      res.status,
+      json?.error?.code ?? 'REQUEST_ERROR',
+      json?.error?.message ?? `Request failed with HTTP ${res.status}`
+    );
+  }
+  return json as ApiSuccessResponse<T>;
+}
+
+export interface GmpAccessStatus {
+  enabled: boolean;
+  protected: boolean;
+  unlocked: boolean;
+}
+
+export function fetchGmpAccessStatus(signal?: AbortSignal) {
+  return gmpFetch<GmpAccessStatus>('GET', '/gmp/access-status', undefined, signal);
+}
+
+export async function unlockGmpAccess(code: string) {
+  const res = await gmpFetch<{ unlocked: boolean; token: string; expiresIn: number }>(
+    'POST',
+    '/gmp/unlock',
+    { code }
+  );
+  if (res.data.token) {
+    setGmpToken(res.data.token);
+  }
+  return res;
+}
 
 export interface ScoredGmpObservationItem {
   id: string;
@@ -65,51 +151,26 @@ export interface GmpConsensusListResponse {
   items: GmpConsensusItem[];
 }
 
-async function gmpMutate<T>(method: 'POST' | 'DELETE', path: string, body?: unknown): Promise<ApiSuccessResponse<T>> {
-  let token: string | null = null;
-  try {
-    token = window.localStorage.getItem('ipovista_access_token');
-  } catch {
-    token = null;
-  }
-  const res = await fetch(`${API_CONFIG.baseUrl}${path}`, {
-    method,
-    headers: {
-      Accept: 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-    },
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-  });
-  const json = await res.json().catch(() => null);
-  if (!res.ok || !json?.success) {
-    throw new ApiClientError(
-      res.status,
-      json?.error?.code ?? 'REQUEST_ERROR',
-      json?.error?.message ?? `Request failed with HTTP ${res.status}`
-    );
-  }
-  return json as ApiSuccessResponse<T>;
-}
-
 export function fetchGmpList(params: { search?: string; category?: string; page?: number } = {}, signal?: AbortSignal) {
   const qs = new URLSearchParams();
   if (params.search) qs.set('search', params.search);
   if (params.category && params.category !== 'ALL') qs.set('category', params.category);
   if (params.page) qs.set('page', String(params.page));
-  return apiGet<GmpListResponse>(`/gmp${qs.toString() ? `?${qs.toString()}` : ''}`, signal);
+  return gmpFetch<GmpListResponse>('GET', `/gmp${qs.toString() ? `?${qs.toString()}` : ''}`, undefined, signal);
 }
 
 export function fetchGmpConsensusList(params: { search?: string; category?: string } = {}, signal?: AbortSignal) {
   const qs = new URLSearchParams();
   if (params.search) qs.set('search', params.search);
   if (params.category && params.category !== 'ALL') qs.set('category', params.category);
-  return apiGet<GmpConsensusListResponse>(`/gmp/consensus${qs.toString() ? `?${qs.toString()}` : ''}`, signal);
+  return gmpFetch<GmpConsensusListResponse>('GET', `/gmp/consensus${qs.toString() ? `?${qs.toString()}` : ''}`, undefined, signal);
 }
 
 export function fetchGmpConsensusDetail(slug: string, signal?: AbortSignal) {
-  return apiGet<{ slug: string; enabled: boolean; disclaimer: string; consensus: GmpConsensusItem | null }>(
+  return gmpFetch<{ slug: string; enabled: boolean; disclaimer: string; consensus: GmpConsensusItem | null }>(
+    'GET',
     `/gmp/${encodeURIComponent(slug)}/consensus`,
+    undefined,
     signal
   );
 }
@@ -122,11 +183,11 @@ export function createGmpObservation(payload: {
   sourceType?: 'unofficial-tracker' | 'authorized-api' | 'user-submitted';
   reportingNotes?: string | null;
 }) {
-  return gmpMutate<unknown>('POST', '/gmp/observations', payload);
+  return gmpFetch<unknown>('POST', '/gmp/observations', payload);
 }
 
 export function deleteGmpObservation(id: string) {
-  return gmpMutate<{ deleted: boolean }>('DELETE', `/gmp/observations/${encodeURIComponent(id)}`);
+  return gmpFetch<{ deleted: boolean }>('DELETE', `/gmp/observations/${encodeURIComponent(id)}`);
 }
 
 export interface AlphaveLiveGmpItem {
@@ -188,16 +249,18 @@ export interface LiveGmpResponse {
 }
 
 export function fetchLiveGmp(signal?: AbortSignal) {
-  return apiGet<LiveGmpResponse>('/gmp/live', signal);
+  return gmpFetch<LiveGmpResponse>('GET', '/gmp/live', undefined, signal);
 }
 
 export function refreshLiveGmp() {
-  return gmpMutate<LiveGmpResponse>('POST', '/gmp/live/refresh');
+  return gmpFetch<LiveGmpResponse>('POST', '/gmp/live/refresh');
 }
 
 export function fetchGmpDetail(slug: string, signal?: AbortSignal) {
-  return apiGet<{ slug: string; enabled: boolean; disclaimer: string; latest: any; history: any[] }>(
+  return gmpFetch<{ slug: string; enabled: boolean; disclaimer: string; latest: any; history: any[] }>(
+    'GET',
     `/gmp/${encodeURIComponent(slug)}`,
+    undefined,
     signal
   );
 }
@@ -211,7 +274,7 @@ export function fetchSubscriptionList(
   if (params.category && params.category !== 'ALL') qs.set('category', params.category);
   if (params.sortBy) qs.set('sortBy', params.sortBy);
   if (params.sortOrder) qs.set('sortOrder', params.sortOrder);
-  return apiGet<SubscriptionSnapshotRecord[]>(`/subscription${qs.toString() ? `?${qs.toString()}` : ''}`, signal);
+  return gmpFetch<SubscriptionSnapshotRecord[]>('GET', `/subscription${qs.toString() ? `?${qs.toString()}` : ''}`, undefined, signal);
 }
 
 export function computeListingScenarioLocal(

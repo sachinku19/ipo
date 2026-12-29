@@ -10,6 +10,7 @@ import {
   ExternalLink,
   Filter,
   GitMerge,
+  Lock,
   Plus,
   RefreshCw,
   ShieldAlert,
@@ -18,15 +19,19 @@ import {
 } from 'lucide-react';
 import { COMPLIANCE_COPY, ROUTE_PATHS } from '@ipovista/config';
 import { useAuth } from '../../app/providers/AuthProvider';
+import { SeoHead } from '../../components/seo/SeoHead';
 import {
+  clearGmpToken,
   createGmpObservation,
   deleteGmpObservation,
+  fetchGmpAccessStatus,
   fetchGmpConsensusList,
   fetchLiveGmp,
   refreshLiveGmp,
   type AlphaveLiveGmpItem,
   type GmpConsensusItem,
 } from '../../services/stage4Service';
+import { GmpLockGate } from './GmpLockGate';
 import { formatCrore, formatDateShort, formatInr, formatTimestamp } from '../../lib/format';
 import {
   Badge,
@@ -278,17 +283,34 @@ export function GmpDashboardPage() {
   const [sourceUrl, setSourceUrl] = useState('');
   const [notes, setNotes] = useState('');
 
+  const accessQuery = useQuery({
+    queryKey: ['gmp-access-status'],
+    queryFn: ({ signal }) => fetchGmpAccessStatus(signal),
+    staleTime: 0,
+  });
+
+  const access = accessQuery.data?.data;
+  const isUnlocked = Boolean(access && (!access.protected || access.unlocked));
+
   const liveQuery = useQuery({
     queryKey: ['gmp-live'],
     queryFn: ({ signal }) => fetchLiveGmp(signal),
     staleTime: 60_000,
+    enabled: isUnlocked && Boolean(access?.enabled),
   });
 
   const consensusQuery = useQuery({
     queryKey: ['gmp-consensus', search, category],
     queryFn: ({ signal }) => fetchGmpConsensusList({ search: search || undefined, category }, signal),
-    enabled: viewTab === 'consensus',
+    enabled: isUnlocked && Boolean(access?.enabled) && viewTab === 'consensus',
   });
+
+  const handleLock = () => {
+    clearGmpToken();
+    queryClient.removeQueries({ queryKey: ['gmp-live'] });
+    queryClient.removeQueries({ queryKey: ['gmp-consensus'] });
+    void accessQuery.refetch();
+  };
 
   const refreshMutation = useMutation({
     mutationFn: () => refreshLiveGmp(),
@@ -369,6 +391,25 @@ export function GmpDashboardPage() {
     addMutation.mutate();
   };
 
+  if (accessQuery.isLoading) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <Skeleton height={82} />
+        <Skeleton height={240} />
+      </div>
+    );
+  }
+
+  if (access?.enabled && access.protected && !access.unlocked) {
+    return (
+      <GmpLockGate
+        onUnlocked={() => {
+          void accessQuery.refetch();
+        }}
+      />
+    );
+  }
+
   return (
     <motion.div
       style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}
@@ -376,9 +417,9 @@ export function GmpDashboardPage() {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2 }}
     >
+      <SeoHead title="GMP Tracker" description="Protected section." canonicalPath="/gmp" noindex />
       <PageHeader
         title="GMP Tracker"
-        description="Live IPO grey-market premiums."
         breadcrumb={[{ label: 'Dashboard', to: ROUTE_PATHS.overview }, { label: 'GMP Tracker' }]}
         actions={
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -396,6 +437,16 @@ export function GmpDashboardPage() {
             {isAdmin && liveEnabled && viewTab === 'consensus' && (
               <Button variant="primary" size="sm" leftIcon={<Plus size={14} />} onClick={() => setShowAddForm((v) => !v)}>
                 Add Cited Source
+              </Button>
+            )}
+            {access?.protected && (
+              <Button
+                variant="secondary"
+                size="sm"
+                leftIcon={<Lock size={13} />}
+                onClick={handleLock}
+              >
+                Lock
               </Button>
             )}
           </div>
