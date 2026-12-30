@@ -1,0 +1,176 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.topBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+}
+
+.breadcrumb a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-text-secondary);
+}
+
+.breadcrumb a:hover {
+  color: var(--color-accent);
+}
+
+.breadcrumbCurrent {
+  font-weight: 650;
+  color: var(--color-text);
+}
+
+.lookupRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.lookupInput {
+  flex: 1;
+  min-width: min(100%, 220px);
+  max-width: 340px;
+}
+
+.quickRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.quickPill {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  border-radius: var(--radius-full);
+  padding: 5px 11px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
+}
+
+.quickPillActive {
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-light);
+  color: var(--color-accent);
+}
+
+/* 6 Icon-Left KPI Tiles */
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.kpiTile {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 13px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  min-width: 0;
+  transition: border-color 130ms ease, transform 120ms ease;
+}
+
+.kpiTile:hover {
+  border-color: var(--color-border-strong);
+  transform: translateY(-1px);
+}
+
+.kpiTintPositive {
+  background: color-mix(in srgb, var(--color-positive) 8%, var(--color-surface));
+}
+
+.kpiTintHighlight {
+  background: color-mix(in srgb, var(--color-highlight) 8%, var(--color-surface));
+}
+
+.kpiTintAccent {
+  background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface));
+}
+
+.kpiTintMuted {
+  background: var(--color-surface-secondary);
+}
+
+.kpiIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.kpiText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.kpiLabel {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kpiValue {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 750;
+  line-height: 1.1;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.kpiValueOnline {
+  font-size: 1rem;
+  color: var(--color-positive);
+}
+
+.kpiValueOffline {
+  font-size: 1rem;
+  color: var(--color-negative);
+}
+
+@media (max-width: 1150px) {
+  .kpiGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .kpiGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .kpiTile {
+    padding: 10px 11px;
+    gap: 8px;
+  }
+  .kpiValue {
+    font-size: 1.1rem;
+  }
+}

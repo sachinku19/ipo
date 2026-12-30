@@ -1,13 +1,102 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Check, ExternalLink, ShieldCheck, X } from 'lucide-react';
+import {
+  Check,
+  ExternalLink,
+  FilePenLine,
+  Link2,
+  Save,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
 import type { AllotmentOutcomeRecord } from '@ipovista/shared-types';
-import { ROUTE_PATHS } from '@ipovista/config';
 import { fetchIpoList } from '../../services/ipoService';
 import { getAllotmentOverview, recordManualAllotment } from '../../services/investorService';
-import { Badge, Button, Card, EmptyState, ErrorState, Input, PageHeader, SectionHeader, Select, Skeleton } from '../../components/ui';
+import { Badge, Button, ErrorState, Input, Select, Skeleton } from '../../components/ui';
 import { IpoCompanyLogo } from '../../components/ipo';
+import styles from './AllotmentCentrePage.module.css';
+
+function registrarVisual(name: string, officialPortalUrl: string, index: number) {
+  const n = name.toLowerCase();
+  if (n.includes('link') || n.includes('mufg') || n.includes('intime')) {
+    return { cls: styles.portalRose, bg: '#DC2626', abbr: 'MI', domain: 'mufg.com' };
+  }
+  if (n.includes('kfin')) {
+    return { cls: styles.portalInfo, bg: '#0284C7', abbr: 'KF', domain: 'kfintech.com' };
+  }
+  if (n.includes('bigshare')) {
+    return { cls: styles.portalAmber, bg: '#D97706', abbr: 'BS', domain: 'bigshareonline.com' };
+  }
+  let host: string | null = null;
+  try {
+    host = new URL(officialPortalUrl).hostname;
+  } catch {
+    host = null;
+  }
+  const palette = [
+    { cls: styles.portalRose, bg: '#DC2626' },
+    { cls: styles.portalInfo, bg: '#0284C7' },
+    { cls: styles.portalAmber, bg: '#D97706' },
+  ];
+  const pick = palette[index % palette.length];
+  const abbr = name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? '')
+    .join('');
+  return { ...pick, abbr: abbr || 'RG', domain: host };
+}
+
+function RegistrarLogo({ domain, bg, abbr, name }: { domain: string | null; bg: string; abbr: string; name: string }) {
+  const [failed, setFailed] = useState(false);
+  if (domain && !failed) {
+    return (
+      <span className={`${styles.portalBadge} ${styles.portalBadgeLogo}`}>
+        <img
+          src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`}
+          alt={`${name} logo`}
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+        />
+      </span>
+    );
+  }
+  return (
+    <span className={styles.portalBadge} style={{ background: bg }} aria-hidden="true">
+      {abbr}
+    </span>
+  );
+}
+
+function EmptyAllotmentIllustration() {
+  return (
+    <svg width="110" height="72" viewBox="0 0 110 72" fill="none" aria-hidden="true">
+      <ellipse cx="55" cy="40" rx="46" ry="26" fill="var(--color-positive)" fillOpacity="0.1" />
+      <rect
+        x="30"
+        y="14"
+        width="40"
+        height="48"
+        rx="6"
+        transform="rotate(-7 30 14)"
+        fill="var(--color-surface)"
+        stroke="var(--color-border-strong)"
+        strokeWidth="2"
+      />
+      <g transform="rotate(-7 36 24)" fill="var(--color-border-strong)">
+        <rect x="37" y="25" width="22" height="3.5" rx="1.75" />
+        <rect x="37" y="33" width="26" height="3.5" rx="1.75" />
+        <rect x="37" y="41" width="18" height="3.5" rx="1.75" />
+      </g>
+      <circle cx="71" cy="48" r="14" fill="var(--color-positive)" stroke="var(--color-surface)" strokeWidth="3" />
+      <path d="M64.5 48.2L69 52.6L77.5 43.8" stroke="#FFFFFF" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M84 19L88 13M89 24L95 21M90 31L96 31" stroke="var(--color-positive)" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 export function AllotmentCentrePage() {
   const qc = useQueryClient();
@@ -77,29 +166,11 @@ export function AllotmentCentrePage() {
   const outcomes = query.data?.data.outcomes ?? [];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-      <PageHeader
-        title="Allotment Centre"
-        breadcrumb={[{ label: 'My IPO', to: ROUTE_PATHS.myDashboard }, { label: 'Allotment Centre' }]}
-        actions={<Badge tone="positive"><ShieldCheck size={12} /> No PAN / OTP stored</Badge>}
-      />
-
+    <div className={styles.stack}>
       {feedback && (
         <div
           role={feedback.type === 'err' ? 'alert' : 'status'}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 10,
-            padding: '10px 14px',
-            borderRadius: 'var(--radius-md)',
-            border: `1px solid ${feedback.type === 'ok' ? 'var(--color-accent-border)' : 'var(--color-negative-border)'}`,
-            background: feedback.type === 'ok' ? 'var(--color-accent-light)' : 'var(--color-negative-soft)',
-            color: feedback.type === 'ok' ? 'var(--color-accent)' : 'var(--color-negative)',
-            fontSize: 12.5,
-            fontWeight: 500,
-          }}
+          className={`${styles.feedback} ${feedback.type === 'ok' ? styles.feedbackOk : styles.feedbackErr}`}
         >
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             {feedback.type === 'ok' && <Check size={14} />}
@@ -115,45 +186,70 @@ export function AllotmentCentrePage() {
         </div>
       )}
 
+      {/* Official Registrar Portals */}
       {query.isError ? (
         <ErrorState message={(query.error as Error).message} onRetry={() => void query.refetch()} />
       ) : (
-        <Card compact>
-          <SectionHeader title="Official Registrar Portals" />
+        <section className={styles.sectionCard} aria-label="Official Registrar Portals">
+          <div className={styles.cardHead}>
+            <div className={styles.cardHeadLeft}>
+              <span className={styles.cardIcon} aria-hidden="true">
+                <Link2 size={18} strokeWidth={2.2} />
+              </span>
+              <div>
+                <h2 className={styles.cardTitle}>Official Registrar Portals</h2>
+                <p className={styles.cardSub}>Check allotment status directly on the official registrar websites.</p>
+              </div>
+            </div>
+            <Badge tone="positive">
+              <ShieldCheck size={12} /> No PAN / OTP stored
+            </Badge>
+          </div>
+
           {query.isLoading ? (
-            <Skeleton height={110} />
+            <Skeleton height={86} />
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 10 }}>
-              {registrars.map((r) => (
-                <div
-                  key={r.id}
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    gap: 8,
-                    padding: '12px',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--color-border)',
-                  }}
-                >
-                  <div>
-                    <div style={{ fontWeight: 600, fontSize: 13 }}>{r.name}</div>
-                    <p style={{ fontSize: 11.5, color: 'var(--color-text-secondary)', marginTop: 4 }}>{r.availabilityNote}</p>
+            <div className={styles.portalsGrid}>
+              {registrars.map((r, idx) => {
+                const vis = registrarVisual(r.name, r.officialPortalUrl, idx);
+                return (
+                  <div key={r.id} className={`${styles.portalCard} ${vis.cls}`}>
+                    <div className={styles.portalLeft}>
+                      <RegistrarLogo domain={vis.domain} bg={vis.bg} abbr={vis.abbr} name={r.name} />
+                      <div style={{ minWidth: 0 }}>
+                        <div className={styles.portalName}>{r.name}</div>
+                        <div className={styles.portalNote}>Official allotment portal</div>
+                      </div>
+                    </div>
+                    <a
+                      href={r.officialPortalUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={styles.openPortalBtn}
+                    >
+                      Open Portal <ExternalLink size={12} aria-hidden="true" />
+                    </a>
                   </div>
-                  <a href={r.officialPortalUrl} target="_blank" rel="noreferrer" style={{ alignSelf: 'flex-start' }}>
-                    <Button variant="secondary" size="sm" rightIcon={<ExternalLink size={12} />}>Open Portal</Button>
-                  </a>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
-        </Card>
+        </section>
       )}
 
-      <Card compact>
-        <SectionHeader title="Log Allotment Result" />
-        <form onSubmit={onSubmit} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 145px), 1fr))', gap: 10, alignItems: 'end' }}>
+      {/* Log Allotment Result */}
+      <section className={styles.sectionCard} aria-label="Log Allotment Result">
+        <div className={styles.cardHeadLeft}>
+          <span className={styles.cardIcon} aria-hidden="true">
+            <FilePenLine size={18} strokeWidth={2.2} />
+          </span>
+          <div>
+            <h2 className={styles.cardTitle}>Log Allotment Result</h2>
+            <p className={styles.cardSub}>Save your IPO allotment details for tracking and portfolio updates.</p>
+          </div>
+        </div>
+
+        <form onSubmit={onSubmit} className={styles.formGrid}>
           <Select
             label="Pick IPO"
             value={selectedSlug}
@@ -163,8 +259,20 @@ export function AllotmentCentrePage() {
               ...ipoOptions.map((i) => ({ value: i.slug, label: i.companyName })),
             ]}
           />
-          <Input label="Company" value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="Company name" required />
-          <Input label="IPO Slug" value={ipoSlug} onChange={(e) => setIpoSlug(e.target.value)} placeholder="company-ipo" required />
+          <Input
+            label="Company"
+            value={companyName}
+            onChange={(e) => setCompanyName(e.target.value)}
+            placeholder="Company name"
+            required
+          />
+          <Input
+            label="IPO Slug"
+            value={ipoSlug}
+            onChange={(e) => setIpoSlug(e.target.value)}
+            placeholder="company-ipo"
+            required
+          />
           <Select
             label="Outcome"
             value={outcome}
@@ -176,18 +284,38 @@ export function AllotmentCentrePage() {
               { value: 'PENDING', label: 'Pending' },
             ]}
           />
-          <Input label="Shares" type="number" min={0} value={qty} onChange={(e) => setQty(e.target.value)} placeholder="27" disabled={outcome === 'NOT_ALLOTTED'} />
-          <Button type="submit" variant="primary" loading={mut.isPending}>
+          <Input
+            label="Shares"
+            type="number"
+            min={0}
+            value={qty}
+            onChange={(e) => setQty(e.target.value)}
+            placeholder="27"
+            disabled={outcome === 'NOT_ALLOTTED'}
+          />
+          <Button
+            type="submit"
+            variant="primary"
+            loading={mut.isPending}
+            leftIcon={<Save size={14} />}
+          >
             {mut.isPending ? 'Saving…' : 'Save Outcome'}
           </Button>
         </form>
-      </Card>
+      </section>
 
+      {/* Outcomes / Illustrated Empty State */}
       {outcomes.length === 0 ? (
-        <EmptyState title="No allotment outcomes recorded" description="Save a result above after checking on the registrar site." />
+        <div className={styles.dashedEmpty}>
+          <EmptyAllotmentIllustration />
+          <h3 className={styles.emptyTitle}>No allotment outcomes recorded</h3>
+          <p className={styles.emptySub}>Save a result above after checking on the registrar site.</p>
+        </div>
       ) : (
-        <Card compact>
-          <SectionHeader title={`Saved Outcomes (${outcomes.length})`} />
+        <section className={styles.sectionCard} aria-label="Saved allotment outcomes">
+          <div className={styles.cardHead}>
+            <h2 className={styles.cardTitle}>Saved Outcomes ({outcomes.length})</h2>
+          </div>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             {outcomes.map((o, idx) => (
               <div
@@ -205,7 +333,7 @@ export function AllotmentCentrePage() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
                   <IpoCompanyLogo companyName={o.companyName} logoUrl={logoBySlug.get(o.ipoSlug.toLowerCase()) ?? null} size={34} />
                   <div>
-                    <Link to={`/ipos/${o.ipoSlug}`} style={{ fontWeight: 600, fontSize: 13.5, color: 'var(--color-text)' }}>
+                    <Link to={`/ipos/${o.ipoSlug}`} style={{ fontWeight: 650, fontSize: 13.5, color: 'var(--color-text)' }}>
                       {o.companyName}
                     </Link>
                     <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
@@ -213,15 +341,13 @@ export function AllotmentCentrePage() {
                     </div>
                   </div>
                 </div>
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  <Badge tone={o.outcome === 'ALLOTTED' ? 'positive' : o.outcome === 'NOT_ALLOTTED' ? 'negative' : 'accent'}>
-                    {o.outcome.replaceAll('_', ' ')}
-                  </Badge>
-                </div>
+                <Badge tone={o.outcome === 'ALLOTTED' ? 'positive' : o.outcome === 'NOT_ALLOTTED' ? 'negative' : 'accent'}>
+                  {o.outcome.replaceAll('_', ' ')}
+                </Badge>
               </div>
             ))}
           </div>
-        </Card>
+        </section>
       )}
     </div>
   );

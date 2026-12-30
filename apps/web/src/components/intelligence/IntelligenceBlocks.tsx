@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { FileText, Lightbulb, TrendingUp } from 'lucide-react';
 import type {
   AnomalyObservation,
   IntelligenceInsight,
@@ -6,11 +8,14 @@ import type {
   ResearchScoreBreakdownResult,
   StructuredResearchReport,
 } from '@ipovista/shared-types';
+import { formatDateShort } from '../../lib/format';
+import { IpoCompanyLogo } from '../ipo';
 import { Badge, Card } from '../ui';
 
 export function ConfidenceLabel({ level }: { level: ReliabilityLevel }) {
-  const tone = level === 'HIGH' ? 'positive' : level === 'MODERATE' ? 'accent' : level === 'LOW' ? 'highlight' : 'neutral';
-  return <Badge tone={tone}>Reliability: {level.replace('_', ' ')}</Badge>;
+  const tone = level === 'HIGH' ? 'positive' : level === 'MODERATE' ? 'highlight' : level === 'LOW' ? 'negative' : 'neutral';
+  const label = level === 'HIGH' ? 'High' : level === 'MODERATE' ? 'Moderate' : level === 'LOW' ? 'Low' : 'Limited';
+  return <Badge tone={tone}>{label}</Badge>;
 }
 
 export function AnomalyIndicator({ anomaly }: { anomaly: AnomalyObservation }) {
@@ -30,19 +35,102 @@ export function AnomalyIndicator({ anomaly }: { anomaly: AnomalyObservation }) {
   );
 }
 
-export function InsightCard({ insight }: { insight: IntelligenceInsight }) {
+export function InsightCard({
+  insight,
+  logoUrl,
+}: {
+  insight: IntelligenceInsight;
+  logoUrl?: string | null;
+}) {
+  const company = insight.companyName || insight.category.replaceAll('_', ' ');
+  // If title starts with "Company — Metric", split cleanly for bold emerald metric line
+  const parts = insight.title.split(/\s+[—–-]\s+/);
+  const displayCompany = insight.companyName || parts[0] || company;
+  const displayMetric =
+    parts.length > 1 ? parts.slice(1).join(' — ') : insight.title;
+
+  const titleEl = (
+    <span style={{ fontWeight: 700, fontSize: 13, color: 'var(--color-text)', lineHeight: 1.25 }}>
+      {displayCompany}
+    </span>
+  );
+
   return (
-    <Card compact>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
-        <strong style={{ fontSize: 14 }}>{insight.title}</strong>
-        <ConfidenceLabel level={insight.reliability} />
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 10,
+        padding: 14,
+        borderRadius: 'var(--radius-md)',
+        border: '1px solid var(--color-border)',
+        background: 'var(--color-surface)',
+        height: '100%',
+      }}
+    >
+      {/* Top: Logo + Company + Metric + Reliability Pill */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+          <IpoCompanyLogo companyName={displayCompany} logoUrl={logoUrl} size={34} />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+            {insight.ipoSlug ? (
+              <Link to={`/ipos/${insight.ipoSlug}`} style={{ textDecoration: 'none' }}>
+                {titleEl}
+              </Link>
+            ) : (
+              titleEl
+            )}
+            <span
+              style={{
+                fontSize: 12.5,
+                fontWeight: 700,
+                color: 'var(--color-positive)',
+                lineHeight: 1.25,
+              }}
+            >
+              {displayMetric}
+            </span>
+          </div>
+        </div>
+        <div style={{ flexShrink: 0 }}>
+          <ConfidenceLabel level={insight.reliability} />
+        </div>
       </div>
-      <p style={{ margin: '0 0 4px', fontSize: 13 }}><strong>What changed:</strong> {insight.whatChanged}</p>
-      <p style={{ margin: '0 0 6px', fontSize: 13, color: 'var(--color-text-secondary)' }}><strong>Why it matters:</strong> {insight.whyItMatters}</p>
-      <div style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>
-        Source: {insight.sourceName} · {insight.observedAt.slice(0, 10)}
+
+      {/* What changed */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 7, fontSize: 12, lineHeight: 1.45, color: 'var(--color-text)' }}>
+        <TrendingUp size={14} color="var(--color-positive)" style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+        <span>
+          <strong>What changed:</strong> {insight.whatChanged}
+        </span>
       </div>
-    </Card>
+
+      {/* Why it matters */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 7, fontSize: 12, lineHeight: 1.45, color: 'var(--color-text-secondary)', flex: 1 }}>
+        <Lightbulb size={14} color="var(--color-highlight)" style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+        <span>
+          <strong style={{ color: 'var(--color-text)' }}>Why it matters:</strong> {insight.whyItMatters}
+        </span>
+      </div>
+
+      {/* Footer source line */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 6,
+          paddingTop: 8,
+          borderTop: '1px solid var(--color-border)',
+          fontSize: 11,
+          color: 'var(--color-text-muted)',
+        }}
+      >
+        <FileText size={12} style={{ flexShrink: 0 }} aria-hidden="true" />
+        <span>
+          Source: {insight.sourceName} · {formatDateShort(insight.observedAt)}
+        </span>
+      </div>
+    </div>
   );
 }
 

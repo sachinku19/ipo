@@ -1,18 +1,35 @@
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, CalendarDays, Radio, RefreshCw, Search } from 'lucide-react';
+import {
+  ArrowRight,
+  BarChart3,
+  CalendarClock,
+  CalendarDays,
+  CheckSquare,
+  ChevronRight,
+  Home,
+  Hourglass,
+  Layers,
+  Radio,
+  RefreshCw,
+  Search,
+  TrendingUp,
+} from 'lucide-react';
 import { ROUTE_PATHS } from '@ipovista/config';
 import { fetchIpoList, fetchMarketOverview } from '../../services/ipoService';
+import { useLocalWatchlist } from '../../hooks/useLocalWatchlist';
 import { formatCrore, formatDateShort, formatPriceBand } from '../../lib/format';
-import { Badge, Button, Card, DataTable, EmptyState, ErrorState, Input, PageHeader, Skeleton, StatDisplay } from '../../components/ui';
+import { Badge, Button, Card, DataTable, EmptyState, ErrorState, Input, Skeleton } from '../../components/ui';
 import { LiveStockChartCard } from '../../components/market/LiveStockChartCard';
+import styles from './MarketPulsePage.module.css';
 
-const QUICK_SYMBOLS = ['ANJALILAB', 'KITEX', 'LALBABA', 'ATOMBERG'];
+const QUICK_SYMBOLS = ['KITEX', 'ANJALILAB', 'LALBABA', 'ATOMBERG'];
 
 export function MarketPulsePage() {
   const [quoteInput, setQuoteInput] = useState('KITEX');
   const [activeSymbol, setActiveSymbol] = useState('KITEX');
+  const watchlist = useLocalWatchlist();
 
   const overviewQuery = useQuery({
     queryKey: ['market-overview'],
@@ -32,6 +49,17 @@ export function MarketPulsePage() {
   const ov = overviewQuery.data?.data;
   const ipos = listQuery.data?.data ?? [];
 
+  const matchedIpo = useMemo(() => {
+    const key = activeSymbol.trim().toUpperCase();
+    return (
+      ipos.find(
+        (i) =>
+          (i.symbol && i.symbol.toUpperCase() === key) ||
+          i.companyName.toUpperCase().includes(key)
+      ) ?? null
+    );
+  }, [ipos, activeSymbol]);
+
   if (overviewQuery.isError) {
     return (
       <ErrorState
@@ -45,101 +73,148 @@ export function MarketPulsePage() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-      <PageHeader
-        title="Market Pulse"
-        actions={
-          <Button
-            variant="secondary"
-            size="sm"
-            loading={overviewQuery.isFetching || listQuery.isFetching}
-            leftIcon={<RefreshCw size={13} />}
-            onClick={() => {
-              void overviewQuery.refetch();
-              void listQuery.refetch();
-            }}
-          >
-            {overviewQuery.isFetching || listQuery.isFetching ? 'Refreshing…' : 'Refresh'}
-          </Button>
-        }
-      />
+    <div className={styles.stack}>
+      {/* Compact Breadcrumb + Lookup Bar */}
+      <div className={styles.topBar}>
+        <nav className={styles.breadcrumb} aria-label="Breadcrumb">
+          <Link to={ROUTE_PATHS.overview}>
+            <Home size={13} aria-hidden="true" />
+          </Link>
+          <ChevronRight size={12} aria-hidden="true" />
+          <span>Market Pulse</span>
+          <ChevronRight size={12} aria-hidden="true" />
+          <span className={styles.breadcrumbCurrent}>{activeSymbol.toUpperCase()}</span>
+        </nav>
 
-      {/* Live NSE/BSE Quote Lookup */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <form
-          onSubmit={handleQuoteSearch}
-          style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}
+        <Button
+          variant="secondary"
+          size="sm"
+          loading={overviewQuery.isFetching || listQuery.isFetching}
+          leftIcon={<RefreshCw size={13} />}
+          onClick={() => {
+            void overviewQuery.refetch();
+            void listQuery.refetch();
+          }}
         >
-          <div style={{ flex: 1, minWidth: 'min(100%, 220px)', maxWidth: 360 }}>
-            <Input
-              aria-label="Stock symbol or company name"
-              value={quoteInput}
-              onChange={(e) => setQuoteInput(e.target.value)}
-              placeholder="Enter NSE/BSE symbol (e.g. KITEX, ANJALILAB, TCS)"
-            />
-          </div>
-          <Button type="submit" variant="primary" size="sm" leftIcon={<Search size={13} />}>
-            Load Chart
-          </Button>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {QUICK_SYMBOLS.map((sym) => (
-              <button
-                key={sym}
-                type="button"
-                onClick={() => {
-                  setQuoteInput(sym);
-                  setActiveSymbol(sym);
-                }}
-                style={{
-                  border: `1px solid ${activeSymbol.toUpperCase() === sym ? 'var(--color-accent-border)' : 'var(--color-border)'}`,
-                  background: activeSymbol.toUpperCase() === sym ? 'var(--color-accent-light)' : 'var(--color-surface)',
-                  color: activeSymbol.toUpperCase() === sym ? 'var(--color-accent)' : 'var(--color-text-secondary)',
-                  borderRadius: 'var(--radius-full)',
-                  padding: '5px 10px',
-                  fontSize: 11.5,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
-                {sym}
-              </button>
-            ))}
-          </div>
-        </form>
-
-        <LiveStockChartCard
-          symbol={activeSymbol}
-          companyName={activeSymbol.toUpperCase()}
-        />
+          {overviewQuery.isFetching || listQuery.isFetching ? 'Refreshing…' : 'Refresh'}
+        </Button>
       </div>
 
+      {/* Live NSE/BSE Quote Lookup */}
+      <form onSubmit={handleQuoteSearch} className={styles.lookupRow}>
+        <div className={styles.lookupInput}>
+          <Input
+            aria-label="Stock symbol or company name"
+            value={quoteInput}
+            onChange={(e) => setQuoteInput(e.target.value)}
+            placeholder="Enter NSE/BSE symbol (e.g. KITEX, ANJALILAB, TCS)"
+          />
+        </div>
+        <Button type="submit" variant="primary" size="sm" leftIcon={<Search size={13} />}>
+          Load Chart
+        </Button>
+        <div className={styles.quickRow}>
+          {QUICK_SYMBOLS.map((sym) => (
+            <button
+              key={sym}
+              type="button"
+              onClick={() => {
+                setQuoteInput(sym);
+                setActiveSymbol(sym);
+              }}
+              className={`${styles.quickPill} ${activeSymbol.toUpperCase() === sym ? styles.quickPillActive : ''}`}
+            >
+              {sym}
+            </button>
+          ))}
+        </div>
+      </form>
+
+      <LiveStockChartCard
+        symbol={activeSymbol}
+        companyName={matchedIpo?.companyName ?? activeSymbol.toUpperCase()}
+        exchangeHint={matchedIpo?.exchange}
+        issuePrice={matchedIpo?.priceBand?.high ?? null}
+        logoUrl={matchedIpo?.logoUrl}
+        industry={matchedIpo?.industry}
+        saved={matchedIpo ? watchlist.isSaved(matchedIpo.slug) : false}
+        onToggleWatchlist={
+          matchedIpo ? () => watchlist.toggle(matchedIpo.slug, matchedIpo.companyName) : undefined
+        }
+        sharePath={matchedIpo ? `/ipos/${matchedIpo.slug}` : ROUTE_PATHS.marketPulse}
+      />
+
       {overviewQuery.isLoading || !ov ? (
-        <Skeleton height={110} />
+        <Skeleton height={86} />
       ) : (
         <>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 145px), 1fr))', gap: 10 }}>
-            <Card compact>
-              <StatDisplay label="Open IPOs" value={ov.counts.open} tone={ov.counts.open > 0 ? 'positive' : 'default'} />
-            </Card>
-            <Card compact>
-              <StatDisplay label="Upcoming" value={ov.counts.upcoming} />
-            </Card>
-            <Card compact>
-              <StatDisplay label="Closing Soon" value={ov.counts.closingSoon} tone={ov.counts.closingSoon > 0 ? 'positive' : 'default'} />
-            </Card>
-            <Card compact>
-              <StatDisplay label="Closed / Allotted" value={ov.counts.closed} />
-            </Card>
-            <Card compact>
-              <StatDisplay label="Recently Listed" value={ov.counts.listed} />
-            </Card>
-            <Card compact>
-              <StatDisplay
-                label="Analytics Engine"
-                value={ov.availability.analyticsService}
-                tone={ov.availability.analyticsService === 'ONLINE' ? 'positive' : 'negative'}
-              />
-            </Card>
+          {/* 6 Icon-Left KPI Tiles */}
+          <div className={styles.kpiGrid}>
+            <div className={`${styles.kpiTile} ${styles.kpiTintPositive}`}>
+              <span className={styles.kpiIcon} aria-hidden="true">
+                <TrendingUp size={20} color="var(--color-positive)" strokeWidth={2} />
+              </span>
+              <div className={styles.kpiText}>
+                <span className={styles.kpiLabel}>Open IPOs</span>
+                <span className={styles.kpiValue}>{ov.counts.open}</span>
+              </div>
+            </div>
+
+            <div className={`${styles.kpiTile} ${styles.kpiTintHighlight}`}>
+              <span className={styles.kpiIcon} aria-hidden="true">
+                <Hourglass size={20} color="var(--color-highlight)" strokeWidth={2} />
+              </span>
+              <div className={styles.kpiText}>
+                <span className={styles.kpiLabel}>Upcoming</span>
+                <span className={styles.kpiValue}>{ov.counts.upcoming}</span>
+              </div>
+            </div>
+
+            <div className={`${styles.kpiTile} ${styles.kpiTintAccent}`}>
+              <span className={styles.kpiIcon} aria-hidden="true">
+                <CalendarClock size={20} color="var(--color-accent)" strokeWidth={2} />
+              </span>
+              <div className={styles.kpiText}>
+                <span className={styles.kpiLabel}>Closing Soon</span>
+                <span className={styles.kpiValue}>{ov.counts.closingSoon}</span>
+              </div>
+            </div>
+
+            <div className={`${styles.kpiTile} ${styles.kpiTintMuted}`}>
+              <span className={styles.kpiIcon} aria-hidden="true">
+                <Layers size={20} color="var(--color-text-secondary)" strokeWidth={2} />
+              </span>
+              <div className={styles.kpiText}>
+                <span className={styles.kpiLabel}>Closed / Allotted</span>
+                <span className={styles.kpiValue}>{ov.counts.closed}</span>
+              </div>
+            </div>
+
+            <div className={`${styles.kpiTile} ${styles.kpiTintMuted}`}>
+              <span className={styles.kpiIcon} aria-hidden="true">
+                <CheckSquare size={20} color="var(--color-accent)" strokeWidth={2} />
+              </span>
+              <div className={styles.kpiText}>
+                <span className={styles.kpiLabel}>Recently Listed</span>
+                <span className={styles.kpiValue}>{ov.counts.listed}</span>
+              </div>
+            </div>
+
+            <div className={`${styles.kpiTile} ${ov.availability.analyticsService === 'ONLINE' ? styles.kpiTintPositive : styles.kpiTintMuted}`}>
+              <span className={styles.kpiIcon} aria-hidden="true">
+                <BarChart3
+                  size={20}
+                  color={ov.availability.analyticsService === 'ONLINE' ? 'var(--color-positive)' : 'var(--color-negative)'}
+                  strokeWidth={2}
+                />
+              </span>
+              <div className={styles.kpiText}>
+                <span className={styles.kpiLabel}>Analytics Engine</span>
+                <span className={`${styles.kpiValue} ${ov.availability.analyticsService === 'ONLINE' ? styles.kpiValueOnline : styles.kpiValueOffline}`}>
+                  {ov.availability.analyticsService}
+                </span>
+              </div>
+            </div>
           </div>
 
           <Card compact>

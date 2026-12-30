@@ -1,7 +1,162 @@
 .stack {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: 14px;
+}
+
+.breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.breadcrumb a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-text-secondary);
+}
+
+.breadcrumb a:hover {
+  color: var(--color-accent);
+}
+
+.breadcrumbCurrent {
+  color: var(--color-text);
+  font-weight: 650;
+}
+
+/* Illustrated Hero Identity Banner */
+.heroBanner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 20px 22px;
+  border-radius: var(--radius-md);
+  border: 1px solid color-mix(in srgb, var(--color-positive) 18%, var(--color-border));
+  background:
+    radial-gradient(circle at 82% 30%, color-mix(in srgb, var(--color-positive) 13%, transparent), transparent 55%),
+    linear-gradient(125deg, var(--color-surface) 0%, color-mix(in srgb, var(--color-positive) 6%, var(--color-surface)) 100%);
+  overflow: hidden;
+}
+
+.heroBgArt {
+  position: absolute;
+  right: 110px;
+  bottom: 0;
+  height: 100%;
+  width: 340px;
+  pointer-events: none;
+  opacity: 0.92;
+  z-index: 0;
+}
+
+.heroLeft {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.heroMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.heroTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 2.2vw, 1.65rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+  line-height: 1.15;
+}
+
+.chipsRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.metaChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.heroActions {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Icon Pill Tab Bar */
+.tabsBar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 4px 2px 6px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tabsBar::-webkit-scrollbar {
+  display: none;
+}
+
+.tabPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.tabPill:hover {
+  border-color: var(--color-border-strong);
+  color: var(--color-text);
+}
+
+.tabPillActive {
+  border-color: var(--color-positive);
+  background: var(--color-positive);
+  color: #ffffff;
+}
+
+.tabPillActive:hover {
+  border-color: var(--color-positive);
+  color: #ffffff;
 }
 
 .grid4 {
@@ -30,6 +185,9 @@
 }
 
 @media (max-width: 960px) {
+  .heroBgArt {
+    display: none;
+  }
   .grid4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -40,7 +198,10 @@
 
 @media (max-width: 560px) {
   .stack {
-    gap: 14px;
+    gap: 12px;
+  }
+  .heroBanner {
+    padding: 14px;
   }
   .grid4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));

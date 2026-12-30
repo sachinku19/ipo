@@ -3,30 +3,28 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
+  AlertTriangle,
+  BarChart3,
   Check,
+  Database,
   ExternalLink,
+  Layers,
   Newspaper,
   RefreshCw,
   ShieldCheck,
   Sparkles,
+  Star,
   Trash2,
+  TrendingDown,
+  TrendingUp,
   X,
+  Zap,
 } from 'lucide-react';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { ROUTE_PATHS } from '@ipovista/config';
 import { useAuth } from '../../app/providers/AuthProvider';
 import { fetchIpoList } from '../../services/ipoService';
-import { computeNiceScale, formatCompactAxisTick } from '../../lib/chartAlgorithms';
-import { formatTimestamp } from '../../lib/format';
+import { formatDateShort, formatTimestamp } from '../../lib/format';
 import { SeoHead } from '../../components/seo/SeoHead';
 import { IpoCompanyLogo } from '../../components/ipo';
 import {
@@ -40,9 +38,6 @@ import {
   SectionHeader,
   Select,
   Skeleton,
-  StatDisplay,
-  Tabs,
-  type BadgeProps,
 } from '../../components/ui';
 import {
   analyzeArticleWithAi,
@@ -55,11 +50,18 @@ import {
   triggerNewsIngestion,
   type NewsSentiment,
 } from './newsService';
+import styles from './NewsIntelligencePage.module.css';
 
-const SENT_TONE: Record<NewsSentiment, BadgeProps['tone']> = {
-  POSITIVE: 'positive',
-  NEGATIVE: 'negative',
-  NEUTRAL: 'neutral',
+const SENT_COLOR: Record<string, string> = {
+  Positive: 'var(--color-positive)',
+  Neutral: 'var(--color-highlight)',
+  Negative: 'var(--color-negative)',
+};
+
+const SENT_CLS: Record<NewsSentiment, string> = {
+  POSITIVE: styles.sentPositive,
+  NEGATIVE: styles.sentNegative,
+  NEUTRAL: styles.sentNeutral,
 };
 
 const TOOLTIP_STYLE = {
@@ -184,27 +186,19 @@ export function NewsIntelligencePage() {
 
   const ov = overviewQuery.data?.data;
 
-  const sentScale = useMemo(
-    () =>
-      computeNiceScale(
-        (ov?.sentimentChart ?? []).map((s) => s.count),
-        { tickCount: 4, includeZero: true, padRatio: 0.1 }
-      ),
+  const sentTotal = useMemo(
+    () => (ov?.sentimentChart ?? []).reduce((s, d) => s + d.count, 0),
     [ov?.sentimentChart]
   );
 
-  const secScale = useMemo(
-    () =>
-      computeNiceScale(
-        (ov?.sectorBreakdown ?? []).map((s) => s.count),
-        { tickCount: 4, includeZero: true, padRatio: 0.1 }
-      ),
+  const sectorMax = useMemo(
+    () => Math.max(1, ...(ov?.sectorBreakdown ?? []).map((s) => s.count)),
     [ov?.sectorBreakdown]
   );
 
   return (
     <motion.div
-      style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
+      className={styles.stack}
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2 }}
@@ -243,21 +237,8 @@ export function NewsIntelligencePage() {
         }
       />
 
-      <div
-        role="note"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          padding: '8px 12px',
-          borderRadius: 'var(--radius-md)',
-          border: '1px solid var(--color-border)',
-          background: 'var(--color-surface-secondary)',
-          fontSize: 12,
-          color: 'var(--color-text-secondary)',
-        }}
-      >
-        <ShieldCheck size={15} color="var(--color-accent)" style={{ flexShrink: 0 }} />
+      <div role="note" className={styles.noticeBar}>
+        <ShieldCheck size={15} color="var(--color-positive)" style={{ flexShrink: 0 }} />
         <span>
           <strong>Informational Only:</strong> Positive news is never an automatic buy signal. Summaries link to original publishers; full copyrighted articles are never stored.
         </span>
@@ -289,64 +270,125 @@ export function NewsIntelligencePage() {
         </div>
       )}
 
-      {/* KPI Strip */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 145px), 1fr))', gap: 10 }}>
-        <Card compact>
-          <StatDisplay label="Tracked Articles" value={ov?.counts.total ?? null} meta={ov ? `${ov.counts.aiAnalyzed} AI-analyzed` : undefined} />
-        </Card>
-        <Card compact>
-          <StatDisplay label="High Importance" value={ov?.counts.highImportance ?? null} meta="Score ≥ 7 / 10" />
-        </Card>
-        <Card compact>
-          <StatDisplay label="Risk Alerts" value={ov?.counts.negative ?? null} tone={ov && ov.counts.negative > 0 ? 'negative' : 'default'} meta="Negative signals" />
-        </Card>
-        <Card compact>
-          <StatDisplay label="Positive Signals" value={ov?.counts.positive ?? null} tone="positive" meta="Growth / orders" />
-        </Card>
+      {/* 4 Icon-Left Tinted KPI Tiles */}
+      <div className={styles.kpiGrid}>
+        <div className={`${styles.kpiCard} ${styles.kpiGreen}`}>
+          <Layers size={22} color="var(--color-positive)" strokeWidth={2} aria-hidden="true" />
+          <div className={styles.kpiBody}>
+            <span className={styles.kpiLabel}>Tracked Articles</span>
+            <span className={styles.kpiVal}>{ov?.counts.total ?? '—'}</span>
+            <span className={styles.kpiMeta}>{ov ? `${ov.counts.aiAnalyzed} AI-analyzed` : '—'}</span>
+          </div>
+        </div>
+
+        <div className={`${styles.kpiCard} ${styles.kpiBlue}`}>
+          <Star size={22} color="var(--color-info)" strokeWidth={2} aria-hidden="true" />
+          <div className={styles.kpiBody}>
+            <span className={styles.kpiLabel}>High Importance</span>
+            <span className={styles.kpiVal}>{ov?.counts.highImportance ?? '—'}</span>
+            <span className={styles.kpiMeta}>Score ≥ 7 / 10</span>
+          </div>
+        </div>
+
+        <div className={`${styles.kpiCard} ${styles.kpiRose}`}>
+          <AlertTriangle size={22} color="var(--color-negative)" strokeWidth={2} aria-hidden="true" />
+          <div className={styles.kpiBody}>
+            <span className={styles.kpiLabel}>Risk Alerts</span>
+            <span className={styles.kpiVal}>{ov?.counts.negative ?? '—'}</span>
+            <span className={styles.kpiMeta}>Negative signals</span>
+          </div>
+        </div>
+
+        <div className={`${styles.kpiCard} ${styles.kpiGreen}`}>
+          <TrendingUp size={22} color="var(--color-positive)" strokeWidth={2} aria-hidden="true" />
+          <div className={styles.kpiBody}>
+            <span className={styles.kpiLabel}>Positive Signals</span>
+            <span className={styles.kpiVal}>{ov?.counts.positive ?? '—'}</span>
+            <span className={styles.kpiMeta}>Growth / orders</span>
+          </div>
+        </div>
       </div>
 
-      {/* Charts + Trending */}
+      {/* Charts: Sentiment Donut + Sector Coverage Horizontal Bars */}
       {ov && ov.counts.total > 0 && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 12 }}>
-          <Card compact>
-            <SectionHeader title="Sentiment Distribution" />
-            <div style={{ width: '100%', height: 165 }}>
-              <ResponsiveContainer>
-                <BarChart data={ov.sentimentChart} margin={{ top: 6, right: 6, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="2 3" stroke="var(--color-chart-grid)" vertical={false} />
-                  <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'var(--color-text-secondary)' }} axisLine={false} tickLine={false} height={22} />
-                  <YAxis domain={sentScale.domain} ticks={sentScale.ticks} width={32} tickFormatter={(v: number) => formatCompactAxisTick(v, 'plain')} tick={{ fontSize: 10, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} />
-                  <Tooltip cursor={{ fill: 'var(--color-surface-hover)' }} contentStyle={TOOLTIP_STYLE} />
-                  <Bar dataKey="count" radius={[3, 3, 0, 0]} maxBarSize={44}>
-                    {ov.sentimentChart.map((d) => (
-                      <Cell key={d.label} fill={d.label === 'Positive' ? 'var(--color-positive)' : d.label === 'Negative' ? 'var(--color-negative)' : 'var(--color-chart-secondary)'} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
+        <div className={styles.chartsGrid}>
+          <div className={styles.chartCard}>
+            <div className={styles.chartHead}>
+              <BarChart3 size={17} color="var(--color-positive)" strokeWidth={2.2} aria-hidden="true" />
+              <span>Sentiment Distribution</span>
             </div>
-          </Card>
+            <div className={styles.donutWrap}>
+              <div className={styles.donutBox}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={ov.sentimentChart}
+                      dataKey="count"
+                      nameKey="label"
+                      innerRadius={44}
+                      outerRadius={66}
+                      paddingAngle={2}
+                      stroke="none"
+                    >
+                      {ov.sentimentChart.map((d) => (
+                        <Cell key={d.label} fill={SENT_COLOR[d.label] ?? 'var(--color-accent)'} />
+                      ))}
+                    </Pie>
+                    <Tooltip contentStyle={TOOLTIP_STYLE} />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className={styles.donutCenter}>
+                  <span className={styles.donutTotal}>{sentTotal}</span>
+                  <span className={styles.donutSub}>Articles</span>
+                </div>
+              </div>
 
-          <Card compact>
-            <SectionHeader title="Sector Coverage" />
-            <div style={{ width: '100%', height: 165 }}>
-              <ResponsiveContainer>
-                <BarChart data={ov.sectorBreakdown} margin={{ top: 6, right: 6, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="2 3" stroke="var(--color-chart-grid)" vertical={false} />
-                  <XAxis dataKey="sector" tick={{ fontSize: 10, fill: 'var(--color-text-secondary)' }} axisLine={false} tickLine={false} height={22} tickFormatter={(v: string) => (v.length > 12 ? `${v.slice(0, 11)}…` : v)} />
-                  <YAxis domain={secScale.domain} ticks={secScale.ticks} width={32} tick={{ fontSize: 10, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} />
-                  <Tooltip cursor={{ fill: 'var(--color-surface-hover)' }} contentStyle={TOOLTIP_STYLE} />
-                  <Bar dataKey="count" fill="var(--color-chart-primary)" radius={[3, 3, 0, 0]} maxBarSize={36} />
-                </BarChart>
-              </ResponsiveContainer>
+              <div className={styles.donutLegend}>
+                {ov.sentimentChart.map((d) => {
+                  const pct = sentTotal > 0 ? ((d.count / sentTotal) * 100).toFixed(1) : '0.0';
+                  return (
+                    <div key={d.label} className={styles.legendRow}>
+                      <span className={styles.legendLeft}>
+                        <span className={styles.legendDot} style={{ background: SENT_COLOR[d.label] ?? 'var(--color-accent)' }} />
+                        <span>{d.label}</span>
+                      </span>
+                      <span className={styles.legendVal}>{d.count} ({pct}%)</span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          </Card>
+          </div>
+
+          <div className={styles.chartCard}>
+            <div className={styles.chartHead}>
+              <Layers size={17} color="var(--color-positive)" strokeWidth={2.2} aria-hidden="true" />
+              <span>Sector Coverage</span>
+            </div>
+            <div className={styles.sectorList}>
+              {ov.sectorBreakdown.slice(0, 6).map((s) => (
+                <div key={s.sector} className={styles.sectorRow}>
+                  <span className={styles.sectorName} title={s.sector}>{s.sector}</span>
+                  <span className={styles.sectorTrack}>
+                    <span
+                      className={styles.sectorFill}
+                      style={{ display: 'block', width: `${Math.max(4, Math.round((s.count / sectorMax) * 100))}%` }}
+                    />
+                  </span>
+                  <span className={styles.sectorCount}>{s.count}</span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       )}
 
+      {/* Trending Strip */}
       {ov && ov.trendingCompanies.length > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-          <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--color-text-muted)', marginRight: 4 }}>Trending:</span>
+        <div className={styles.trendingRow}>
+          <span className={styles.trendingLabel}>
+            <Zap size={14} color="var(--color-positive)" aria-hidden="true" /> Trending:
+          </span>
           {ov.trendingCompanies.map((c) => {
             const active = ipoSlug === c.slug;
             return (
@@ -354,44 +396,63 @@ export function NewsIntelligencePage() {
                 key={c.slug}
                 type="button"
                 onClick={() => { setIpoSlug(active ? '' : c.slug); setPage(1); }}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  padding: '4px 10px',
-                  borderRadius: 'var(--radius-full)',
-                  border: `1px solid ${active ? 'var(--color-accent-border)' : 'var(--color-border)'}`,
-                  background: active ? 'var(--color-accent-light)' : 'var(--color-surface)',
-                  color: active ? 'var(--color-accent)' : 'var(--color-text)',
-                  fontSize: 12,
-                  fontWeight: 500,
-                  cursor: 'pointer',
-                }}
+                className={`${styles.trendChip} ${active ? styles.trendChipActive : ''}`}
               >
                 <IpoCompanyLogo companyName={c.companyName} logoUrl={c.logoUrl} size={18} />
                 <span>{c.companyName.split(' ')[0]}</span>
-                <span style={{ fontSize: 10.5, opacity: 0.7 }}>{c.count}</span>
+                <span style={{ fontSize: 10.5, color: 'var(--color-text-muted)' }}>({c.count})</span>
               </button>
             );
           })}
         </div>
       )}
 
-      <Tabs
-        items={[
-          { id: 'all', label: 'All News' },
-          { id: 'risk', label: `Risk Alerts (${ov?.counts.negative ?? 0})` },
-          { id: 'positive', label: `Positive (${ov?.counts.positive ?? 0})` },
-          ...(isAdmin ? [{ id: 'admin', label: 'Ingestion & Sources' }] : []),
-        ]}
-        activeId={tab}
-        onChange={(id) => { setTab(id as typeof tab); setPage(1); }}
-      />
+      {/* Icon Pill Tabs */}
+      <div className={styles.tabsBar} role="tablist" aria-label="News view tabs">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'all'}
+          onClick={() => { setTab('all'); setPage(1); }}
+          className={`${styles.tabBtn} ${tab === 'all' ? styles.tabBtnActive : ''}`}
+        >
+          <Newspaper size={14} aria-hidden="true" /> All News
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'risk'}
+          onClick={() => { setTab('risk'); setPage(1); }}
+          className={`${styles.tabBtn} ${tab === 'risk' ? styles.tabBtnActive : ''}`}
+        >
+          <AlertTriangle size={14} aria-hidden="true" /> Risk Alerts ({ov?.counts.negative ?? 0})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'positive'}
+          onClick={() => { setTab('positive'); setPage(1); }}
+          className={`${styles.tabBtn} ${tab === 'positive' ? styles.tabBtnActive : ''}`}
+        >
+          <TrendingUp size={14} aria-hidden="true" /> Positive ({ov?.counts.positive ?? 0})
+        </button>
+        {isAdmin && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'admin'}
+            onClick={() => { setTab('admin'); setPage(1); }}
+            className={`${styles.tabBtn} ${tab === 'admin' ? styles.tabBtnActive : ''}`}
+          >
+            <Database size={14} aria-hidden="true" /> Ingestion &amp; Sources
+          </button>
+        )}
+      </div>
 
       {tab !== 'admin' && (
         <>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-            <div style={{ flex: 1, minWidth: 'min(100%, 210px)', maxWidth: 320 }}>
+          <div className={styles.filterBar}>
+            <div className={styles.searchWrap}>
               <SearchInput
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setPage(1); }}
@@ -454,7 +515,9 @@ export function NewsIntelligencePage() {
           {articlesQuery.isError ? (
             <ErrorState message={(articlesQuery.error as Error).message} onRetry={() => void articlesQuery.refetch()} />
           ) : articlesQuery.isLoading ? (
-            <Skeleton height={240} />
+            <div className={styles.newsGrid}>
+              {[1, 2, 3, 4, 5, 6].map((n) => <Skeleton key={n} height={190} />)}
+            </div>
           ) : (articlesQuery.data?.data.items.length ?? 0) === 0 ? (
             <EmptyState
               icon={<Newspaper size={22} color="var(--color-text-muted)" />}
@@ -462,115 +525,88 @@ export function NewsIntelligencePage() {
               description={isAdmin ? 'Click Ingest Live News above to fetch fresh articles from free public RSS feeds.' : 'Try clearing your filters or check back after the next feed sync.'}
             />
           ) : (
-            <Card compact>
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                {articlesQuery.data!.data.items.map((a, idx) => (
-                  <article
-                    key={a.id}
-                    style={{
-                      padding: '13px 2px',
-                      borderBottom: idx < articlesQuery.data!.data.items.length - 1 ? '1px solid var(--color-border)' : 'none',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 7,
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                        <Badge tone={SENT_TONE[a.effectiveSentiment]}>{a.effectiveSentiment}</Badge>
-                        <Badge tone={a.effectiveImportance >= 7 ? 'accent' : 'neutral'}>Imp {a.effectiveImportance}/10</Badge>
-                        <Badge tone="neutral">{a.articleCategory.replaceAll('_', ' ')}</Badge>
-                        {a.ruleClassification.riskTag && (
-                          <Badge tone="negative">{a.ruleClassification.riskTag.replaceAll('_', ' ')}</Badge>
-                        )}
-                      </div>
-                      <span style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>
-                        {a.publisher} · {formatTimestamp(a.publishedAt)}
-                      </span>
-                    </div>
+            <>
+              <div className={styles.newsGrid}>
+                {articlesQuery.data!.data.items.map((a) => {
+                  const catTone =
+                    a.effectiveSentiment === 'NEGATIVE'
+                      ? 'negative'
+                      : a.articleCategory === 'IPO_UPDATE'
+                        ? 'positive'
+                        : 'accent';
 
-                    <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
-                      <div style={{ minWidth: 0, flex: 1 }}>
-                        <a
-                          href={a.canonicalUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          style={{ fontWeight: 650, fontSize: 14, color: 'var(--color-text)', lineHeight: 1.4, display: 'inline-flex', alignItems: 'baseline', gap: 6 }}
-                        >
-                          <span>{a.headline}</span>
-                          <ExternalLink size={11} style={{ flexShrink: 0, opacity: 0.6 }} />
-                        </a>
-                        {a.excerpt && (
-                          <p style={{ margin: '4px 0 0', fontSize: 12.5, color: 'var(--color-text-secondary)', lineHeight: 1.45 }}>
-                            {a.excerpt}
-                          </p>
-                        )}
-                      </div>
-                      {isAdmin && (
-                        <Button variant="ghost" size="sm" onClick={() => delMut.mutate(a.id)} aria-label="Delete article">
-                          <Trash2 size={13} color="var(--color-negative)" />
-                        </Button>
-                      )}
-                    </div>
-
-                    {a.aiAnalysis && (
-                      <div
-                        style={{
-                          padding: '8px 10px',
-                          borderRadius: 'var(--radius-sm)',
-                          background: 'var(--color-surface-secondary)',
-                          borderLeft: '2px solid var(--color-accent)',
-                          fontSize: 12,
-                          color: 'var(--color-text-secondary)',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: 4,
-                        }}
-                      >
-                        <div>
-                          <strong style={{ color: 'var(--color-accent)' }}>AI Summary:</strong> {a.aiAnalysis.summary}
-                          {a.aiAnalysis.limitedEvidence && <span style={{ color: 'var(--color-text-muted)' }}> (Headline/excerpt only)</span>}
-                        </div>
-                        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', fontSize: 11 }}>
-                          <span>Impact: <strong>{a.aiAnalysis.financialImpact}</strong></span>
-                          <span>Relevance: <strong>{a.aiAnalysis.ipoRelevance}</strong></span>
-                          {a.aiAnalysis.keyNumbers.length > 0 && <span>Numbers: {a.aiAnalysis.keyNumbers.join(', ')}</span>}
-                        </div>
-                      </div>
-                    )}
-
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 11.5 }}>
-                        {a.ipoSlug && a.companyName && (
-                          <Link
-                            to={`/ipos/${a.ipoSlug}`}
-                            style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--color-accent)', fontWeight: 600 }}
-                          >
-                            <IpoCompanyLogo companyName={a.companyName} logoUrl={a.logoUrl} size={18} />
-                            <span>{a.companyName}</span>
-                          </Link>
-                        )}
-                        <span style={{ color: 'var(--color-text-muted)' }}>
-                          Impact: {a.ruleClassification.financialImpact}
+                  return (
+                    <article key={a.id} className={styles.newsCard}>
+                      <div className={styles.newsCardTop}>
+                        <Badge tone={catTone}>{a.articleCategory.replaceAll('_', ' ')}</Badge>
+                        <span className={styles.publisherMeta}>
+                          {a.publisher} · {formatDateShort(a.publishedAt)}
                         </span>
                       </div>
-                      {!a.aiAnalysis && user && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          leftIcon={<Sparkles size={12} />}
-                          loading={aiMut.isPending && aiMut.variables === a.id}
-                          onClick={() => aiMut.mutate(a.id)}
-                        >
-                          Analyze with AI
-                        </Button>
+
+                      <div className={styles.newsMain}>
+                        {a.companyName && (
+                          <IpoCompanyLogo companyName={a.companyName} logoUrl={a.logoUrl} size={36} />
+                        )}
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <a
+                            href={a.canonicalUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={styles.newsHeadline}
+                          >
+                            <span>{a.headline}</span>
+                            <ExternalLink size={11} style={{ flexShrink: 0, opacity: 0.6 }} />
+                          </a>
+                          {a.excerpt && <p className={styles.newsExcerpt}>{a.excerpt}</p>}
+                        </div>
+                      </div>
+
+                      {a.aiAnalysis && (
+                        <div className={styles.aiBox}>
+                          <strong style={{ color: 'var(--color-positive)' }}>AI Summary:</strong> {a.aiAnalysis.summary}
+                        </div>
                       )}
-                    </div>
-                  </article>
-                ))}
+
+                      <div className={styles.newsFooter}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          <span className={`${styles.sentPill} ${SENT_CLS[a.effectiveSentiment]}`}>
+                            {a.effectiveSentiment === 'POSITIVE' ? (
+                              <TrendingUp size={11} aria-hidden="true" />
+                            ) : a.effectiveSentiment === 'NEGATIVE' ? (
+                              <TrendingDown size={11} aria-hidden="true" />
+                            ) : null}
+                            {a.effectiveSentiment.charAt(0) + a.effectiveSentiment.slice(1).toLowerCase()}
+                          </span>
+                          <Badge tone="neutral">Imp {a.effectiveImportance}/10</Badge>
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                          {!a.aiAnalysis && user && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              leftIcon={<Sparkles size={12} />}
+                              loading={aiMut.isPending && aiMut.variables === a.id}
+                              onClick={() => aiMut.mutate(a.id)}
+                            >
+                              AI
+                            </Button>
+                          )}
+                          {isAdmin && (
+                            <Button variant="ghost" size="sm" onClick={() => delMut.mutate(a.id)} aria-label="Delete article">
+                              <Trash2 size={13} color="var(--color-negative)" />
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
+
               {articlesQuery.data && articlesQuery.data.data.pagination.totalPages > 1 && (
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 10, fontSize: 12 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 6, fontSize: 12 }}>
                   <span style={{ color: 'var(--color-text-muted)' }}>
                     Page {articlesQuery.data.data.pagination.page} of {articlesQuery.data.data.pagination.totalPages}
                   </span>
@@ -580,7 +616,7 @@ export function NewsIntelligencePage() {
                   </div>
                 </div>
               )}
-            </Card>
+            </>
           )}
         </>
       )}

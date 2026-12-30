@@ -1,38 +1,85 @@
 .card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 14px;
 }
 
-.eyebrowRow {
+/* Company Identity Header */
+.identityRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 12px;
 }
 
-.eyebrow {
+.identityLeft {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.identityMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.companyHeading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.1rem, 1.9vw, 1.35rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+  line-height: 1.15;
+}
+
+.subMetaRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
   font-size: 12px;
   color: var(--color-text-secondary);
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
 }
 
-.eyebrowName {
-  color: var(--color-text);
+.tickerText {
   font-weight: 600;
+  letter-spacing: 0.02em;
 }
 
-.symGroup {
+.listedPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--radius-full);
+  background: var(--color-positive);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.sectorChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-secondary);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.identityActions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
-  font-size: 11.5px;
-  color: var(--color-text-secondary);
+  gap: 8px;
 }
 
 .extLink {
@@ -41,45 +88,60 @@
   gap: 4px;
   font-size: 11.5px;
   color: var(--color-accent);
-  font-weight: 500;
+  font-weight: 550;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
 }
 
 .extLink:hover {
-  text-decoration: underline;
+  background: var(--color-accent-light);
+}
+
+/* Unified Hero Price + Inline Key Metrics Strip */
+.heroStrip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 14px 18px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-accent-light) 35%, var(--color-surface));
+  flex-wrap: wrap;
+}
+
+.heroLeft {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
 .priceRow {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
   gap: 8px 10px;
 }
 
 .priceMain {
   font-family: var(--font-display);
-  font-size: clamp(1.7rem, 2.8vw, 2.15rem);
-  font-weight: 650;
-  line-height: 1.06;
+  font-size: clamp(1.75rem, 2.7vw, 2.2rem);
+  font-weight: 750;
+  line-height: 1.05;
   letter-spacing: -0.025em;
   color: var(--color-text);
   font-variant-numeric: tabular-nums;
-}
-
-.currency {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--color-text-secondary);
-  margin-left: 4px;
 }
 
 .deltaPill {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 3px 8px;
-  border-radius: var(--radius-sm);
-  font-size: 12.5px;
-  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
 
@@ -93,10 +155,10 @@
   color: var(--color-negative);
 }
 
-.deltaText {
+.deltaCaption {
   font-size: 12.5px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+  font-weight: 500;
 }
 
 .timestampRow {
@@ -104,20 +166,8 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px 8px;
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--color-text-muted);
-}
-
-.metricChip {
-  display: inline-flex;
-  align-items: center;
-  padding: 1px 6px;
-  border-radius: var(--radius-sm);
-  font-size: 10.5px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  background: var(--color-surface-secondary);
-  color: var(--color-text-secondary);
 }
 
 .ipoGainChip {
@@ -130,21 +180,66 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   border: 1px solid var(--color-border);
-  background: var(--color-surface-secondary);
+  background: var(--color-surface);
 }
 
+.heroDivider {
+  width: 1px;
+  height: 44px;
+  background: var(--color-border-strong);
+  flex-shrink: 0;
+}
+
+.metricsStrip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px 14px;
+  flex: 1;
+  min-width: min(100%, 460px);
+}
+
+.metricItem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.metricLabel {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.metricVal {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.metricValPos {
+  color: var(--color-positive);
+}
+
+.metricValNeg {
+  color: var(--color-negative);
+}
+
+/* Chart Toolbar */
 .rangesBar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  border-bottom: 1px solid var(--color-border);
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .rangesRow {
   display: flex;
   align-items: center;
-  gap: 1px;
+  gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
@@ -155,113 +250,170 @@
 }
 
 .rangeTab {
-  position: relative;
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
-  padding: 6px 11px;
+  padding: 5px 12px;
+  border-radius: var(--radius-sm);
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--color-text-secondary);
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
-  border-bottom: 2px solid transparent;
-  transition: color 140ms ease, border-color 140ms ease;
+  transition: background-color 130ms ease, color 130ms ease;
 }
 
 .rangeTab:hover {
+  background: var(--color-surface-secondary);
   color: var(--color-text);
 }
 
 .rangeTabActive {
-  color: var(--color-text);
-  font-weight: 600;
-  border-bottom-color: var(--color-accent);
+  background: var(--color-positive);
+  color: #ffffff;
+}
+
+.rangeTabActive:hover {
+  background: var(--color-positive);
+  color: #ffffff;
 }
 
 .rangeTabActiveNeg {
-  border-bottom-color: var(--color-negative);
+  background: var(--color-negative);
+  color: #ffffff;
+}
+
+.rangeTabActiveNeg:hover {
+  background: var(--color-negative);
+  color: #ffffff;
+}
+
+.chartTools {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .emaToggle {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 8px;
-  margin-bottom: 4px;
+  gap: 6px;
+  padding: 5px 11px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--color-border);
-  background: transparent;
+  background: var(--color-surface);
   color: var(--color-text-muted);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  flex-shrink: 0;
 }
 
 .emaToggleActive {
-  border-color: var(--color-highlight-border, var(--color-border-strong));
+  border-color: var(--color-border-strong);
   background: var(--color-surface-secondary);
   color: var(--color-text);
 }
 
-.emaDot {
-  width: 8px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--color-highlight);
+.iconToolBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.iconToolBtn:hover {
+  background: var(--color-surface-secondary);
+  color: var(--color-text);
 }
 
 .chartWrap {
   width: 100%;
-  height: 235px;
+  height: 265px;
+  transition: height 180ms ease;
 }
 
-.statsGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2px 18px;
-  padding-top: 8px;
-  border-top: 1px solid var(--color-border);
+.chartWrapExpanded {
+  height: 390px;
 }
 
-.statRow {
+/* Custom Dark Tooltip */
+.tooltipBox {
+  background: var(--color-tooltip-bg);
+  border: 1px solid var(--color-tooltip-border);
+  border-radius: var(--radius-md);
+  color: var(--color-tooltip-text);
+  padding: 9px 12px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
   display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tooltipTime {
+  font-weight: 700;
+  font-size: 11.5px;
+  margin-bottom: 1px;
+}
+
+.tooltipRow {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 4px 0;
+  gap: 6px;
   font-size: 12px;
 }
 
-.statLabel {
-  color: var(--color-text-secondary);
+.tooltipDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
 }
 
-.statValue {
-  color: var(--color-text);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-@media (max-width: 720px) {
-  .chartWrap {
-    height: 195px;
+@media (max-width: 1120px) {
+  .heroDivider {
+    display: none;
   }
-  .statsGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 2px 12px;
+  .metricsStrip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding-top: 10px;
+    border-top: 1px solid var(--color-border);
+    min-width: 100%;
+  }
+}
+
+@media (max-width: 680px) {
+  .heroStrip {
+    padding: 12px;
+    gap: 10px;
+  }
+  .metricsStrip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 10px;
+  }
+  .chartWrap {
+    height: 215px;
+  }
+  .chartWrapExpanded {
+    height: 290px;
   }
   .rangeTab {
-    padding: 6px 8px;
+    padding: 4px 9px;
     font-size: 11.5px;
   }
 }
 
 @media (max-width: 440px) {
-  .statsGrid {
+  .metricsStrip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    font-size: 11.5px;
   }
 }

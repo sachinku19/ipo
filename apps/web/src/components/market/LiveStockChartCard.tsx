@@ -1,6 +1,16 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, ExternalLink, RefreshCw } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  Bookmark,
+  ExternalLink,
+  Info,
+  Maximize2,
+  Minimize2,
+  RefreshCw,
+  TrendingUp,
+} from 'lucide-react';
 import {
   Area,
   ComposedChart,
@@ -22,6 +32,8 @@ import {
   lttbDownsample,
 } from '../../lib/chartAlgorithms';
 import { Button, Card, Skeleton } from '../ui';
+import { IpoCompanyLogo } from '../ipo';
+import { ShareButton } from '../seo/ShareButton';
 import styles from './LiveStockChartCard.module.css';
 
 export type QuoteRange = '1d' | '5d' | '1m' | '6m' | 'ytd' | '1y' | '5y' | 'max';
@@ -97,16 +109,27 @@ export function LiveStockChartCard({
   companyName,
   exchangeHint,
   issuePrice,
+  logoUrl,
+  industry,
+  saved,
+  onToggleWatchlist,
+  sharePath,
   hideWhenUnavailable = false,
 }: {
   symbol?: string | null;
   companyName: string;
   exchangeHint?: 'NSE' | 'BSE' | 'NSE_BSE';
   issuePrice?: number | null;
+  logoUrl?: string | null;
+  industry?: string | null;
+  saved?: boolean;
+  onToggleWatchlist?: () => void;
+  sharePath?: string;
   hideWhenUnavailable?: boolean;
 }) {
   const [range, setRange] = useState<QuoteRange>('1d');
   const [showEma, setShowEma] = useState(true);
+  const [expanded, setExpanded] = useState(false);
 
   const lookupSymbol = (symbol && symbol.trim()) || companyName;
   const exParam = exchangeHint === 'BSE' ? '&exchange=BSE' : exchangeHint === 'NSE' ? '&exchange=NSE' : '';
@@ -197,79 +220,127 @@ export function LiveStockChartCard({
 
   const ipoGainPct =
     issuePrice && issuePrice > 0 ? ((quote.price - issuePrice) / issuePrice) * 100 : null;
+  const resolvedTitle =
+    companyName && companyName.toUpperCase() !== quote.displaySymbol.toUpperCase()
+      ? companyName
+      : quote.shortName || companyName || quote.displaySymbol;
 
   return (
     <Card compact>
       <div className={styles.card}>
-        {/* Top eyebrow */}
-        <div className={styles.eyebrowRow}>
-          <div className={styles.eyebrow}>
-            <span className={styles.eyebrowName}>{companyName}</span>
-            <span>·</span>
-            <span>
-              {quote.exchange}: <strong>{quote.displaySymbol}</strong>
-            </span>
+        {/* Company Identity Header */}
+        <div className={styles.identityRow}>
+          <div className={styles.identityLeft}>
+            <IpoCompanyLogo companyName={resolvedTitle} logoUrl={logoUrl} size={44} />
+            <div className={styles.identityMeta}>
+              <h2 className={styles.companyHeading}>{resolvedTitle}</h2>
+              <div className={styles.subMetaRow}>
+                <span className={styles.tickerText}>
+                  {quote.displaySymbol} · {quote.exchange}
+                </span>
+                <span className={styles.listedPill}>Listed</span>
+                {industry && <span className={styles.sectorChip}>{industry}</span>}
+              </div>
+            </div>
           </div>
-          <div className={styles.symGroup}>
+
+          <div className={styles.identityActions}>
             <a
               href={quote.googleFinanceUrl}
               target="_blank"
               rel="noopener noreferrer"
               className={styles.extLink}
+              title="Open on Google Finance"
             >
               Google Finance <ExternalLink size={11} />
             </a>
-            <Button
-              variant="ghost"
-              size="sm"
-              loading={query.isFetching}
-              leftIcon={<RefreshCw size={12} />}
-              onClick={() => void query.refetch()}
-              aria-label="Refresh quote"
-            />
+            {onToggleWatchlist && (
+              <Button
+                variant={saved ? 'primary' : 'secondary'}
+                size="sm"
+                leftIcon={<Bookmark size={13} fill={saved ? 'currentColor' : 'none'} />}
+                onClick={onToggleWatchlist}
+              >
+                {saved ? 'Saved' : 'Watchlist'}
+              </Button>
+            )}
+            <ShareButton title={`${resolvedTitle} (${quote.displaySymbol})`} path={sharePath} />
           </div>
         </div>
 
-        {/* Price + Pill delta */}
-        <div className={styles.priceRow}>
-          <div className={styles.priceMain}>
-            {fmtPrice(quote.price)}
-            <span className={styles.currency}>{quote.currency}</span>
+        {/* Unified Hero Price + Inline 7-Metric Strip */}
+        <div className={styles.heroStrip}>
+          <div className={styles.heroLeft}>
+            <div className={styles.priceRow}>
+              <span className={styles.priceMain}>₹{fmtPrice(quote.price)}</span>
+              <span className={`${styles.deltaPill} ${isUp ? styles.deltaPos : styles.deltaNeg}`}>
+                {isUp ? <ArrowUp size={12} strokeWidth={2.5} /> : <ArrowDown size={12} strokeWidth={2.5} />}
+                {isUp ? '+' : ''}
+                {fmtPrice(quote.change)} ({isUp ? '+' : ''}
+                {quote.changePct.toFixed(2)}%)
+              </span>
+              <span className={styles.deltaCaption}>
+                {activeRangeMeta.key === '1d' ? 'Today' : activeRangeMeta.caption}
+              </span>
+            </div>
+
+            <div className={styles.timestampRow}>
+              {quote.marketTime && (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  {fmtMarketTime(quote.marketTime)} <Info size={11} aria-hidden="true" />
+                </span>
+              )}
+              {ipoGainPct !== null && (
+                <span
+                  className={styles.ipoGainChip}
+                  style={{ color: ipoGainPct >= 0 ? 'var(--color-positive)' : 'var(--color-negative)' }}
+                >
+                  {ipoGainPct >= 0 ? '+' : ''}
+                  {ipoGainPct.toFixed(1)}% vs ₹{issuePrice} IPO
+                </span>
+              )}
+            </div>
           </div>
-          <span className={`${styles.deltaPill} ${isUp ? styles.deltaPos : styles.deltaNeg}`}>
-            {isUp ? <ArrowUp size={12} strokeWidth={2.5} /> : <ArrowDown size={12} strokeWidth={2.5} />}
-            {Math.abs(quote.changePct).toFixed(2)}%
-          </span>
-          <span
-            className={styles.deltaText}
-            style={{ color: isUp ? 'var(--color-positive)' : 'var(--color-negative)' }}
-          >
-            {isUp ? '+' : ''}
-            {fmtPrice(quote.change)} {activeRangeMeta.caption}
-          </span>
+
+          <span className={styles.heroDivider} aria-hidden="true" />
+
+          <div className={styles.metricsStrip}>
+            <div className={styles.metricItem}>
+              <span className={styles.metricLabel}>Open</span>
+              <span className={styles.metricVal}>{quote.open !== null ? `₹${fmtPrice(quote.open)}` : '—'}</span>
+            </div>
+            <div className={styles.metricItem}>
+              <span className={styles.metricLabel}>High</span>
+              <span className={styles.metricVal}>{quote.dayHigh !== null ? `₹${fmtPrice(quote.dayHigh)}` : '—'}</span>
+            </div>
+            <div className={styles.metricItem}>
+              <span className={styles.metricLabel}>Low</span>
+              <span className={styles.metricVal}>{quote.dayLow !== null ? `₹${fmtPrice(quote.dayLow)}` : '—'}</span>
+            </div>
+            <div className={styles.metricItem}>
+              <span className={styles.metricLabel}>Prev. Close</span>
+              <span className={styles.metricVal}>₹{fmtPrice(quote.previousClose)}</span>
+            </div>
+            <div className={styles.metricItem}>
+              <span className={styles.metricLabel}>Volume</span>
+              <span className={styles.metricVal}>{fmtVolume(quote.volume)}</span>
+            </div>
+            <div className={styles.metricItem}>
+              <span className={styles.metricLabel}>52W High</span>
+              <span className={`${styles.metricVal} ${styles.metricValPos}`}>
+                {quote.fiftyTwoWeekHigh !== null ? `₹${fmtPrice(quote.fiftyTwoWeekHigh)}` : '—'}
+              </span>
+            </div>
+            <div className={styles.metricItem}>
+              <span className={styles.metricLabel}>52W Low</span>
+              <span className={`${styles.metricVal} ${styles.metricValNeg}`}>
+                {quote.fiftyTwoWeekLow !== null ? `₹${fmtPrice(quote.fiftyTwoWeekLow)}` : '—'}
+              </span>
+            </div>
+          </div>
         </div>
 
-        {/* Meta strip with real computed analytics */}
-        <div className={styles.timestampRow}>
-          {quote.marketTime && <span>{fmtMarketTime(quote.marketTime)}</span>}
-          {analytics && analytics.maxDrawdownPct < 0 && (
-            <span className={styles.metricChip}>DD {analytics.maxDrawdownPct.toFixed(1)}%</span>
-          )}
-          {analytics && analytics.volatilityPct > 0 && (
-            <span className={styles.metricChip}>σ {analytics.volatilityPct.toFixed(2)}%</span>
-          )}
-          {ipoGainPct !== null && (
-            <span
-              className={styles.ipoGainChip}
-              style={{ color: ipoGainPct >= 0 ? 'var(--color-positive)' : 'var(--color-negative)' }}
-            >
-              {ipoGainPct >= 0 ? '+' : ''}
-              {ipoGainPct.toFixed(1)}% vs ₹{issuePrice} IPO
-            </span>
-          )}
-        </div>
-
-        {/* Timeframe tabs + EMA overlay toggle */}
+        {/* Timeframe pill bar + EMA & expand controls */}
         <div className={styles.rangesBar}>
           <div className={styles.rangesRow} role="tablist" aria-label="Chart range">
             {RANGES.map((r) => {
@@ -290,19 +361,40 @@ export function LiveStockChartCard({
               );
             })}
           </div>
-          <button
-            type="button"
-            onClick={() => setShowEma((v) => !v)}
-            className={`${styles.emaToggle} ${showEma ? styles.emaToggleActive : ''}`}
-            title="Toggle Exponential Moving Average trendline"
-          >
-            <span className={styles.emaDot} />
-            EMA {emaPeriod}
-          </button>
+
+          <div className={styles.chartTools}>
+            <button
+              type="button"
+              onClick={() => setShowEma((v) => !v)}
+              className={`${styles.emaToggle} ${showEma ? styles.emaToggleActive : ''}`}
+              title="Toggle Exponential Moving Average trendline"
+            >
+              <TrendingUp size={13} color={showEma ? 'var(--color-positive)' : 'var(--color-text-muted)'} aria-hidden="true" />
+              <span>EMA ({emaPeriod})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void query.refetch()}
+              className={styles.iconToolBtn}
+              aria-label="Refresh quote"
+              title="Refresh quote"
+            >
+              <RefreshCw size={13} className={query.isFetching ? 'animate-spin' : undefined} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setExpanded((v) => !v)}
+              className={styles.iconToolBtn}
+              aria-label={expanded ? 'Collapse chart' : 'Expand chart'}
+              title={expanded ? 'Collapse chart' : 'Expand chart'}
+            >
+              {expanded ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
+            </button>
+          </div>
         </div>
 
         {/* Composed Area + EMA chart with Heckbert nice ticks & LTTB sampling */}
-        <div className={styles.chartWrap}>
+        <div className={`${styles.chartWrap} ${expanded ? styles.chartWrapExpanded : ''}`}>
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={data} margin={{ top: 10, right: 6, left: 0, bottom: 0 }}>
               <defs>
@@ -339,31 +431,44 @@ export function LiveStockChartCard({
                 strokeDasharray="3 4"
                 strokeWidth={1.1}
                 label={{
-                  value: range === '1d' ? `Prev ${fmtPrice(quote.rangeBaseline)}` : `Start ${fmtPrice(quote.rangeBaseline)}`,
-                  position: 'insideTopRight',
+                  value: range === '1d' ? `Prev: ₹${fmtPrice(quote.rangeBaseline)}` : `Start: ₹${fmtPrice(quote.rangeBaseline)}`,
+                  position: 'insideBottomRight',
                   fill: 'var(--color-text-secondary)',
-                  fontSize: 10,
+                  fontSize: 10.5,
                 }}
               />
               <Tooltip
                 cursor={{ stroke: 'var(--color-border-strong)', strokeWidth: 1, strokeDasharray: '3 3' }}
-                contentStyle={{
-                  backgroundColor: 'var(--color-tooltip-bg)',
-                  border: '1px solid var(--color-tooltip-border)',
-                  borderRadius: 'var(--radius-md)',
-                  color: 'var(--color-tooltip-text)',
-                  fontSize: 12,
-                  padding: '8px 10px',
-                  fontVariantNumeric: 'tabular-nums',
-                }}
-                formatter={(val: number, name: string) => {
-                  if (name === 'ema') return [`₹${fmtPrice(val)}`, `EMA ${emaPeriod}`];
-                  const diff = val - quote.rangeBaseline;
+                content={({ active, payload, label }) => {
+                  if (!active || !payload || payload.length === 0) return null;
+                  const priceEntry = payload.find((p) => p.dataKey === 'price');
+                  const emaEntry = payload.find((p) => p.dataKey === 'ema');
+                  const pVal = typeof priceEntry?.value === 'number' ? priceEntry.value : null;
+                  const eVal = typeof emaEntry?.value === 'number' ? emaEntry.value : null;
+                  const diff = pVal !== null ? pVal - quote.rangeBaseline : 0;
                   const pct = quote.rangeBaseline > 0 ? (diff / quote.rangeBaseline) * 100 : 0;
-                  return [
-                    `₹${fmtPrice(val)} (${diff >= 0 ? '+' : ''}${pct.toFixed(2)}%)`,
-                    quote.displaySymbol,
-                  ];
+                  return (
+                    <div className={styles.tooltipBox}>
+                      <div className={styles.tooltipTime}>{label}</div>
+                      {pVal !== null && (
+                        <div className={styles.tooltipRow}>
+                          <span className={styles.tooltipDot} style={{ background: strokeColor }} />
+                          <span style={{ color: strokeColor, fontWeight: 600 }}>
+                            {quote.displaySymbol}: ₹{fmtPrice(pVal)} ({diff >= 0 ? '+' : ''}
+                            {pct.toFixed(2)}%)
+                          </span>
+                        </div>
+                      )}
+                      {showEma && eVal !== null && (
+                        <div className={styles.tooltipRow}>
+                          <span className={styles.tooltipDot} style={{ background: 'var(--color-highlight)' }} />
+                          <span style={{ color: 'var(--color-highlight)', fontWeight: 600 }}>
+                            EMA ({emaPeriod}): ₹{fmtPrice(eVal)}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  );
                 }}
               />
               <Area
@@ -374,25 +479,25 @@ export function LiveStockChartCard({
                 fill={`url(#${gradId})`}
                 isAnimationActive={false}
                 dot={false}
-                activeDot={{ r: 4, fill: strokeColor, stroke: 'var(--color-surface)', strokeWidth: 2 }}
+                activeDot={{ r: 4.5, fill: strokeColor, stroke: 'var(--color-surface)', strokeWidth: 2 }}
               />
               {showEma && (
                 <Line
                   type="monotone"
                   dataKey="ema"
                   stroke="var(--color-highlight)"
-                  strokeWidth={1.4}
+                  strokeWidth={1.5}
                   strokeDasharray="4 3"
                   dot={false}
                   isAnimationActive={false}
-                  activeDot={{ r: 3, fill: 'var(--color-highlight)' }}
+                  activeDot={{ r: 3.5, fill: 'var(--color-highlight)' }}
                 />
               )}
               {highPt && highPt !== lowPt && (
                 <ReferenceDot
                   x={highPt.timeLabel}
                   y={highPt.price}
-                  r={3.5}
+                  r={4}
                   fill="var(--color-positive)"
                   stroke="var(--color-surface)"
                   strokeWidth={1.5}
@@ -402,7 +507,7 @@ export function LiveStockChartCard({
                 <ReferenceDot
                   x={lowPt.timeLabel}
                   y={lowPt.price}
-                  r={3.5}
+                  r={4}
                   fill="var(--color-negative)"
                   stroke="var(--color-surface)"
                   strokeWidth={1.5}
@@ -410,40 +515,6 @@ export function LiveStockChartCard({
               )}
             </ComposedChart>
           </ResponsiveContainer>
-        </div>
-
-        {/* Compact 3-column key market stats */}
-        <div className={styles.statsGrid}>
-          <div className={styles.statRow}>
-            <span className={styles.statLabel}>Open</span>
-            <span className={styles.statValue}>{fmtPrice(quote.open)}</span>
-          </div>
-          <div className={styles.statRow}>
-            <span className={styles.statLabel}>Prev close</span>
-            <span className={styles.statValue}>{fmtPrice(quote.previousClose)}</span>
-          </div>
-          <div className={styles.statRow}>
-            <span className={styles.statLabel}>52W high</span>
-            <span className={styles.statValue}>{fmtPrice(quote.fiftyTwoWeekHigh)}</span>
-          </div>
-          <div className={styles.statRow}>
-            <span className={styles.statLabel}>High</span>
-            <span className={styles.statValue}>{fmtPrice(quote.dayHigh)}</span>
-          </div>
-          <div className={styles.statRow}>
-            <span className={styles.statLabel}>Low</span>
-            <span className={styles.statValue}>{fmtPrice(quote.dayLow)}</span>
-          </div>
-          <div className={styles.statRow}>
-            <span className={styles.statLabel}>52W low</span>
-            <span className={styles.statValue}>{fmtPrice(quote.fiftyTwoWeekLow)}</span>
-          </div>
-          {quote.volume !== null && (
-            <div className={styles.statRow}>
-              <span className={styles.statLabel}>Volume</span>
-              <span className={styles.statValue}>{fmtVolume(quote.volume)}</span>
-            </div>
-          )}
         </div>
       </div>
     </Card>

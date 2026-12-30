@@ -1,5 +1,18 @@
 import { useState } from 'react';
-import { ExternalLink, FileText, Info, ShieldAlert } from 'lucide-react';
+import {
+  Calendar,
+  Check,
+  Coins,
+  ExternalLink,
+  FileText,
+  Handshake,
+  Info,
+  Layers,
+  ShieldAlert,
+  Tag,
+  TrendingUp,
+  Users,
+} from 'lucide-react';
 import {
   ResponsiveContainer,
   BarChart,
@@ -46,7 +59,6 @@ import {
   SectionHeader,
   StatDisplay,
 } from '../../../components/ui';
-import { IpoTimeline } from '../../../components/ipo';
 import styles from './ResearchBlocks.module.css';
 
 export function SourceCitation({
@@ -82,20 +94,130 @@ export function IpoSummary({
     structure?.minimumRetailInvestment ??
     (ipo.priceBand?.high && ipo.lotSize ? ipo.priceBand.high * ipo.lotSize : null);
 
+  const today = new Date().toISOString().slice(0, 10);
+  const steps = [
+    { key: 'open', label: 'Open', date: ipo.openDate },
+    { key: 'close', label: 'Close', date: ipo.closeDate },
+    { key: 'allotment', label: 'Allotment', date: ipo.allotmentDate },
+    { key: 'listing', label: 'Listing', date: ipo.listingDate },
+  ].map((s) => {
+    const iso = s.date ? s.date.slice(0, 10) : null;
+    const reached = Boolean(iso && iso <= today);
+    return { ...s, iso, reached };
+  });
+
+  const reachedCount = steps.filter((s) => s.reached).length;
+  const activeIdx = Math.min(steps.length - 1, reachedCount);
+  const progressPct = reachedCount <= 1 ? 0 : Math.min(100, ((reachedCount - 1) / (steps.length - 1)) * 100);
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      {/* 6 Tinted Icon-Left Metric Tiles */}
       <div className={styles.metricGrid}>
-        <Card compact><StatDisplay label="Price Band" value={formatPriceBand(ipo.priceBand)} meta="INR per share" /></Card>
-        <Card compact><StatDisplay label="Lot Size" value={formatLotSize(ipo.lotSize)} meta="Shares per lot" /></Card>
-        <Card compact><StatDisplay label="Min. Retail Investment" value={formatInr(minInv)} meta="At upper price band" /></Card>
-        <Card compact><StatDisplay label="Total Issue Size" value={formatCrore(ipo.issueSize)} meta="INR Crores" /></Card>
-        <Card compact><StatDisplay label="Fresh Issue" value={formatCrore(ipo.freshIssue)} meta="Primary capital" /></Card>
-        <Card compact><StatDisplay label="Offer for Sale" value={formatCrore(ipo.offerForSale)} meta="Secondary sale" /></Card>
+        <div className={`${styles.metricTile} ${styles.tileGreen}`}>
+          <span className={styles.tileIcon} style={{ color: 'var(--color-positive)' }} aria-hidden="true">
+            <Tag size={18} strokeWidth={2} />
+          </span>
+          <div className={styles.tileBody}>
+            <span className={styles.tileLabel}>Price Band</span>
+            <span className={styles.tileValue}>{formatPriceBand(ipo.priceBand)}</span>
+            <span className={styles.tileMeta}>INR per share</span>
+          </div>
+        </div>
+
+        <div className={`${styles.metricTile} ${styles.tileBlue}`}>
+          <span className={styles.tileIcon} style={{ color: 'var(--color-info)' }} aria-hidden="true">
+            <Layers size={18} strokeWidth={2} />
+          </span>
+          <div className={styles.tileBody}>
+            <span className={styles.tileLabel}>Lot Size</span>
+            <span className={styles.tileValue}>{formatLotSize(ipo.lotSize)}</span>
+            <span className={styles.tileMeta}>Shares per lot</span>
+          </div>
+        </div>
+
+        <div className={`${styles.metricTile} ${styles.tileAmber}`}>
+          <span className={styles.tileIcon} style={{ color: 'var(--color-highlight)' }} aria-hidden="true">
+            <Users size={18} strokeWidth={2} />
+          </span>
+          <div className={styles.tileBody}>
+            <span className={styles.tileLabel}>Min. Retail</span>
+            <span className={styles.tileValue}>{formatInr(minInv)}</span>
+            <span className={styles.tileMeta}>At upper band</span>
+          </div>
+        </div>
+
+        <div className={`${styles.metricTile} ${styles.tilePurple}`}>
+          <span className={styles.tileIcon} style={{ color: '#8b5cf6' }} aria-hidden="true">
+            <Coins size={18} strokeWidth={2} />
+          </span>
+          <div className={styles.tileBody}>
+            <span className={styles.tileLabel}>Total Issue Size</span>
+            <span className={styles.tileValue}>{formatCrore(ipo.issueSize)}</span>
+            <span className={styles.tileMeta}>INR Crores</span>
+          </div>
+        </div>
+
+        <div className={`${styles.metricTile} ${styles.tileGreen}`}>
+          <span className={styles.tileIcon} style={{ color: 'var(--color-positive)' }} aria-hidden="true">
+            <TrendingUp size={18} strokeWidth={2} />
+          </span>
+          <div className={styles.tileBody}>
+            <span className={styles.tileLabel}>Fresh Issue</span>
+            <span className={styles.tileValue}>{formatCrore(ipo.freshIssue)}</span>
+            <span className={styles.tileMeta}>Primary capital</span>
+          </div>
+        </div>
+
+        <div className={`${styles.metricTile} ${styles.tileRose}`}>
+          <span className={styles.tileIcon} style={{ color: 'var(--color-negative)' }} aria-hidden="true">
+            <Handshake size={18} strokeWidth={2} />
+          </span>
+          <div className={styles.tileBody}>
+            <span className={styles.tileLabel}>Offer for Sale</span>
+            <span className={styles.tileValue}>{formatCrore(ipo.offerForSale)}</span>
+            <span className={styles.tileMeta}>Secondary sale</span>
+          </div>
+        </div>
       </div>
-      <Card compact>
-        <SectionHeader title="IPO Timeline" />
-        <IpoTimeline ipo={ipo} />
-      </Card>
+
+      {/* Connected Visual Stepper IPO Timeline */}
+      <div className={styles.timelineCard}>
+        <div className={styles.timelineHead}>
+          <Calendar size={17} color="var(--color-positive)" strokeWidth={2.2} aria-hidden="true" />
+          <span>IPO Timeline</span>
+        </div>
+
+        <div className={styles.stepperTrack}>
+          <div className={styles.stepperLine} aria-hidden="true">
+            <div className={styles.stepperLineFill} style={{ width: `${progressPct}%` }} />
+          </div>
+          {steps.map((s, idx) => {
+            const isActive = !s.reached && idx === activeIdx;
+            return (
+              <div key={s.key} className={styles.stepCol}>
+                <span
+                  className={`${styles.stepNode} ${s.reached ? styles.stepNodeDone : isActive ? styles.stepNodeActive : ''}`}
+                  aria-hidden="true"
+                >
+                  {s.reached && <Check size={11} strokeWidth={3} />}
+                </span>
+                <div className={`${styles.stepBox} ${s.reached ? styles.stepBoxDone : ''}`}>
+                  <Calendar
+                    size={15}
+                    color={s.reached ? 'var(--color-positive)' : 'var(--color-text-muted)'}
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <div className={styles.stepBoxLabel}>{s.label}</div>
+                    <div className={styles.stepBoxDate}>{s.date ? formatDateShort(s.date) : 'TBA'}</div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }

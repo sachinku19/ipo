@@ -56,8 +56,188 @@
 
 .metricGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.metricTile {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 13px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  min-width: 0;
+}
+
+.tileGreen { background: color-mix(in srgb, var(--color-positive) 7%, var(--color-surface)); }
+.tileBlue { background: color-mix(in srgb, var(--color-info) 7%, var(--color-surface)); }
+.tileAmber { background: color-mix(in srgb, var(--color-highlight) 8%, var(--color-surface)); }
+.tilePurple { background: color-mix(in srgb, #8b5cf6 7%, var(--color-surface)); }
+.tileRose { background: color-mix(in srgb, var(--color-negative) 6%, var(--color-surface)); }
+
+.tileIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.tileBody {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tileLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tileValue {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tileMeta {
+  font-size: 10.5px;
+  color: var(--color-text-muted);
+}
+
+/* Connected Visual Stepper Timeline */
+.timelineCard {
+  padding: 16px 18px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  display: flex;
+  flex-direction: column;
   gap: 12px;
+}
+
+.timelineHead {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.stepperTrack {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.stepperLine {
+  position: absolute;
+  top: 9px;
+  left: calc(12.5% + 10px);
+  right: calc(12.5% + 10px);
+  height: 2px;
+  background: var(--color-border-strong);
+  z-index: 0;
+}
+
+.stepperLineFill {
+  height: 100%;
+  background: var(--color-positive);
+  transition: width 240ms ease;
+}
+
+.stepCol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+  z-index: 1;
+}
+
+.stepNode {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 2.5px solid var(--color-border-strong);
+  background: var(--color-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+}
+
+.stepNodeDone {
+  border-color: var(--color-positive);
+  background: var(--color-positive);
+}
+
+.stepNodeActive {
+  border-color: var(--color-positive);
+  background: var(--color-surface);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-positive) 16%, transparent);
+}
+
+.stepBox {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-secondary);
+}
+
+.stepBoxDone {
+  border-color: color-mix(in srgb, var(--color-positive) 28%, var(--color-border));
+  background: color-mix(in srgb, var(--color-positive) 8%, var(--color-surface));
+}
+
+.stepBoxLabel {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  font-weight: 550;
+}
+
+.stepBoxDate {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 1220px) {
+  .metricGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 780px) {
+  .stepperTrack {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stepperLine {
+    display: none;
+  }
+  .stepNode {
+    display: none;
+  }
 }
 
 .citation {
