@@ -3,8 +3,10 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, ExternalLink, RefreshCw } from 'lucide-react';
 import {
   Area,
-  AreaChart,
+  ComposedChart,
   CartesianGrid,
+  Line,
+  ReferenceDot,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -12,6 +14,13 @@ import {
   YAxis,
 } from 'recharts';
 import { apiGet } from '../../lib/apiClient';
+import {
+  computeEma,
+  computeNiceScale,
+  computePriceAnalytics,
+  formatCompactAxisTick,
+  lttbDownsample,
+} from '../../lib/chartAlgorithms';
 import { Button, Card, Skeleton } from '../ui';
 import styles from './LiveStockChartCard.module.css';
 
@@ -97,8 +106,8 @@ export function LiveStockChartCard({
   hideWhenUnavailable?: boolean;
 }) {
   const [range, setRange] = useState<QuoteRange>('1d');
+  const [showEma, setShowEma] = useState(true);
 
-  // If no explicit ticker symbol is stored on the IPO, pass companyName cleanly to server resolver
   const lookupSymbol = (symbol && symbol.trim()) || companyName;
   const exParam = exchangeHint === 'BSE' ? '&exchange=BSE' : exchangeHint === 'NSE' ? '&exchange=NSE' : '';
   const nameParam = `&name=${encodeURIComponent(companyName)}`;
@@ -116,38 +125,57 @@ export function LiveStockChartCard({
   });
 
   const quote = query.data?.data ?? null;
+  const emaPeriod = range === '1d' || range === '5d' ? 12 : 20;
 
-  const chartStats = useMemo(() => {
+  const chartModel = useMemo(() => {
     if (!quote || quote.points.length === 0) {
-      return { domain: ['auto', 'auto'] as [number | 'auto', number | 'auto'], strokeColor: 'var(--color-positive)', isUp: true };
+      return null;
     }
-    const vals = quote.points.map((p) => p.price);
-    vals.push(quote.rangeBaseline);
-    const min = Math.min(...vals);
-    const max = Math.max(...vals);
-    const span = max - min;
-    const pad = span > 0 ? span * 0.08 : Math.max(1, quote.price * 0.01);
+    // LTTB preserves true highs/lows while keeping dense multi-year charts silky fast
+    const sampled = lttbDownsample(quote.points, 150, (p) => p.price);
+    const prices = sampled.map((p) => p.price);
+    const emaSeries = computeEma(prices, emaPeriod);
+    const analytics = computePriceAnalytics(prices);
+
+    const data = sampled.map((p, i) => ({
+      ...p,
+      ema: emaSeries[i],
+    }));
+
+    const scaleValues = [...prices, quote.rangeBaseline];
+    if (showEma) scaleValues.push(...emaSeries);
+    const scale = computeNiceScale(scaleValues, { tickCount: 5, includeZero: false, padRatio: 0.05 });
+
     const isUp = quote.change >= 0;
+    const strokeColor = isUp ? 'var(--color-positive)' : 'var(--color-negative)';
+    const highPt = analytics ? data[analytics.highIdx] : null;
+    const lowPt = analytics ? data[analytics.lowIdx] : null;
+
     return {
-      domain: [Math.floor((min - pad) * 100) / 100, Math.ceil((max + pad) * 100) / 100] as [number, number],
-      strokeColor: isUp ? 'var(--color-positive)' : 'var(--color-negative)',
+      data,
+      scale,
+      analytics,
+      strokeColor,
       isUp,
+      highPt,
+      lowPt,
+      rawCount: quote.points.length,
     };
-  }, [quote]);
+  }, [quote, emaPeriod, showEma]);
 
   if (query.isLoading) {
     return (
       <Card compact>
         <div className={styles.card}>
-          <Skeleton height={22} width="45%" />
-          <Skeleton height={44} width="55%" />
-          <Skeleton height={220} />
+          <Skeleton height={20} width="42%" />
+          <Skeleton height={38} width="52%" />
+          <Skeleton height={225} />
         </div>
       </Card>
     );
   }
 
-  if (query.error || !quote) {
+  if (query.error || !quote || !chartModel) {
     if (hideWhenUnavailable) return null;
     return (
       <Card compact>
@@ -163,7 +191,7 @@ export function LiveStockChartCard({
     );
   }
 
-  const isUp = quote.change >= 0;
+  const { isUp, strokeColor, scale, analytics, highPt, lowPt, data } = chartModel;
   const gradId = `live-grad-${quote.displaySymbol.replace(/[^a-zA-Z0-9]/g, '')}-${isUp ? 'up' : 'dn'}`;
   const activeRangeMeta = RANGES.find((r) => r.key === range) ?? RANGES[0];
 
@@ -176,14 +204,13 @@ export function LiveStockChartCard({
         {/* Top eyebrow */}
         <div className={styles.eyebrowRow}>
           <div className={styles.eyebrow}>
-            <span>Market Summary</span>
-            <span>›</span>
             <span className={styles.eyebrowName}>{companyName}</span>
-          </div>
-          <div className={styles.symGroup}>
+            <span>·</span>
             <span>
               {quote.exchange}: <strong>{quote.displaySymbol}</strong>
             </span>
+          </div>
+          <div className={styles.symGroup}>
             <a
               href={quote.googleFinanceUrl}
               target="_blank"
@@ -210,7 +237,7 @@ export function LiveStockChartCard({
             <span className={styles.currency}>{quote.currency}</span>
           </div>
           <span className={`${styles.deltaPill} ${isUp ? styles.deltaPos : styles.deltaNeg}`}>
-            {isUp ? <ArrowUp size={13} strokeWidth={2.5} /> : <ArrowDown size={13} strokeWidth={2.5} />}
+            {isUp ? <ArrowUp size={12} strokeWidth={2.5} /> : <ArrowDown size={12} strokeWidth={2.5} />}
             {Math.abs(quote.changePct).toFixed(2)}%
           </span>
           <span
@@ -222,50 +249,66 @@ export function LiveStockChartCard({
           </span>
         </div>
 
-        {/* Time + IPO Gain */}
+        {/* Meta strip with real computed analytics */}
         <div className={styles.timestampRow}>
           {quote.marketTime && <span>{fmtMarketTime(quote.marketTime)}</span>}
-          <span>· {quote.sourceName}</span>
+          {analytics && analytics.maxDrawdownPct < 0 && (
+            <span className={styles.metricChip}>DD {analytics.maxDrawdownPct.toFixed(1)}%</span>
+          )}
+          {analytics && analytics.volatilityPct > 0 && (
+            <span className={styles.metricChip}>σ {analytics.volatilityPct.toFixed(2)}%</span>
+          )}
           {ipoGainPct !== null && (
             <span
               className={styles.ipoGainChip}
               style={{ color: ipoGainPct >= 0 ? 'var(--color-positive)' : 'var(--color-negative)' }}
             >
               {ipoGainPct >= 0 ? '+' : ''}
-              {ipoGainPct.toFixed(1)}% vs ₹{issuePrice} IPO price
+              {ipoGainPct.toFixed(1)}% vs ₹{issuePrice} IPO
             </span>
           )}
         </div>
 
-        {/* Timeframe tabs */}
-        <div className={styles.rangesRow} role="tablist" aria-label="Chart range">
-          {RANGES.map((r) => {
-            const active = r.key === range;
-            return (
-              <button
-                key={r.key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                className={`${styles.rangeTab} ${
-                  active ? `${styles.rangeTabActive} ${!isUp ? styles.rangeTabActiveNeg : ''}` : ''
-                }`}
-                onClick={() => setRange(r.key)}
-              >
-                {r.label}
-              </button>
-            );
-          })}
+        {/* Timeframe tabs + EMA overlay toggle */}
+        <div className={styles.rangesBar}>
+          <div className={styles.rangesRow} role="tablist" aria-label="Chart range">
+            {RANGES.map((r) => {
+              const active = r.key === range;
+              return (
+                <button
+                  key={r.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  className={`${styles.rangeTab} ${
+                    active ? `${styles.rangeTabActive} ${!isUp ? styles.rangeTabActiveNeg : ''}` : ''
+                  }`}
+                  onClick={() => setRange(r.key)}
+                >
+                  {r.label}
+                </button>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowEma((v) => !v)}
+            className={`${styles.emaToggle} ${showEma ? styles.emaToggleActive : ''}`}
+            title="Toggle Exponential Moving Average trendline"
+          >
+            <span className={styles.emaDot} />
+            EMA {emaPeriod}
+          </button>
         </div>
 
-        {/* Area chart with exact dynamic scaling & dotted previous-close line */}
+        {/* Composed Area + EMA chart with Heckbert nice ticks & LTTB sampling */}
         <div className={styles.chartWrap}>
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={quote.points} margin={{ top: 10, right: 12, left: 0, bottom: 2 }}>
+            <ComposedChart data={data} margin={{ top: 10, right: 6, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={chartStats.strokeColor} stopOpacity={0.28} />
-                  <stop offset="92%" stopColor={chartStats.strokeColor} stopOpacity={0.01} />
+                  <stop offset="0%" stopColor={strokeColor} stopOpacity={0.28} />
+                  <stop offset="96%" stopColor={strokeColor} stopOpacity={0.01} />
                 </linearGradient>
               </defs>
               <CartesianGrid
@@ -275,31 +318,31 @@ export function LiveStockChartCard({
               />
               <XAxis
                 dataKey="timeLabel"
-                tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }}
+                tick={{ fill: 'var(--color-text-muted)', fontSize: 10.5 }}
                 axisLine={false}
                 tickLine={false}
-                minTickGap={42}
+                minTickGap={44}
+                height={20}
               />
               <YAxis
-                domain={chartStats.domain}
-                tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }}
+                domain={scale.domain}
+                ticks={scale.ticks}
+                tick={{ fill: 'var(--color-text-muted)', fontSize: 10.5 }}
                 axisLine={false}
                 tickLine={false}
-                width={54}
-                tickFormatter={(v: number) =>
-                  v >= 1000 ? v.toFixed(0) : v.toFixed(2)
-                }
+                width={48}
+                tickFormatter={(v: number) => formatCompactAxisTick(v, 'price')}
               />
               <ReferenceLine
                 y={quote.rangeBaseline}
                 stroke="var(--color-text-muted)"
                 strokeDasharray="3 4"
-                strokeWidth={1.2}
+                strokeWidth={1.1}
                 label={{
                   value: range === '1d' ? `Prev ${fmtPrice(quote.rangeBaseline)}` : `Start ${fmtPrice(quote.rangeBaseline)}`,
                   position: 'insideTopRight',
                   fill: 'var(--color-text-secondary)',
-                  fontSize: 10.5,
+                  fontSize: 10,
                 }}
               />
               <Tooltip
@@ -310,9 +353,11 @@ export function LiveStockChartCard({
                   borderRadius: 'var(--radius-md)',
                   color: 'var(--color-tooltip-text)',
                   fontSize: 12,
+                  padding: '8px 10px',
                   fontVariantNumeric: 'tabular-nums',
                 }}
-                formatter={(val: number) => {
+                formatter={(val: number, name: string) => {
+                  if (name === 'ema') return [`₹${fmtPrice(val)}`, `EMA ${emaPeriod}`];
                   const diff = val - quote.rangeBaseline;
                   const pct = quote.rangeBaseline > 0 ? (diff / quote.rangeBaseline) * 100 : 0;
                   return [
@@ -324,18 +369,50 @@ export function LiveStockChartCard({
               <Area
                 type="monotone"
                 dataKey="price"
-                stroke={chartStats.strokeColor}
+                stroke={strokeColor}
                 strokeWidth={2}
                 fill={`url(#${gradId})`}
                 isAnimationActive={false}
                 dot={false}
-                activeDot={{ r: 4, fill: chartStats.strokeColor, stroke: 'var(--color-surface)', strokeWidth: 2 }}
+                activeDot={{ r: 4, fill: strokeColor, stroke: 'var(--color-surface)', strokeWidth: 2 }}
               />
-            </AreaChart>
+              {showEma && (
+                <Line
+                  type="monotone"
+                  dataKey="ema"
+                  stroke="var(--color-highlight)"
+                  strokeWidth={1.4}
+                  strokeDasharray="4 3"
+                  dot={false}
+                  isAnimationActive={false}
+                  activeDot={{ r: 3, fill: 'var(--color-highlight)' }}
+                />
+              )}
+              {highPt && highPt !== lowPt && (
+                <ReferenceDot
+                  x={highPt.timeLabel}
+                  y={highPt.price}
+                  r={3.5}
+                  fill="var(--color-positive)"
+                  stroke="var(--color-surface)"
+                  strokeWidth={1.5}
+                />
+              )}
+              {lowPt && highPt !== lowPt && (
+                <ReferenceDot
+                  x={lowPt.timeLabel}
+                  y={lowPt.price}
+                  r={3.5}
+                  fill="var(--color-negative)"
+                  stroke="var(--color-surface)"
+                  strokeWidth={1.5}
+                />
+              )}
+            </ComposedChart>
           </ResponsiveContainer>
         </div>
 
-        {/* 3-column key market stats (matches Google Finance layout) */}
+        {/* Compact 3-column key market stats */}
         <div className={styles.statsGrid}>
           <div className={styles.statRow}>
             <span className={styles.statLabel}>Open</span>
@@ -346,7 +423,7 @@ export function LiveStockChartCard({
             <span className={styles.statValue}>{fmtPrice(quote.previousClose)}</span>
           </div>
           <div className={styles.statRow}>
-            <span className={styles.statLabel}>52-wk high</span>
+            <span className={styles.statLabel}>52W high</span>
             <span className={styles.statValue}>{fmtPrice(quote.fiftyTwoWeekHigh)}</span>
           </div>
           <div className={styles.statRow}>
@@ -358,7 +435,7 @@ export function LiveStockChartCard({
             <span className={styles.statValue}>{fmtPrice(quote.dayLow)}</span>
           </div>
           <div className={styles.statRow}>
-            <span className={styles.statLabel}>52-wk low</span>
+            <span className={styles.statLabel}>52W low</span>
             <span className={styles.statValue}>{fmtPrice(quote.fiftyTwoWeekLow)}</span>
           </div>
           {quote.volume !== null && (

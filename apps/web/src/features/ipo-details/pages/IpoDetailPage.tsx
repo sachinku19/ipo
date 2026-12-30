@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Share2, ShieldAlert, Check } from 'lucide-react';
+import { ArrowLeft, Briefcase, Share2, ShieldAlert, Check } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { ROUTE_PATHS } from '@ipovista/config';
 import { fetchIpoBySlug } from '../../../services/ipoService';
@@ -216,6 +216,13 @@ export function IpoDetailPage() {
             <IpoStatusBadge status={ipo.status} />
             <IpoCategoryBadge category={ipo.category} />
             <IpoWatchlistButton saved={watchlist.isSaved(ipo.slug)} onToggle={() => watchlist.toggle(ipo.slug, ipo.companyName)} />
+            {(ipo.status === 'LISTED' || ipo.status === 'ALLOTTED') && (
+              <Link to={`${ROUTE_PATHS.myPortfolio}?ipo=${encodeURIComponent(ipo.slug)}`}>
+                <Button variant="secondary" size="sm" leftIcon={<Briefcase size={13} />}>
+                  Portfolio
+                </Button>
+              </Link>
+            )}
             <Button
               variant="secondary"
               size="sm"

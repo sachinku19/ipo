@@ -9,6 +9,8 @@ import { asyncHandler } from '../../utils/asyncHandler.js';
 import { validateBody } from '../../middleware/validate.js';
 import { resolveRequestUserId } from '../auth/resolveUser.js';
 import { PortfolioModel } from '../investor/investor.models.js';
+import { loadAllIpoRecords } from '../ipo/ipo.service.js';
+import { getLiveStockQuote } from '../market/marketQuote.service.js';
 import { computePortfolioMetrics, summarizePortfolio } from './portfolio.calculations.js';
 
 const portfolioStore = new Map<string, PortfolioEntryRecord>();
@@ -38,15 +40,60 @@ function stripEntry(doc: any): PortfolioEntryRecord {
   };
 }
 
+/**
+ * Enriches open holdings with delayed NSE/BSE quotes when no manual override is set,
+ * reusing the 30s cached getLiveStockQuote() helper. Never fabricates prices.
+ */
+async function enrichWithLivePrices(entries: PortfolioEntryRecord[]): Promise<PortfolioEntryRecord[]> {
+  if (entries.length === 0) return entries;
+  const { records } = await loadAllIpoRecords();
+  const bySlug = new Map(records.map((r) => [r.slug.toLowerCase(), r]));
+
+  return Promise.all(
+    entries.map(async (entry) => {
+      if (entry.exitPrice !== null || entry.currentPriceSource === 'USER_MANUAL') {
+        return entry;
+      }
+      const matched = bySlug.get(entry.ipoSlug.toLowerCase());
+      const lookupSymbol = matched?.symbol ?? entry.companyName;
+      const quote = await getLiveStockQuote({
+        symbol: lookupSymbol,
+        range: '1d',
+        exchangeHint: matched?.exchange,
+        fallbackName: entry.companyName,
+      });
+      if (!quote) return entry;
+
+      const calc = computePortfolioMetrics({
+        allottedQuantity: entry.allottedQuantity,
+        issuePrice: entry.issuePrice,
+        currentPrice: quote.price,
+        exitPrice: entry.exitPrice,
+        charges: entry.charges,
+      });
+      return {
+        ...entry,
+        currentPrice: quote.price,
+        currentPriceSource: 'VERIFIED_MARKET' as const,
+        currentPriceAt: quote.marketTime ?? quote.fetchedAt,
+        investmentValue: calc.investmentValue,
+        unrealizedPnl: calc.unrealizedPnl,
+        realizedPnl: calc.realizedPnl,
+      };
+    })
+  );
+}
+
 export const portfolioRouter = Router();
 
 portfolioRouter.get(
   '/performance',
   asyncHandler(async (req, res) => {
     const userId = resolveRequestUserId(req);
-    const entries = getDatabaseStatus().connected
+    const raw = getDatabaseStatus().connected
       ? (await PortfolioModel.find({ userId }).lean()).map(stripEntry)
       : Array.from(portfolioStore.values()).filter((p) => p.userId === userId);
+    const entries = await enrichWithLivePrices(raw);
     sendSuccess(res, summarizePortfolio(entries), 200, { requestId: req.requestId });
   })
 );
@@ -55,14 +102,12 @@ portfolioRouter.get(
   '/',
   asyncHandler(async (req, res) => {
     const userId = resolveRequestUserId(req);
-    if (getDatabaseStatus().connected) {
-      const docs = await PortfolioModel.find({ userId }).sort({ createdAt: -1 }).lean();
-      sendSuccess(res, docs.map(stripEntry), 200, { requestId: req.requestId });
-      return;
-    }
-    const entries = Array.from(portfolioStore.values())
-      .filter((p) => p.userId === userId)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const raw = getDatabaseStatus().connected
+      ? (await PortfolioModel.find({ userId }).sort({ createdAt: -1 }).lean()).map(stripEntry)
+      : Array.from(portfolioStore.values())
+          .filter((p) => p.userId === userId)
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const entries = await enrichWithLivePrices(raw);
     sendSuccess(res, entries, 200, { requestId: req.requestId });
   })
 );
@@ -112,7 +157,9 @@ portfolioRouter.post(
     } else {
       portfolioStore.set(record.id, record);
     }
-    sendSuccess(res, record, 201, { requestId: req.requestId });
+
+    const [enriched] = await enrichWithLivePrices([record]);
+    sendSuccess(res, enriched ?? record, 201, { requestId: req.requestId });
   })
 );
 
@@ -128,6 +175,8 @@ portfolioRouter.patch(
       const existing = await PortfolioModel.findOne({ _id: id, userId }).lean();
       if (!existing) throw HttpErrors.notFound('Portfolio entry not found or access denied.');
       const next = stripEntry(existing);
+      if (req.body.companyName !== undefined) next.companyName = req.body.companyName;
+      if (req.body.appliedQuantity !== undefined) next.appliedQuantity = req.body.appliedQuantity;
       if (req.body.allottedQuantity !== undefined) next.allottedQuantity = req.body.allottedQuantity;
       if (req.body.issuePrice !== undefined) next.issuePrice = req.body.issuePrice;
       if (req.body.listingPrice !== undefined) next.listingPrice = req.body.listingPrice;
@@ -154,7 +203,8 @@ portfolioRouter.patch(
       next.updatedAt = now;
 
       await PortfolioModel.findOneAndUpdate({ _id: id, userId }, { $set: next }, { new: true });
-      sendSuccess(res, next, 200, { requestId: req.requestId });
+      const [enriched] = await enrichWithLivePrices([next]);
+      sendSuccess(res, enriched ?? next, 200, { requestId: req.requestId });
       return;
     }
 
@@ -162,6 +212,8 @@ portfolioRouter.patch(
     if (!record || record.userId !== userId) {
       throw HttpErrors.notFound('Portfolio entry not found or access denied.');
     }
+    if (req.body.companyName !== undefined) record.companyName = req.body.companyName;
+    if (req.body.appliedQuantity !== undefined) record.appliedQuantity = req.body.appliedQuantity;
     if (req.body.allottedQuantity !== undefined) record.allottedQuantity = req.body.allottedQuantity;
     if (req.body.issuePrice !== undefined) record.issuePrice = req.body.issuePrice;
     if (req.body.listingPrice !== undefined) record.listingPrice = req.body.listingPrice;
@@ -187,7 +239,8 @@ portfolioRouter.patch(
     record.realizedPnl = calc.realizedPnl;
     record.updatedAt = now;
 
-    sendSuccess(res, record, 200, { requestId: req.requestId });
+    const [enriched] = await enrichWithLivePrices([record]);
+    sendSuccess(res, enriched ?? record, 200, { requestId: req.requestId });
   })
 );
 

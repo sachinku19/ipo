@@ -215,7 +215,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [accessToken, persistSession]);
 
-  // Sync login / logout / token rotation across open browser tabs
+  // Sync login / logout / token rotation across open browser tabs & silent API refreshes
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
       if (e.key === ACCESS_KEY) {
@@ -226,8 +226,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(getCachedUser());
       }
     };
+    const onRefreshed = (e: Event) => {
+      const detail = (e as CustomEvent<{ user?: AuthUser; accessToken?: string }>).detail;
+      if (detail?.accessToken) setAccessToken(detail.accessToken);
+      if (detail?.user) setUser(detail.user);
+    };
     window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
+    window.addEventListener('ipovista:token-refreshed', onRefreshed);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('ipovista:token-refreshed', onRefreshed);
+    };
   }, []);
 
   const login = useCallback(

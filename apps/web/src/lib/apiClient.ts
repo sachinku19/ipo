@@ -96,12 +96,55 @@ function getAccessToken(): string | null {
   }
 }
 
+let inFlightClientRefresh: Promise<string | null> | null = null;
+
+async function tryRefreshAccessToken(): Promise<string | null> {
+  if (inFlightClientRefresh) return inFlightClientRefresh;
+  inFlightClientRefresh = (async () => {
+    let rt: string | null = null;
+    try {
+      rt = window.localStorage.getItem('ipovista_refresh_token');
+    } catch {
+      return null;
+    }
+    if (!rt) return null;
+
+    const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ refreshToken: rt }),
+    });
+    const json = await res.json().catch(() => null);
+    if (res.ok && json?.success && json.data?.accessToken && json.data?.refreshToken) {
+      try {
+        window.localStorage.setItem('ipovista_access_token', json.data.accessToken);
+        window.localStorage.setItem('ipovista_refresh_token', json.data.refreshToken);
+        if (json.data.user) {
+          window.localStorage.setItem('ipovista_user_cache', JSON.stringify(json.data.user));
+        }
+      } catch {
+        // ignore storage errors
+      }
+      window.dispatchEvent(new CustomEvent('ipovista:token-refreshed', { detail: json.data }));
+      return json.data.accessToken as string;
+    }
+    return null;
+  })().catch(() => null);
+
+  try {
+    return await inFlightClientRefresh;
+  } finally {
+    inFlightClientRefresh = null;
+  }
+}
+
 export async function apiGet<T>(path: string, callerSignal?: AbortSignal): Promise<ApiSuccessResponse<T>> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     throw new ApiClientError(0, 'OFFLINE', 'You appear to be offline. Check your connection and retry.');
   }
 
-  const token = getAccessToken();
+  let token = getAccessToken();
+  let didRefresh = false;
   let markedSlow = false;
   const slowTimer = window.setTimeout(() => {
     markedSlow = true;
@@ -124,6 +167,16 @@ export async function apiGet<T>(path: string, callerSignal?: AbortSignal): Promi
         });
 
         const payload = await response.json().catch(() => null);
+        if (response.status === 401 && token && !didRefresh) {
+          didRefresh = true;
+          cleanup();
+          const refreshed = await tryRefreshAccessToken();
+          if (refreshed) {
+            token = refreshed;
+            attempt -= 1;
+            continue;
+          }
+        }
         if (!response.ok || !payload?.success) {
           const err = new ApiClientError(
             response.status,
@@ -179,6 +232,61 @@ export async function apiGet<T>(path: string, callerSignal?: AbortSignal): Promi
       notifySlowListeners();
     }
   }
+}
+
+export async function apiMutate<T>(
+  method: 'POST' | 'PATCH' | 'PUT' | 'DELETE',
+  path: string,
+  body?: unknown
+): Promise<ApiSuccessResponse<T>> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw new ApiClientError(0, 'OFFLINE', 'You appear to be offline. Check your connection and retry.');
+  }
+
+  let token = getAccessToken();
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const { signal, timedOut, cleanup } = combineSignals(undefined, DEFAULT_TIMEOUT_MS);
+    try {
+      const response = await fetch(`${API_BASE_URL}${path}`, {
+        method,
+        headers: {
+          Accept: 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        },
+        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+        signal,
+      });
+
+      const payload = await response.json().catch(() => null);
+      if (response.status === 401 && token && attempt === 0) {
+        cleanup();
+        const refreshed = await tryRefreshAccessToken();
+        if (refreshed) {
+          token = refreshed;
+          continue;
+        }
+      }
+
+      if (!response.ok || !payload?.success) {
+        throw new ApiClientError(
+          response.status,
+          payload?.error?.code ?? 'REQUEST_ERROR',
+          payload?.error?.message ?? `Request failed (${response.status})`
+        );
+      }
+      return payload as ApiSuccessResponse<T>;
+    } catch (err) {
+      if (err instanceof ApiClientError) throw err;
+      if (timedOut()) {
+        throw new ApiClientError(504, 'TIMEOUT', 'Server took too long to respond. Please retry.');
+      }
+      throw new ApiClientError(0, 'NETWORK_ERROR', 'Unable to reach the server. Check your connection and retry.');
+    } finally {
+      cleanup();
+    }
+  }
+  throw new ApiClientError(401, 'UNAUTHORIZED', 'Session expired. Please sign in again.');
 }
 
 export const API_CONFIG = {

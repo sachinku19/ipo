@@ -27,6 +27,11 @@ import type {
   IpoDeepAnalysisResponse,
 } from '@ipovista/shared-types';
 import { useAuth } from '../../../app/providers/AuthProvider';
+import {
+  computeCagr,
+  computeNiceScale,
+  formatCompactAxisTick,
+} from '../../../lib/chartAlgorithms';
 import { formatDateShort, formatInr } from '../../../lib/format';
 import {
   fetchIpoAiAnalysis,
@@ -287,32 +292,54 @@ export function AiDeepAnalysisSection({
       </Card>
 
       {/* 2. Financial Growth Chart & Table */}
-      {hasFinancials && (
-        <Card>
+      {hasFinancials && (() => {
+        const finScale = computeNiceScale(
+          analysis.financialSnapshot.flatMap((s) => [s.revenueCr, s.patCr]),
+          { tickCount: 5, includeZero: true, padRatio: 0.08 }
+        );
+        const revCagr =
+          analysis.financialSnapshot.length >= 2
+            ? computeCagr(
+                analysis.financialSnapshot[0].revenueCr,
+                analysis.financialSnapshot[analysis.financialSnapshot.length - 1].revenueCr,
+                analysis.financialSnapshot.length - 1
+              )
+            : null;
+        return (
+        <Card compact>
           <SectionHeader
             title="Financial Growth"
-            subtitle="Reported restated figures (₹ crore)"
+            action={
+              revCagr !== null ? (
+                <Badge tone={revCagr >= 0 ? 'positive' : 'negative'}>
+                  Rev CAGR {revCagr >= 0 ? '+' : ''}{revCagr}%
+                </Badge>
+              ) : undefined
+            }
           />
           <div className={styles.finGrid}>
             <div className={styles.chartWrap}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={analysis.financialSnapshot}
-                  margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+                  margin={{ top: 6, right: 6, left: 0, bottom: 0 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--color-chart-grid)" vertical={false} />
+                  <CartesianGrid strokeDasharray="2 3" stroke="var(--color-chart-grid)" vertical={false} />
                   <XAxis
                     dataKey="period"
-                    tick={{ fill: 'var(--color-text-secondary)', fontSize: 12 }}
+                    tick={{ fill: 'var(--color-text-secondary)', fontSize: 11 }}
                     axisLine={{ stroke: 'var(--color-border)' }}
                     tickLine={false}
+                    height={22}
                   />
                   <YAxis
-                    tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }}
+                    domain={finScale.domain}
+                    ticks={finScale.ticks}
+                    tick={{ fill: 'var(--color-text-muted)', fontSize: 10.5 }}
                     axisLine={false}
                     tickLine={false}
-                    width={52}
-                    tickFormatter={(v: number) => `${v}`}
+                    width={48}
+                    tickFormatter={(v: number) => formatCompactAxisTick(v, 'crore')}
                   />
                   <Tooltip
                     cursor={{ fill: 'var(--color-surface-hover)' }}
@@ -322,6 +349,8 @@ export function AiDeepAnalysisSection({
                       borderRadius: 'var(--radius-md)',
                       color: 'var(--color-tooltip-text)',
                       fontSize: 12,
+                      padding: '7px 10px',
+                      fontVariantNumeric: 'tabular-nums',
                     }}
                     formatter={(value: number, name: string) => [
                       fmtCr(value),
@@ -329,11 +358,12 @@ export function AiDeepAnalysisSection({
                     ]}
                   />
                   <Legend
-                    formatter={(value: string) => (value === 'revenueCr' ? 'Revenue (₹ Cr)' : 'Net Profit (₹ Cr)')}
-                    wrapperStyle={{ fontSize: 12, color: 'var(--color-text-secondary)' }}
+                    formatter={(value: string) => (value === 'revenueCr' ? 'Revenue' : 'PAT')}
+                    wrapperStyle={{ fontSize: 11, color: 'var(--color-text-secondary)' }}
+                    iconSize={8}
                   />
-                  <Bar dataKey="revenueCr" name="revenueCr" fill="var(--color-chart-primary)" radius={[4, 4, 0, 0]} maxBarSize={42} />
-                  <Bar dataKey="patCr" name="patCr" fill="var(--color-chart-secondary)" radius={[4, 4, 0, 0]} maxBarSize={42}>
+                  <Bar dataKey="revenueCr" name="revenueCr" fill="var(--color-chart-primary)" radius={[3, 3, 0, 0]} maxBarSize={38} />
+                  <Bar dataKey="patCr" name="patCr" fill="var(--color-chart-secondary)" radius={[3, 3, 0, 0]} maxBarSize={38}>
                     {analysis.financialSnapshot.map((entry, idx) => (
                       <Cell
                         key={`pat-${entry.period}-${idx}`}
@@ -389,7 +419,8 @@ export function AiDeepAnalysisSection({
           </div>
           {analysis.growthTakeaway && <p className={styles.growthNote}>{analysis.growthTakeaway}</p>}
         </Card>
-      )}
+        );
+      })()}
 
       {/* 3. Valuation Reality Check */}
       {val && (

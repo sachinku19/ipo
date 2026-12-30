@@ -32,6 +32,18 @@ import {
   type GmpConsensusItem,
 } from '../../services/stage4Service';
 import { GmpLockGate } from './GmpLockGate';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { computeNiceScale, formatCompactAxisTick } from '../../lib/chartAlgorithms';
 import { formatCrore, formatDateShort, formatInr, formatTimestamp } from '../../lib/format';
 import {
   Badge,
@@ -577,6 +589,91 @@ export function GmpDashboardPage() {
 
           {viewTab === 'live' && snapshot && (
             <>
+              {/* Compact Top GMP % Ranking Chart */}
+              {(() => {
+                const chartRows = filteredItems
+                  .filter((it) => it.gmpImpliedPct !== null && Number.isFinite(it.gmpImpliedPct))
+                  .slice(0, 10)
+                  .map((it) => ({
+                    name: it.companyName.split(' ').slice(0, 2).join(' '),
+                    fullName: it.companyName,
+                    pct: Number((it.gmpImpliedPct ?? 0).toFixed(2)),
+                    gmp: it.gmp,
+                    category: it.category,
+                  }));
+                if (chartRows.length < 2) return null;
+                const scale = computeNiceScale(
+                  chartRows.map((r) => r.pct),
+                  { tickCount: 5, includeZero: true, padRatio: 0.08 }
+                );
+                return (
+                  <Card compact>
+                    <SectionHeader
+                      title="Top GMP % Snapshot"
+                      action={<Badge tone="neutral">Unofficial · Top {chartRows.length}</Badge>}
+                    />
+                    <div style={{ width: '100%', height: 195 }}>
+                      <ResponsiveContainer>
+                        <BarChart data={chartRows} margin={{ top: 6, right: 6, left: 0, bottom: 0 }}>
+                          <CartesianGrid strokeDasharray="2 3" stroke="var(--color-chart-grid)" vertical={false} />
+                          <XAxis
+                            dataKey="name"
+                            tick={{ fontSize: 10, fill: 'var(--color-text-secondary)' }}
+                            axisLine={false}
+                            tickLine={false}
+                            height={22}
+                            interval={0}
+                            tickFormatter={(v: string) => (v.length > 11 ? `${v.slice(0, 10)}…` : v)}
+                          />
+                          <YAxis
+                            domain={scale.domain}
+                            ticks={scale.ticks}
+                            width={42}
+                            tickFormatter={(v: number) => formatCompactAxisTick(v, 'pct')}
+                            tick={{ fontSize: 10, fill: 'var(--color-text-muted)' }}
+                            axisLine={false}
+                            tickLine={false}
+                          />
+                          <ReferenceLine y={0} stroke="var(--color-border-strong)" />
+                          <Tooltip
+                            cursor={{ fill: 'var(--color-surface-hover)' }}
+                            contentStyle={{
+                              background: 'var(--color-tooltip-bg)',
+                              color: 'var(--color-tooltip-text)',
+                              border: '1px solid var(--color-tooltip-border)',
+                              borderRadius: 'var(--radius-md)',
+                              fontSize: 12,
+                              padding: '7px 10px',
+                              fontVariantNumeric: 'tabular-nums',
+                            }}
+                            labelFormatter={(_, payload) => {
+                              const row = payload?.[0]?.payload as { fullName?: string; category?: string } | undefined;
+                              return row ? `${row.fullName} (${row.category})` : '';
+                            }}
+                            formatter={(val, _, item) => {
+                              const num = typeof val === 'number' ? val : Number(val);
+                              const gmp = (item?.payload as { gmp?: number | null })?.gmp;
+                              return [
+                                `${num >= 0 ? '+' : ''}${num.toFixed(2)}%${gmp !== null && gmp !== undefined ? ` (₹${gmp})` : ''}`,
+                                'Est. GMP',
+                              ];
+                            }}
+                          />
+                          <Bar dataKey="pct" radius={[3, 3, 0, 0]} maxBarSize={38}>
+                            {chartRows.map((entry) => (
+                              <Cell
+                                key={entry.fullName}
+                                fill={entry.pct >= 0 ? 'var(--color-positive)' : 'var(--color-negative)'}
+                              />
+                            ))}
+                          </Bar>
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </Card>
+                );
+              })()}
+
               {/* Status Filter Tabs */}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
                 {(

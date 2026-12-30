@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   TrendingUp,
 } from 'lucide-react';
-import { APP_IDENTITY, ROUTE_PATHS } from '@ipovista/config';
+import { ROUTE_PATHS } from '@ipovista/config';
 import { fetchMarketOverview } from '../../../services/ipoService';
 import { formatCrore, formatDateShort, formatTimestamp } from '../../../lib/format';
 import { useLocalWatchlist } from '../../../hooks/useLocalWatchlist';
@@ -26,7 +26,6 @@ import {
   StatDisplay,
 } from '../../../components/ui';
 import {
-  DataFreshnessIndicator,
   IpoCard,
   IpoCategoryBadge,
   IpoCompanyIdentity,
@@ -34,6 +33,7 @@ import {
   IpoSubscriptionSummary,
 } from '../../../components/ipo';
 import { AiEntryPanel } from '../components/AiEntryPanel';
+import { TopGainersCard } from '../../../components/market/TopGainersCard';
 import styles from './DashboardPage.module.css';
 
 const ListingPerformanceChart = lazy(
@@ -240,7 +240,7 @@ export function DashboardPage() {
               </Badge>
             </div>
             <div className={styles.marketRow}>
-              <span>GMP module (compliance gate)</span>
+              <span>GMP tracker</span>
               <Badge tone="neutral">{overview?.availability.gmpData ?? 'RESTRICTED'}</Badge>
             </div>
             <div className={styles.marketRow}>
@@ -258,6 +258,9 @@ export function DashboardPage() {
           </div>
         </Card>
       </div>
+
+      {/* C. Top Profit Gainers (live delayed NSE/BSE tracking) */}
+      <TopGainersCard />
 
       {/* F. Latest IPO Activity */}
       <Card>

@@ -1,14 +1,25 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, Menu, PanelLeftClose, PanelLeftOpen, Shield, User } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { ArrowRight, Bell, Menu, PanelLeftClose, PanelLeftOpen, Shield, User } from 'lucide-react';
 import { ROUTE_PATHS } from '@ipovista/config';
 import { NAV_ITEMS } from '../navigation/navConfig';
 import { prefetchRouteChunk } from '../../app/router/routePreloaders';
 import { useTheme } from '../../app/providers/ThemeProvider';
 import { useAuth } from '../../app/providers/AuthProvider';
+import { getNotifications } from '../../services/investorService';
 import { ThemeToggleButton } from '../../features/settings/ThemeSelector';
 import { Drawer, IconButton, Modal, SearchInput, Skeleton, Tooltip } from '../ui';
 import styles from './AppShell.module.css';
+
+const QUICK_JUMPS = [
+  { label: 'IPO Explorer', to: ROUTE_PATHS.ipoExplorer },
+  { label: 'Market Pulse', to: ROUTE_PATHS.marketPulse },
+  { label: 'Portfolio', to: ROUTE_PATHS.myPortfolio },
+  { label: 'Allotment', to: ROUTE_PATHS.allotmentCentre },
+  { label: 'AI Research', to: ROUTE_PATHS.aiResearch },
+  { label: 'Calendar', to: ROUTE_PATHS.ipoCalendar },
+];
 
 const GROUPS: Array<'Discover' | 'Research' | 'Investor Desk'> = ['Discover', 'Research', 'Investor Desk'];
 
@@ -25,6 +36,28 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [location.pathname]);
+
+  // Ctrl+K / Cmd+K opens global search modal from anywhere
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchModalOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const notifQuery = useQuery({
+    queryKey: ['notifications'],
+    queryFn: getNotifications,
+    enabled: Boolean(user),
+    staleTime: 60_000,
+    refetchInterval: 120_000,
+    refetchIntervalInBackground: false,
+  });
+  const unreadNotifs = user ? (notifQuery.data?.data ?? []).filter((n) => !n.isRead).length : 0;
   const logoSrc = resolved === 'dark' ? '/brand/logo-dark.svg' : '/brand/logo.svg';
   const symbolSrc = resolved === 'dark' ? '/brand/logo-symbol-dark.svg' : '/brand/logo-symbol.svg';
 
@@ -150,7 +183,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Link>
             <div className={styles.topbarSearch} style={{ width: '100%' }}>
               <SearchInput
-                placeholder="Search IPOs, symbols, sectors..."
+                placeholder="Search IPOs, symbols… (Ctrl+K)"
                 aria-label="Global IPO search"
                 readOnly
                 onClick={() => setSearchModalOpen(true)}
@@ -161,14 +194,21 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           <div className={styles.topbarRight}>
             <ThemeToggleButton />
-            <Tooltip content="Notifications">
-              <IconButton
-                label="Notifications"
-                bordered
-                onClick={() => navigate(ROUTE_PATHS.notifications)}
-              >
-                <Bell size={16} strokeWidth={1.85} />
-              </IconButton>
+            <Tooltip content={unreadNotifs > 0 ? `Notifications (${unreadNotifs} unread)` : 'Notifications'}>
+              <span className={styles.bellWrap}>
+                <IconButton
+                  label="Notifications"
+                  bordered
+                  onClick={() => navigate(ROUTE_PATHS.notifications)}
+                >
+                  <Bell size={16} strokeWidth={1.85} />
+                </IconButton>
+                {unreadNotifs > 0 && (
+                  <span className={styles.bellBadge} aria-hidden="true">
+                    {unreadNotifs > 9 ? '9+' : unreadNotifs}
+                  </span>
+                )}
+              </span>
             </Tooltip>
             {loading && !user ? (
               <div className={styles.profilePill} aria-hidden="true" style={{ cursor: 'default', gap: 8 }}>
@@ -271,19 +311,37 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Global search modal entry point */}
       <Modal
         open={searchModalOpen}
-        title="Global IPO Search"
+        title="Search & Quick Jump"
         onClose={() => setSearchModalOpen(false)}
       >
-        <form onSubmit={submitSearch} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <form onSubmit={submitSearch} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <SearchInput
             autoFocus
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
-            placeholder="Type company name, symbol, or sector..."
+            placeholder="Type company name, symbol, or sector…"
           />
-          <p style={{ fontSize: 'var(--text-caption)', color: 'var(--color-text-secondary)' }}>
-            Press Enter to search across company names, symbols, and exchanges in IPO Explorer.
-          </p>
+          <div>
+            <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8 }}>
+              Quick Jump
+            </div>
+            <div className={styles.quickJumpGrid}>
+              {QUICK_JUMPS.map((item) => (
+                <button
+                  key={item.to}
+                  type="button"
+                  className={styles.quickJumpBtn}
+                  onClick={() => {
+                    setSearchModalOpen(false);
+                    navigate(item.to);
+                  }}
+                >
+                  <span>{item.label}</span>
+                  <ArrowRight size={12} />
+                </button>
+              ))}
+            </div>
+          </div>
         </form>
       </Modal>
     </div>

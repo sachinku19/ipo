@@ -4,11 +4,18 @@ import {
   ResponsiveContainer,
   BarChart,
   Bar,
+  Cell,
+  Legend,
   XAxis,
   YAxis,
   Tooltip,
   CartesianGrid,
 } from 'recharts';
+import {
+  computeCagr,
+  computeNiceScale,
+  formatCompactAxisTick,
+} from '../../../lib/chartAlgorithms';
 import type {
   CompanyProfile,
   DerivedAnalyticsSummary,
@@ -215,29 +222,102 @@ export function FinancialTrendChart({
   const chartData = statements.filter(
     (s) => s.revenueFromOperations !== null || s.ebitda !== null || s.profitAfterTax !== null
   );
+  const scale = computeNiceScale(
+    chartData.flatMap((d) => [d.revenueFromOperations, d.ebitda, d.profitAfterTax]),
+    { tickCount: 5, includeZero: true, padRatio: 0.08 }
+  );
+  const revCagr =
+    chartData.length >= 2
+      ? computeCagr(
+          chartData[0].revenueFromOperations,
+          chartData[chartData.length - 1].revenueFromOperations,
+          chartData.length - 1
+        )
+      : null;
+  const patCagr =
+    chartData.length >= 2
+      ? computeCagr(
+          chartData[0].profitAfterTax,
+          chartData[chartData.length - 1].profitAfterTax,
+          chartData.length - 1
+        )
+      : null;
 
   return (
-    <Card>
+    <Card compact>
       <SectionHeader
-        title="Revenue, EBITDA & PAT Trend"
-        subtitle="Values in INR Crores across disclosed fiscal periods."
+        title="Revenue, EBITDA & PAT (₹ Cr)"
+        action={
+          (revCagr !== null || patCagr !== null) && (
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {revCagr !== null && (
+                <Badge tone={revCagr >= 0 ? 'positive' : 'negative'}>
+                  Rev CAGR {revCagr >= 0 ? '+' : ''}{revCagr}%
+                </Badge>
+              )}
+              {patCagr !== null && (
+                <Badge tone={patCagr >= 0 ? 'accent' : 'negative'}>
+                  PAT CAGR {patCagr >= 0 ? '+' : ''}{patCagr}%
+                </Badge>
+              )}
+            </div>
+          )
+        }
       />
       {chartData.length === 0 ? (
         <EmptyState
           title="Multi-period trend statements unavailable"
-          description="IPOVISTA never renders synthetic financial charts. Complete Revenue, EBITDA, and PAT figures will appear once verified RHP statements are loaded."
+          description="Revenue, EBITDA, and PAT charts populate once verified RHP statements are loaded."
         />
       ) : (
-        <div style={{ width: '100%', height: 260 }}>
+        <div style={{ width: '100%', height: 225 }}>
           <ResponsiveContainer>
-            <BarChart data={chartData} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--color-chart-grid)" vertical={false} />
-              <XAxis dataKey="financialYear" tick={{ fontSize: 11, fill: 'var(--color-text-secondary)' }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 11, fill: 'var(--color-text-secondary)' }} axisLine={false} tickLine={false} />
-              <Tooltip contentStyle={{ background: 'var(--color-surface-elevated)', color: 'var(--color-text)', borderRadius: 10, border: '1px solid var(--color-border)', fontSize: 12 }} />
-              <Bar dataKey="revenueFromOperations" name="Revenue (₹ Cr)" fill="var(--color-chart-primary)" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="ebitda" name="EBITDA (₹ Cr)" fill="var(--color-chart-secondary)" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="profitAfterTax" name="PAT (₹ Cr)" fill="var(--color-info)" radius={[4, 4, 0, 0]} />
+            <BarChart data={chartData} margin={{ top: 6, right: 6, left: 0, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="2 3" stroke="var(--color-chart-grid)" vertical={false} />
+              <XAxis
+                dataKey="financialYear"
+                tick={{ fontSize: 10.5, fill: 'var(--color-text-secondary)' }}
+                axisLine={false}
+                tickLine={false}
+                height={22}
+              />
+              <YAxis
+                domain={scale.domain}
+                ticks={scale.ticks}
+                width={48}
+                tickFormatter={(v: number) => formatCompactAxisTick(v, 'crore')}
+                tick={{ fontSize: 10.5, fill: 'var(--color-text-muted)' }}
+                axisLine={false}
+                tickLine={false}
+              />
+              <Tooltip
+                cursor={{ fill: 'var(--color-surface-hover)' }}
+                formatter={(v: number) => [`₹${v.toLocaleString('en-IN')} Cr`, undefined]}
+                contentStyle={{
+                  background: 'var(--color-tooltip-bg)',
+                  color: 'var(--color-tooltip-text)',
+                  borderRadius: 'var(--radius-md)',
+                  border: '1px solid var(--color-tooltip-border)',
+                  fontSize: 12,
+                  padding: '7px 10px',
+                  fontVariantNumeric: 'tabular-nums',
+                }}
+              />
+              <Legend wrapperStyle={{ fontSize: 11 }} iconSize={8} />
+              <Bar dataKey="revenueFromOperations" name="Revenue" fill="var(--color-chart-primary)" radius={[3, 3, 0, 0]} maxBarSize={36} />
+              <Bar dataKey="ebitda" name="EBITDA" fill="var(--color-chart-secondary)" radius={[3, 3, 0, 0]} maxBarSize={36} />
+              <Bar dataKey="profitAfterTax" name="PAT" fill="var(--color-info)" radius={[3, 3, 0, 0]} maxBarSize={36}>
+                {chartData.map((entry, idx) => (
+                  <Cell
+                    key={`pat-${entry.financialYear}-${idx}`}
+                    fill={
+                      entry.profitAfterTax !== null && entry.profitAfterTax < 0
+                        ? 'var(--color-negative)'
+                        : 'var(--color-info)'
+                    }
+                  />
+                ))}
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         </div>

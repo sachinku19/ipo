@@ -1,0 +1,141 @@
+import { loadAllIpoRecords } from '../ipo/ipo.service.js';
+import { getLiveStockQuote } from './marketQuote.service.js';
+
+export interface TopGainerEntry {
+  slug: string;
+  companyName: string;
+  logoUrl: string | null;
+  symbol: string;
+  exchange: 'NSE' | 'BSE';
+  price: number;
+  previousClose: number;
+  dayChange: number;
+  dayChangePct: number;
+  issuePrice: number | null;
+  ipoGainPct: number | null;
+  marketTime: string | null;
+  sparkline: number[];
+  googleFinanceUrl: string;
+}
+
+export interface TopGainersSnapshot {
+  byDay: TopGainerEntry[];
+  byIpo: TopGainerEntry[];
+  trackedCount: number;
+  updatedAt: string;
+  sourceName: string;
+}
+
+const CACHE_TTL_MS = 30_000;
+let cached: { data: TopGainersSnapshot; expiresAt: number } | null = null;
+let inFlight: Promise<TopGainersSnapshot> | null = null;
+
+function round2(n: number): number {
+  return Math.round((n + Number.EPSILON) * 100) / 100;
+}
+
+function downsample(values: number[], maxPoints = 20): number[] {
+  if (values.length <= maxPoints) return values;
+  const out: number[] = [];
+  const step = (values.length - 1) / (maxPoints - 1);
+  for (let i = 0; i < maxPoints; i += 1) {
+    out.push(values[Math.round(i * step)]);
+  }
+  return out;
+}
+
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  limit: number,
+  worker: (item: T) => Promise<R>
+): Promise<R[]> {
+  const results: R[] = new Array(items.length);
+  let nextIdx = 0;
+  const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (nextIdx < items.length) {
+      const idx = nextIdx;
+      nextIdx += 1;
+      results[idx] = await worker(items[idx]);
+    }
+  });
+  await Promise.all(runners);
+  return results;
+}
+
+async function computeTopGainers(): Promise<TopGainersSnapshot> {
+  const { records } = await loadAllIpoRecords();
+
+  // Only track real listed IPOs that have a verified NSE/BSE ticker symbol (plus never fabricate)
+  const listedWithSymbol = records.filter(
+    (r) => !r.isDevelopmentFixture && r.symbol && r.symbol.trim().length > 0 && (r.status === 'LISTED' || r.listingDate)
+  );
+
+  const fetched = await mapWithConcurrency(listedWithSymbol.slice(0, 14), 4, async (ipo) => {
+    const quote = await getLiveStockQuote({
+      symbol: ipo.symbol!,
+      range: '1d',
+      exchangeHint: ipo.exchange,
+      fallbackName: ipo.companyName,
+    });
+    if (!quote) return null;
+
+    const issuePrice = ipo.priceBand?.high ?? null;
+    const ipoGainPct =
+      issuePrice !== null && issuePrice > 0
+        ? round2(((quote.price - issuePrice) / issuePrice) * 100)
+        : null;
+
+    const entry: TopGainerEntry = {
+      slug: ipo.slug,
+      companyName: ipo.companyName,
+      logoUrl: ipo.logoUrl ?? null,
+      symbol: quote.displaySymbol,
+      exchange: quote.exchange,
+      price: quote.price,
+      previousClose: quote.previousClose,
+      dayChange: quote.change,
+      dayChangePct: quote.changePct,
+      issuePrice,
+      ipoGainPct,
+      marketTime: quote.marketTime,
+      sparkline: downsample(quote.points.map((p) => p.price), 20),
+      googleFinanceUrl: quote.googleFinanceUrl,
+    };
+    return entry;
+  });
+
+  const valid = fetched.filter((x): x is TopGainerEntry => x !== null);
+
+  const byDay = [...valid]
+    .sort((a, b) => b.dayChangePct - a.dayChangePct)
+    .slice(0, 6);
+
+  const byIpo = [...valid]
+    .filter((x) => x.ipoGainPct !== null)
+    .sort((a, b) => (b.ipoGainPct ?? -9999) - (a.ipoGainPct ?? -9999))
+    .slice(0, 6);
+
+  return {
+    byDay,
+    byIpo,
+    trackedCount: valid.length,
+    updatedAt: new Date().toISOString(),
+    sourceName: 'Yahoo Finance (Delayed NSE/BSE)',
+  };
+}
+
+export async function getTopGainersSnapshot(): Promise<TopGainersSnapshot> {
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.data;
+  }
+  if (inFlight) return await inFlight;
+
+  inFlight = computeTopGainers();
+  try {
+    const data = await inFlight;
+    cached = { data, expiresAt: Date.now() + CACHE_TTL_MS };
+    return data;
+  } finally {
+    inFlight = null;
+  }
+}

@@ -3,15 +3,23 @@ import { AlertTriangle, RotateCcw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   ResponsiveContainer,
-  LineChart,
-  Line,
+  AreaChart,
+  Area,
   BarChart,
   Bar,
+  Legend,
+  ReferenceDot,
+  ReferenceLine,
   XAxis,
   YAxis,
   Tooltip,
   CartesianGrid,
 } from 'recharts';
+import {
+  computeNiceScale,
+  computePriceAnalytics,
+  formatCompactAxisTick,
+} from '../../lib/chartAlgorithms';
 import type {
   GmpObservationEntry,
   ListingScenarioOutcome,
@@ -129,28 +137,102 @@ export function GmpTrendChart({
 }: {
   history: Array<{ observedAt: string; value: number | null; sourceName?: string }>;
 }) {
-  const points = history.filter((h) => h.value !== null);
+  const points = history
+    .filter((h): h is { observedAt: string; value: number; sourceName?: string } => h.value !== null)
+    .map((h) => ({
+      ...h,
+      label: formatTimestamp(h.observedAt).replace(/,\s*\d{4}/, ''),
+    }));
+  const vals = points.map((p) => p.value);
+  const scale = computeNiceScale(vals, { tickCount: 5, includeZero: false, padRatio: 0.08 });
+  const analytics = computePriceAnalytics(vals);
+  const highPt = analytics ? points[analytics.highIdx] : null;
+  const lowPt = analytics ? points[analytics.lowIdx] : null;
+
   return (
-    <Card>
+    <Card compact>
       <SectionHeader
-        title="GMP Historical Observations"
-        subtitle="Plots only actual timestamped observations — missing points are never interpolated."
+        title="GMP Observations"
+        action={
+          analytics && (
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', fontSize: 11, fontVariantNumeric: 'tabular-nums' }}>
+              <Badge tone="positive">H ₹{analytics.high.toFixed(0)}</Badge>
+              <Badge tone="negative">L ₹{analytics.low.toFixed(0)}</Badge>
+              <Badge tone="neutral">Avg ₹{analytics.mean.toFixed(0)}</Badge>
+            </div>
+          )
+        }
       />
       {points.length === 0 ? (
         <EmptyState
-          title="No historical GMP observations available"
-          description="IPOVISTA does not invent or interpolate unofficial grey market prices."
+          title="No historical GMP observations"
+          description="Only real timestamped observations are plotted."
         />
       ) : (
-        <div style={{ width: '100%', height: 250 }}>
+        <div style={{ width: '100%', height: 220 }}>
           <ResponsiveContainer>
-            <LineChart data={points} margin={{ top: 8, right: 14, left: -12, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--color-chart-grid)" vertical={false} />
-              <XAxis dataKey="observedAt" tick={{ fontSize: 10, fill: 'var(--color-text-secondary)' }} />
-              <YAxis tick={{ fontSize: 11, fill: 'var(--color-text-secondary)' }} />
-              <Tooltip contentStyle={{ background: 'var(--color-surface-elevated)', color: 'var(--color-text)', borderRadius: 10, border: '1px solid var(--color-border)', fontSize: 12 }} />
-              <Line type="linear" dataKey="value" name="GMP (₹)" stroke="var(--color-chart-secondary)" strokeWidth={2.2} connectNulls={false} />
-            </LineChart>
+            <AreaChart data={points} margin={{ top: 8, right: 6, left: 0, bottom: 0 }}>
+              <defs>
+                <linearGradient id="gmp-area-grad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--color-chart-primary)" stopOpacity={0.26} />
+                  <stop offset="96%" stopColor="var(--color-chart-primary)" stopOpacity={0.01} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="2 3" stroke="var(--color-chart-grid)" vertical={false} />
+              <XAxis
+                dataKey="label"
+                tick={{ fontSize: 10, fill: 'var(--color-text-muted)' }}
+                axisLine={false}
+                tickLine={false}
+                minTickGap={34}
+                height={20}
+              />
+              <YAxis
+                domain={scale.domain}
+                ticks={scale.ticks}
+                width={46}
+                tickFormatter={(v: number) => formatCompactAxisTick(v, 'inr')}
+                tick={{ fontSize: 10.5, fill: 'var(--color-text-muted)' }}
+                axisLine={false}
+                tickLine={false}
+              />
+              {analytics && points.length > 1 && (
+                <ReferenceLine
+                  y={analytics.mean}
+                  stroke="var(--color-highlight)"
+                  strokeDasharray="3 4"
+                  strokeWidth={1.1}
+                />
+              )}
+              <Tooltip
+                contentStyle={{
+                  background: 'var(--color-tooltip-bg)',
+                  color: 'var(--color-tooltip-text)',
+                  borderRadius: 'var(--radius-md)',
+                  border: '1px solid var(--color-tooltip-border)',
+                  fontSize: 12,
+                  padding: '7px 10px',
+                  fontVariantNumeric: 'tabular-nums',
+                }}
+                formatter={(v: number) => [formatInr(v), 'GMP']}
+              />
+              <Area
+                type="monotone"
+                dataKey="value"
+                name="GMP (₹)"
+                stroke="var(--color-chart-primary)"
+                strokeWidth={2}
+                fill="url(#gmp-area-grad)"
+                connectNulls={false}
+                activeDot={{ r: 4, fill: 'var(--color-chart-primary)', stroke: 'var(--color-surface)', strokeWidth: 2 }}
+              />
+              {highPt && highPt !== lowPt && (
+                <ReferenceDot x={highPt.label} y={highPt.value} r={3.5} fill="var(--color-positive)" stroke="var(--color-surface)" strokeWidth={1.5} />
+              )}
+              {lowPt && highPt !== lowPt && (
+                <ReferenceDot x={lowPt.label} y={lowPt.value} r={3.5} fill="var(--color-negative)" stroke="var(--color-surface)" strokeWidth={1.5} />
+              )}
+            </AreaChart>
           </ResponsiveContainer>
         </div>
       )}
@@ -226,30 +308,58 @@ export function SubscriptionCategoryChart({
     Retail: r.retail ?? 0,
     Total: r.total ?? 0,
   }));
+  const scale = computeNiceScale(
+    data.flatMap((d) => [d.QIB, d.NII, d.Retail, d.Total]),
+    { tickCount: 5, includeZero: true, padRatio: 0.06 }
+  );
 
   return (
-    <Card>
-      <SectionHeader
-        title="Category Subscription Comparison (x)"
-        subtitle="QIB, NII, Retail, and Total reported multiples."
-      />
+    <Card compact>
+      <SectionHeader title="Category Subscription (×)" />
       {data.length === 0 ? (
         <EmptyState
           title="No category-level data to chart"
-          description="Category charts populate automatically once exchange bidding snapshots are recorded."
+          description="Populates automatically once exchange bidding snapshots are recorded."
         />
       ) : (
-        <div style={{ width: '100%', height: 260 }}>
+        <div style={{ width: '100%', height: 225 }}>
           <ResponsiveContainer>
-            <BarChart data={data} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--color-chart-grid)" vertical={false} />
-              <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'var(--color-text-secondary)' }} />
-              <YAxis tick={{ fontSize: 11, fill: 'var(--color-text-secondary)' }} />
-              <Tooltip contentStyle={{ background: 'var(--color-surface-elevated)', color: 'var(--color-text)', borderRadius: 10, border: '1px solid var(--color-border)', fontSize: 12 }} />
-              <Bar dataKey="QIB" fill="var(--color-chart-primary)" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="NII" fill="var(--color-chart-secondary)" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="Retail" fill="var(--color-info)" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="Total" fill="var(--color-chart-tertiary)" radius={[4, 4, 0, 0]} />
+            <BarChart data={data} margin={{ top: 6, right: 6, left: 0, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="2 3" stroke="var(--color-chart-grid)" vertical={false} />
+              <XAxis
+                dataKey="name"
+                tick={{ fontSize: 10.5, fill: 'var(--color-text-secondary)' }}
+                axisLine={false}
+                tickLine={false}
+                height={22}
+              />
+              <YAxis
+                domain={scale.domain}
+                ticks={scale.ticks}
+                width={42}
+                tickFormatter={(v: number) => formatCompactAxisTick(v, 'mult')}
+                tick={{ fontSize: 10.5, fill: 'var(--color-text-muted)' }}
+                axisLine={false}
+                tickLine={false}
+              />
+              <Tooltip
+                cursor={{ fill: 'var(--color-surface-hover)' }}
+                formatter={(v: number) => [`${v.toFixed(2)}×`, undefined]}
+                contentStyle={{
+                  background: 'var(--color-tooltip-bg)',
+                  color: 'var(--color-tooltip-text)',
+                  borderRadius: 'var(--radius-md)',
+                  border: '1px solid var(--color-tooltip-border)',
+                  fontSize: 12,
+                  padding: '7px 10px',
+                  fontVariantNumeric: 'tabular-nums',
+                }}
+              />
+              <Legend wrapperStyle={{ fontSize: 11 }} iconSize={8} />
+              <Bar dataKey="QIB" fill="var(--color-chart-primary)" radius={[3, 3, 0, 0]} maxBarSize={26} />
+              <Bar dataKey="NII" fill="var(--color-chart-secondary)" radius={[3, 3, 0, 0]} maxBarSize={26} />
+              <Bar dataKey="Retail" fill="var(--color-info)" radius={[3, 3, 0, 0]} maxBarSize={26} />
+              <Bar dataKey="Total" fill="var(--color-chart-tertiary)" radius={[3, 3, 0, 0]} maxBarSize={26} />
             </BarChart>
           </ResponsiveContainer>
         </div>
