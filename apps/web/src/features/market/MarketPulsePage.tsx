@@ -1,12 +1,19 @@
+import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, CalendarDays, Radio, RefreshCw } from 'lucide-react';
+import { ArrowRight, CalendarDays, Radio, RefreshCw, Search } from 'lucide-react';
 import { ROUTE_PATHS } from '@ipovista/config';
 import { fetchIpoList, fetchMarketOverview } from '../../services/ipoService';
 import { formatCrore, formatDateShort, formatPriceBand } from '../../lib/format';
-import { Badge, Button, Card, DataTable, EmptyState, ErrorState, PageHeader, Skeleton, StatDisplay } from '../../components/ui';
+import { Badge, Button, Card, DataTable, EmptyState, ErrorState, Input, PageHeader, Skeleton, StatDisplay } from '../../components/ui';
+import { LiveStockChartCard } from '../../components/market/LiveStockChartCard';
+
+const QUICK_SYMBOLS = ['ANJALILAB', 'KITEX', 'LALBABA', 'ATOMBERG'];
 
 export function MarketPulsePage() {
+  const [quoteInput, setQuoteInput] = useState('KITEX');
+  const [activeSymbol, setActiveSymbol] = useState('KITEX');
+
   const overviewQuery = useQuery({
     queryKey: ['market-overview'],
     queryFn: () => fetchMarketOverview(),
@@ -15,6 +22,12 @@ export function MarketPulsePage() {
     queryKey: ['market-pulse-ipos'],
     queryFn: () => fetchIpoList({ page: 1, limit: 50, sortBy: 'openDate', sortOrder: 'desc' }),
   });
+
+  const handleQuoteSearch = (e: FormEvent) => {
+    e.preventDefault();
+    const cleaned = quoteInput.trim();
+    if (cleaned) setActiveSymbol(cleaned);
+  };
 
   const ov = overviewQuery.data?.data;
   const ipos = listQuery.data?.data ?? [];
@@ -32,10 +45,9 @@ export function MarketPulsePage() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
       <PageHeader
         title="Market Pulse"
-        description="Snapshot of Indian IPO activity, pipeline counts, and subscription status."
         actions={
           <Button
             variant="secondary"
@@ -52,11 +64,60 @@ export function MarketPulsePage() {
         }
       />
 
+      {/* Live NSE/BSE Quote Lookup */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <form
+          onSubmit={handleQuoteSearch}
+          style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}
+        >
+          <div style={{ flex: 1, minWidth: 'min(100%, 220px)', maxWidth: 360 }}>
+            <Input
+              aria-label="Stock symbol or company name"
+              value={quoteInput}
+              onChange={(e) => setQuoteInput(e.target.value)}
+              placeholder="Enter NSE/BSE symbol (e.g. KITEX, ANJALILAB, TCS)"
+            />
+          </div>
+          <Button type="submit" variant="primary" size="sm" leftIcon={<Search size={13} />}>
+            Load Chart
+          </Button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {QUICK_SYMBOLS.map((sym) => (
+              <button
+                key={sym}
+                type="button"
+                onClick={() => {
+                  setQuoteInput(sym);
+                  setActiveSymbol(sym);
+                }}
+                style={{
+                  border: `1px solid ${activeSymbol.toUpperCase() === sym ? 'var(--color-accent-border)' : 'var(--color-border)'}`,
+                  background: activeSymbol.toUpperCase() === sym ? 'var(--color-accent-light)' : 'var(--color-surface)',
+                  color: activeSymbol.toUpperCase() === sym ? 'var(--color-accent)' : 'var(--color-text-secondary)',
+                  borderRadius: 'var(--radius-full)',
+                  padding: '5px 10px',
+                  fontSize: 11.5,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                {sym}
+              </button>
+            ))}
+          </div>
+        </form>
+
+        <LiveStockChartCard
+          symbol={activeSymbol}
+          companyName={activeSymbol.toUpperCase()}
+        />
+      </div>
+
       {overviewQuery.isLoading || !ov ? (
         <Skeleton height={110} />
       ) : (
         <>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 145px), 1fr))', gap: 10 }}>
             <Card compact>
               <StatDisplay label="Open IPOs" value={ov.counts.open} tone={ov.counts.open > 0 ? 'positive' : 'default'} />
             </Card>

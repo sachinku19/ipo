@@ -53,6 +53,7 @@ import {
   AiAnalysisTeaserCard,
   AiDeepAnalysisSection,
 } from '../components/AiDeepAnalysisSection';
+import { LiveStockChartCard } from '../../../components/market/LiveStockChartCard';
 import styles from './IpoDetailPage.module.css';
 
 const TABS = [
@@ -247,6 +248,15 @@ export function IpoDetailPage() {
 
       {activeTab === 'overview' && (
         <div className={styles.stack}>
+          {ipo.status === 'LISTED' && (
+            <LiveStockChartCard
+              symbol={ipo.symbol}
+              companyName={ipo.companyName}
+              exchangeHint={ipo.exchange}
+              issuePrice={ipo.priceBand?.high ?? null}
+              hideWhenUnavailable
+            />
+          )}
           <IpoSummary ipo={ipo} structure={structureQuery.data?.data} />
           <AiAnalysisTeaserCard
             slug={ipo.slug}
