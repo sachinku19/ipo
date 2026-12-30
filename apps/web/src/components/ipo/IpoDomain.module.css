@@ -1,13 +1,13 @@
 .identity {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   min-width: 0;
 }
 
 .avatar {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: var(--radius-md);
   background: var(--color-surface-secondary);
   border: 1px solid var(--color-border);
@@ -32,7 +32,7 @@
   background: #FFFFFF;
   border-color: rgba(255, 255, 255, 0.16);
   padding: 4px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
 }
 
 :global([data-theme='light']) .avatarLogo {
@@ -45,10 +45,10 @@
 }
 
 .name {
-  font-weight: 600;
+  font-weight: 650;
   color: var(--color-text);
   font-size: var(--text-secondary);
-  line-height: 1.3;
+  line-height: 1.28;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -59,7 +59,7 @@
 }
 
 .meta {
-  font-size: var(--text-meta);
+  font-size: 11.5px;
   color: var(--color-text-secondary);
   white-space: nowrap;
   overflow: hidden;
@@ -68,48 +68,157 @@
 
 .priceBand {
   font-variant-numeric: tabular-nums;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--color-text);
   white-space: nowrap;
+}
+
+/* Signature Tinted Header Band (matches crisp institutional reference) */
+.ipoCardShell {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cardHeaderBand {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-secondary);
+  border: 1px solid var(--color-border);
+}
+
+.cardHeaderRight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Solid vibrant Open pill */
+.statusSolidOpen {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: var(--radius-full);
+  font-size: 11.5px;
+  font-weight: 650;
+  background: var(--color-positive);
+  color: #FFFFFF;
+  white-space: nowrap;
+}
+
+:global([data-theme='dark']) .statusSolidOpen {
+  color: #0B1612;
+}
+
+/* 4-column metric strip with clean vertical hairline dividers */
+.cardGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 4px 4px 2px;
+}
+
+.metricCell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 2px 14px;
+  border-right: 1px solid var(--color-border);
+  min-width: 0;
+}
+
+.metricCell:first-child {
+  padding-left: 6px;
+}
+
+.metricCell:last-child {
+  border-right: none;
+  padding-right: 6px;
+}
+
+.metricLabel {
+  font-size: 11.5px;
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+.metricVal {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Bottom Timeline Bar + View Details CTA */
+.cardBottomBar {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .timeline {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
-  gap: 10px;
+  gap: 8px;
+  flex: 1 1 420px;
 }
 
 .timelineStep {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   padding: 8px 10px;
   border-radius: var(--radius-md);
-  background: var(--color-bg);
+  background: var(--color-surface-secondary);
   border: 1px solid var(--color-border);
+  min-width: 0;
+}
+
+.timelineIcon {
+  color: var(--color-text-muted);
+  flex-shrink: 0;
 }
 
 .timelineLabel {
   font-size: 10.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--color-text-muted);
-  font-weight: 600;
+  font-weight: 500;
+  line-height: 1.2;
 }
 
 .timelineDate {
   margin-top: 2px;
-  font-size: var(--text-caption);
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 650;
   color: var(--color-text);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ctaWrap {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
 }
 
 .subBox {
   display: inline-flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 5px;
 }
 
 .subValue {
-  font-weight: 600;
+  font-weight: 650;
   font-variant-numeric: tabular-nums;
   color: var(--color-accent);
 }
@@ -135,7 +244,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 10px;
+  padding: 5px 10px;
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border-strong);
   background: var(--color-surface);
@@ -174,49 +283,33 @@
   animation: ipovista-watch-pop 190ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.cardGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  gap: 12px;
-  margin-top: 14px;
-}
-
-.metricLabel {
-  font-size: var(--text-meta);
-  color: var(--color-text-secondary);
-}
-
-.metricVal {
-  margin-top: 2px;
-  font-size: var(--text-secondary);
-  font-weight: 600;
-  color: var(--color-text);
-  font-variant-numeric: tabular-nums;
-}
-
+/* Mobile List Card (matches same crisp tinted header language) */
 .listItem {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  padding: 14px;
+  padding: 10px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .listItemTop {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-secondary);
+  border: 1px solid var(--color-border);
 }
 
 .listItemMetrics {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  padding: 10px 0;
-  border-top: 1px solid var(--color-border);
+  gap: 8px 12px;
+  padding: 2px 4px 8px;
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -226,24 +319,38 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
+  padding: 0 2px;
+}
+
+@media (max-width: 780px) {
+  .cardGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 0;
+  }
+  .metricCell:nth-child(2n) {
+    border-right: none;
+  }
+  .ctaWrap {
+    width: 100%;
+  }
+  .ctaWrap a,
+  .ctaWrap button {
+    width: 100%;
+  }
 }
 
 @media (max-width: 640px) {
   .timeline {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 6px;
   }
   .timelineStep {
-    padding: 9px 10px;
+    padding: 7px 8px;
+    gap: 6px;
   }
   .watchBtn {
-    min-height: 36px;
-    padding: 7px 12px;
-  }
-  .listItem {
-    padding: 13px;
-    gap: 10px;
-    border-radius: var(--radius-lg);
+    min-height: 34px;
+    padding: 6px 10px;
   }
   .name {
     white-space: normal;

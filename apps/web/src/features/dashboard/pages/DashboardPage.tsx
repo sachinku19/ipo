@@ -185,7 +185,7 @@ export function DashboardPage() {
         )}
       </section>
 
-      {/* D. Market Overview + E. Historical Performance Chart */}
+      {/* D. Historical Performance Chart + Live Top Gainers (replaced developer Market Overview) */}
       <div className={styles.twoCol}>
         <Card>
           <SectionHeader
@@ -221,46 +221,8 @@ export function DashboardPage() {
           )}
         </Card>
 
-        <Card>
-          <SectionHeader
-            title="Market Overview"
-            subtitle="Current source availability & verified activity."
-          />
-          <div>
-            <div className={styles.marketRow}>
-              <span>Official IPO feed</span>
-              <Badge tone={officialAvailable ? 'positive' : 'neutral'}>
-                {overview?.availability.ipoData ?? 'UNAVAILABLE'}
-              </Badge>
-            </div>
-            <div className={styles.marketRow}>
-              <span>Subscription snapshots</span>
-              <Badge tone={overview?.availability.subscriptionData === 'AVAILABLE' ? 'highlight' : 'neutral'}>
-                {overview?.availability.subscriptionData ?? 'UNAVAILABLE'}
-              </Badge>
-            </div>
-            <div className={styles.marketRow}>
-              <span>GMP tracker</span>
-              <Badge tone="neutral">{overview?.availability.gmpData ?? 'RESTRICTED'}</Badge>
-            </div>
-            <div className={styles.marketRow}>
-              <span>Python analytics engine</span>
-              <Badge tone={overview?.availability.analyticsService === 'ONLINE' ? 'positive' : 'highlight'}>
-                {overview?.availability.analyticsService ?? 'UNKNOWN'}
-              </Badge>
-            </div>
-            <div className={styles.marketRow}>
-              <span>Tracked official open / upcoming</span>
-              <span className="tabular-nums" style={{ fontWeight: 600 }}>
-                {officialAvailable ? `${overview!.counts.open} / ${overview!.counts.upcoming}` : '—'}
-              </span>
-            </div>
-          </div>
-        </Card>
+        <TopGainersCard maxRows={4} />
       </div>
-
-      {/* C. Top Profit Gainers (live delayed NSE/BSE tracking) */}
-      <TopGainersCard />
 
       {/* F. Latest IPO Activity */}
       <Card>

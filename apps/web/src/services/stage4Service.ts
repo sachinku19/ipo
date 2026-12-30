@@ -266,15 +266,34 @@ export function fetchGmpDetail(slug: string, signal?: AbortSignal) {
 }
 
 export function fetchSubscriptionList(
-  params: { search?: string; category?: string; sortBy?: string; sortOrder?: string } = {},
+  params: { search?: string; category?: string; status?: string; sortBy?: string; sortOrder?: string; limit?: number } = {},
   signal?: AbortSignal
 ) {
   const qs = new URLSearchParams();
   if (params.search) qs.set('search', params.search);
   if (params.category && params.category !== 'ALL') qs.set('category', params.category);
+  if (params.status && params.status !== 'ALL') qs.set('status', params.status);
   if (params.sortBy) qs.set('sortBy', params.sortBy);
   if (params.sortOrder) qs.set('sortOrder', params.sortOrder);
+  if (params.limit) qs.set('limit', String(params.limit));
   return gmpFetch<SubscriptionSnapshotRecord[]>('GET', `/subscription${qs.toString() ? `?${qs.toString()}` : ''}`, undefined, signal);
+}
+
+export async function refreshLiveSubscriptions(): Promise<{
+  syncedCount: number;
+  totalTracked: number;
+  openCount: number;
+  liveFetchedAt: string | null;
+}> {
+  const res = await fetch(`${API_CONFIG.baseUrl}/subscription/refresh`, {
+    method: 'POST',
+    headers: { Accept: 'application/json' },
+  });
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json?.success) {
+    throw new Error(json?.error?.message ?? 'Failed to refresh live subscriptions.');
+  }
+  return json.data;
 }
 
 export function computeListingScenarioLocal(

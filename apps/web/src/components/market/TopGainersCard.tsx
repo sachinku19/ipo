@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { ArrowDown, ArrowRight, ArrowUp, RefreshCw } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp } from 'lucide-react';
 import { apiGet } from '../../lib/apiClient';
 import { buildSmoothSparkline } from '../../lib/chartAlgorithms';
 import { formatTimestamp } from '../../lib/format';
 import { IpoCompanyLogo } from '../ipo';
-import { Button, Card, Skeleton } from '../ui';
+import { Card, Skeleton } from '../ui';
 
 interface TopGainerEntry {
   slug: string;
@@ -66,7 +66,7 @@ function fmtPrice(v: number): string {
   return `₹${v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-export function TopGainersCard() {
+export function TopGainersCard({ maxRows }: { maxRows?: number } = {}) {
   const [mode, setMode] = useState<'ipo' | 'day'>('ipo');
 
   const query = useQuery({
@@ -78,7 +78,8 @@ export function TopGainersCard() {
   });
 
   const snap = query.data?.data;
-  const rows = mode === 'ipo' ? (snap?.byIpo ?? []) : (snap?.byDay ?? []);
+  const allRows = mode === 'ipo' ? (snap?.byIpo ?? []) : (snap?.byDay ?? []);
+  const rows = maxRows ? allRows.slice(0, maxRows) : allRows;
 
   return (
     <Card>
@@ -88,83 +89,44 @@ export function TopGainersCard() {
           alignItems: 'center',
           justifyContent: 'space-between',
           flexWrap: 'wrap',
-          gap: 10,
-          marginBottom: 10,
+          gap: 8,
+          paddingBottom: 8,
+          marginBottom: 4,
+          borderBottom: '1px solid var(--color-border)',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <span style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-section)', fontWeight: 600, color: 'var(--color-text)' }}>
-            Top Profit Gainers
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
+          <span style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-section)', fontWeight: 700, color: 'var(--color-text)' }}>
+            Top Gainers
           </span>
-          <span
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5,
-              padding: '2px 8px',
-              borderRadius: 'var(--radius-full)',
-              fontSize: 10.5,
-              fontWeight: 600,
-              background: 'var(--color-positive-soft)',
-              color: 'var(--color-positive)',
-            }}
-          >
-            <span
-              style={{
-                width: 6,
-                height: 6,
-                borderRadius: '999px',
-                background: 'var(--color-positive)',
-              }}
-            />
-            LIVE
+          <span style={{ fontSize: 12, color: 'var(--color-text-secondary)', fontWeight: 500 }}>
+            ({mode === 'ipo' ? 'Since IPO' : 'Today'})
           </span>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-          <div
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <button
+            type="button"
+            onClick={() => setMode((m) => (m === 'ipo' ? 'day' : 'ipo'))}
             style={{
-              display: 'inline-flex',
-              padding: 2,
-              borderRadius: 'var(--radius-md)',
-              background: 'var(--color-surface-secondary)',
               border: '1px solid var(--color-border)',
+              background: 'var(--color-surface-secondary)',
+              borderRadius: 'var(--radius-sm)',
+              padding: '3px 8px',
+              fontSize: 11,
+              fontWeight: 600,
+              color: 'var(--color-text-secondary)',
+              cursor: 'pointer',
             }}
           >
-            {(
-              [
-                ['ipo', 'Since IPO'],
-                ['day', 'Today'],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setMode(key)}
-                style={{
-                  border: 'none',
-                  borderRadius: 'var(--radius-sm)',
-                  padding: '4px 10px',
-                  fontSize: 11.5,
-                  fontWeight: mode === key ? 600 : 500,
-                  background: mode === key ? 'var(--color-surface)' : 'transparent',
-                  color: mode === key ? 'var(--color-text)' : 'var(--color-text-secondary)',
-                  boxShadow: mode === key ? 'var(--shadow-xs)' : 'none',
-                  cursor: 'pointer',
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            loading={query.isFetching}
-            leftIcon={<RefreshCw size={12} />}
-            onClick={() => void query.refetch()}
-            aria-label="Refresh live gainers"
-          />
+            {mode === 'ipo' ? 'Today' : 'Since IPO'}
+          </button>
+          <Link
+            to="/market-pulse"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 12, color: 'var(--color-accent)', fontWeight: 600, whiteSpace: 'nowrap' }}
+          >
+            View All <ArrowRight size={12} />
+          </Link>
         </div>
       </div>
 

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowUpDown, RefreshCw, SlidersHorizontal, X } from 'lucide-react';
+import { ArrowUpDown, LayoutList, Layers, RefreshCw, SlidersHorizontal, X } from 'lucide-react';
+import type { IpoRecord } from '@ipovista/shared-types';
 import { ROUTE_PATHS } from '@ipovista/config';
 import { fetchIpoList } from '../../../services/ipoService';
 import { useDebounce } from '../../../hooks/useDebounce';
@@ -21,7 +22,6 @@ import {
   Skeleton,
 } from '../../../components/ui';
 import {
-  DataFreshnessIndicator,
   IpoCategoryBadge,
   IpoCompanyIdentity,
   IpoListItem,
@@ -32,17 +32,26 @@ import {
 } from '../../../components/ipo';
 import styles from './IpoExplorerPage.module.css';
 
-const STATUS_TABS = [
-  { id: 'ALL', label: 'All IPOs', countKey: 'all' as const },
-  { id: 'UPCOMING', label: 'Upcoming', countKey: 'upcoming' as const },
-  { id: 'OPEN', label: 'Open', countKey: 'open' as const },
-  { id: 'CLOSED', label: 'Closed', countKey: 'closed' as const },
-  { id: 'LISTED', label: 'Listed', countKey: 'listed' as const },
+const STATUS_TILES = [
+  { id: 'ALL', label: 'All IPOs', sub: 'Full pipeline', countKey: 'all' as const, dotClass: styles.dotAll },
+  { id: 'OPEN', label: 'Open', sub: 'Bidding live', countKey: 'open' as const, dotClass: styles.dotOpen },
+  { id: 'UPCOMING', label: 'Upcoming', sub: 'Unlisted soon', countKey: 'upcoming' as const, dotClass: styles.dotUpcoming },
+  { id: 'CLOSED', label: 'Closed', sub: 'Unlisted / Allot', countKey: 'closed' as const, dotClass: styles.dotClosed },
+  { id: 'LISTED', label: 'Listed', sub: 'Trading NSE/BSE', countKey: 'listed' as const, dotClass: styles.dotListed },
 ];
+
+interface GroupedSection {
+  key: string;
+  title: string;
+  subtitle: string;
+  accentColor: string;
+  rows: IpoRecord[];
+}
 
 export function IpoExplorerPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [viewMode, setViewMode] = useState<'grouped' | 'table'>('grouped');
   const [searchInput, setSearchInput] = useState(searchParams.get('search') ?? '');
   const debouncedSearch = useDebounce(searchInput, 300);
   const watchlist = useLocalWatchlist();
@@ -78,6 +87,8 @@ export function IpoExplorerPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch]);
 
+  const useGrouped = viewMode === 'grouped' && status === 'ALL';
+
   const queryParams = useMemo(
     () => ({
       status,
@@ -92,8 +103,8 @@ export function IpoExplorerPage() {
       listingDateTo: listingDateTo || undefined,
       sortBy,
       sortOrder,
-      page,
-      limit: 12,
+      page: useGrouped ? 1 : page,
+      limit: useGrouped ? 50 : 18,
     }),
     [
       status,
@@ -109,6 +120,7 @@ export function IpoExplorerPage() {
       sortBy,
       sortOrder,
       page,
+      useGrouped,
     ]
   );
 
@@ -122,7 +134,26 @@ export function IpoExplorerPage() {
   const items = data?.data ?? [];
   const pagination = data?.meta?.pagination;
   const tabCounts = data?.meta?.tabCounts;
-  const includesDevFixtures = Boolean(data?.meta?.includesDevelopmentFixtures);
+
+  const groupedSections: GroupedSection[] = useMemo(() => {
+    if (!useGrouped) return [];
+    const open = items.filter((i) => i.status === 'OPEN');
+    const upcoming = items.filter((i) => i.status === 'UPCOMING' || i.status === 'ANNOUNCED');
+    const unlistedClosed = items.filter((i) => i.status === 'CLOSED' || i.status === 'ALLOTTED');
+    const listed = items.filter((i) => i.status === 'LISTED');
+    const withdrawn = items.filter((i) => i.status === 'WITHDRAWN');
+
+    const sections: GroupedSection[] = [
+      { key: 'open', title: 'Open Now', subtitle: 'Bidding active today', accentColor: 'var(--color-positive)', rows: open },
+      { key: 'upcoming', title: 'Upcoming (Unlisted)', subtitle: 'Opening soon', accentColor: 'var(--color-highlight)', rows: upcoming },
+      { key: 'closed', title: 'Closed & Allotted (Unlisted)', subtitle: 'Awaiting listing debut', accentColor: 'var(--color-negative)', rows: unlistedClosed },
+      { key: 'listed', title: 'Listed on NSE / BSE', subtitle: 'Live secondary market trading', accentColor: 'var(--color-text-muted)', rows: listed },
+    ];
+    if (withdrawn.length > 0) {
+      sections.push({ key: 'withdrawn', title: 'Withdrawn', subtitle: 'Issue withdrawn', accentColor: 'var(--color-negative)', rows: withdrawn });
+    }
+    return sections.filter((s) => s.rows.length > 0);
+  }, [items, useGrouped]);
 
   const toggleSort = (col: string) => {
     if (sortBy === col) {
@@ -147,6 +178,77 @@ export function IpoExplorerPage() {
   if (listingDateFrom) appliedChips.push({ label: `Listing ≥ ${listingDateFrom}`, clear: () => updateParam({ listingDateFrom: null }) });
   if (listingDateTo) appliedChips.push({ label: `Listing ≤ ${listingDateTo}`, clear: () => updateParam({ listingDateTo: null }) });
 
+  const renderTableBlock = (rows: IpoRecord[]) => (
+    <div className={styles.tableWrap}>
+      <table className={styles.table}>
+        <thead>
+          <tr>
+            <th>
+              <button type="button" className={styles.sortHeader} onClick={() => toggleSort('companyName')}>
+                Company <ArrowUpDown size={11} />
+              </button>
+            </th>
+            <th>Category</th>
+            <th>Price Band</th>
+            <th>Lot</th>
+            <th>
+              <button type="button" className={styles.sortHeader} onClick={() => toggleSort('issueSize')}>
+                Issue Size <ArrowUpDown size={11} />
+              </button>
+            </th>
+            <th>
+              <button type="button" className={styles.sortHeader} onClick={() => toggleSort('openDate')}>
+                Open <ArrowUpDown size={11} />
+              </button>
+            </th>
+            <th>
+              <button type="button" className={styles.sortHeader} onClick={() => toggleSort('closeDate')}>
+                Close <ArrowUpDown size={11} />
+              </button>
+            </th>
+            <th>Subscription</th>
+            <th>Status</th>
+            <th style={{ textAlign: 'right' }}>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((ipo) => (
+            <tr key={ipo.id}>
+              <td>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                  <IpoCompanyIdentity ipo={ipo} />
+                  {ipo.isDevelopmentFixture && (
+                    <div><Badge tone="highlight">Dev Fixture</Badge></div>
+                  )}
+                </div>
+              </td>
+              <td className={styles.nowrap}><IpoCategoryBadge category={ipo.category} /></td>
+              <td className={styles.nowrap}><IpoPriceBand priceBand={ipo.priceBand} /></td>
+              <td className={`tabular-nums ${styles.nowrap}`}>{formatLotSize(ipo.lotSize)}</td>
+              <td className={`tabular-nums ${styles.nowrap}`}>{formatCrore(ipo.issueSize)}</td>
+              <td className={`tabular-nums ${styles.nowrap}`}>{formatDateShort(ipo.openDate)}</td>
+              <td className={`tabular-nums ${styles.nowrap}`}>{formatDateShort(ipo.closeDate)}</td>
+              <td className={styles.nowrap}><IpoSubscriptionSummary subscription={ipo.subscriptionSummary} /></td>
+              <td className={styles.nowrap}><IpoStatusBadge status={ipo.status} /></td>
+              <td className={styles.nowrap} style={{ textAlign: 'right' }}>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <IpoWatchlistButton
+                    saved={watchlist.isSaved(ipo.slug)}
+                    onToggle={() => watchlist.toggle(ipo.slug, ipo.companyName)}
+                    compact
+                  />
+                  <Link to={`/ipos/${ipo.slug}`}>
+                    <Button variant="secondary" size="sm">View</Button>
+                  </Link>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+
   return (
     <motion.div
       className={styles.stack}
@@ -156,7 +258,6 @@ export function IpoExplorerPage() {
     >
       <PageHeader
         title="IPO Explorer"
-        description="Discover, track, and compare Indian IPOs."
         breadcrumb={[{ label: 'Dashboard', to: ROUTE_PATHS.overview }, { label: 'IPO Explorer' }]}
         actions={
           <Button
@@ -171,22 +272,26 @@ export function IpoExplorerPage() {
         }
       />
 
-      {/* Status tabs with dynamic counts */}
-      <div className={styles.tabsRow} role="tablist" aria-label="IPO status tabs">
-        {STATUS_TABS.map((tab) => {
-          const active = status === tab.id;
-          const count = tabCounts?.[tab.countKey] ?? 0;
+      {/* Interactive Status Tile Bar */}
+      <div className={styles.tileGrid} role="tablist" aria-label="Filter IPOs by lifecycle status">
+        {STATUS_TILES.map((tile) => {
+          const active = status === tile.id;
+          const count = tabCounts?.[tile.countKey] ?? 0;
           return (
             <button
-              key={tab.id}
+              key={tile.id}
               type="button"
               role="tab"
               aria-selected={active}
-              className={`${styles.tabBtn} ${active ? styles.tabBtnActive : ''}`}
-              onClick={() => updateParam({ status: tab.id })}
+              className={`${styles.tile} ${active ? styles.tileActive : ''}`}
+              onClick={() => updateParam({ status: tile.id })}
             >
-              <span>{tab.label}</span>
-              <span className={`${styles.tabCount} ${active ? styles.tabCountActive : ''}`}>{count}</span>
+              <div className={styles.tileTop}>
+                <span className={`${styles.dot} ${tile.dotClass}`} aria-hidden="true" />
+                <span>{tile.label}</span>
+              </div>
+              <div className={styles.tileCount}>{count}</div>
+              <div className={styles.tileSub}>{tile.sub}</div>
             </button>
           );
         })}
@@ -198,7 +303,7 @@ export function IpoExplorerPage() {
           <SearchInput
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Search company, symbol, exchange..."
+            placeholder="Search company, symbol, exchange…"
             aria-label="Search IPOs"
           />
         </div>
@@ -215,6 +320,27 @@ export function IpoExplorerPage() {
             </button>
           ))}
         </div>
+
+        {status === 'ALL' && (
+          <div className={styles.categoryGroup} role="group" aria-label="Layout view">
+            <button
+              type="button"
+              className={`${styles.catBtn} ${viewMode === 'grouped' ? styles.catBtnActive : ''}`}
+              onClick={() => setViewMode('grouped')}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+            >
+              <Layers size={13} /> Grouped
+            </button>
+            <button
+              type="button"
+              className={`${styles.catBtn} ${viewMode === 'table' ? styles.catBtnActive : ''}`}
+              onClick={() => setViewMode('table')}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+            >
+              <LayoutList size={13} /> Table
+            </button>
+          </div>
+        )}
 
         <Button
           variant={showAdvanced ? 'primary' : 'secondary'}
@@ -247,50 +373,12 @@ export function IpoExplorerPage() {
                 { value: 'BSE', label: 'BSE' },
               ]}
             />
-            <Input
-              label="Min Price (₹)"
-              type="number"
-              min={0}
-              value={minPrice}
-              onChange={(e) => updateParam({ minPrice: e.target.value || null })}
-              placeholder="e.g. 100"
-            />
-            <Input
-              label="Max Price (₹)"
-              type="number"
-              min={0}
-              value={maxPrice}
-              onChange={(e) => updateParam({ maxPrice: e.target.value || null })}
-              placeholder="e.g. 1000"
-            />
-            <Input
-              label="Min Issue (₹ Cr)"
-              type="number"
-              min={0}
-              value={minIssueSize}
-              onChange={(e) => updateParam({ minIssueSize: e.target.value || null })}
-              placeholder="e.g. 200"
-            />
-            <Input
-              label="Max Issue (₹ Cr)"
-              type="number"
-              min={0}
-              value={maxIssueSize}
-              onChange={(e) => updateParam({ maxIssueSize: e.target.value || null })}
-              placeholder="e.g. 5000"
-            />
-            <Input
-              label="Listing From"
-              type="date"
-              value={listingDateFrom}
-              onChange={(e) => updateParam({ listingDateFrom: e.target.value || null })}
-            />
-            <Input
-              label="Listing To"
-              type="date"
-              value={listingDateTo}
-              onChange={(e) => updateParam({ listingDateTo: e.target.value || null })}
-            />
+            <Input label="Min Price (₹)" type="number" min={0} value={minPrice} onChange={(e) => updateParam({ minPrice: e.target.value || null })} placeholder="e.g. 100" />
+            <Input label="Max Price (₹)" type="number" min={0} value={maxPrice} onChange={(e) => updateParam({ maxPrice: e.target.value || null })} placeholder="e.g. 1000" />
+            <Input label="Min Issue (₹ Cr)" type="number" min={0} value={minIssueSize} onChange={(e) => updateParam({ minIssueSize: e.target.value || null })} placeholder="e.g. 200" />
+            <Input label="Max Issue (₹ Cr)" type="number" min={0} value={maxIssueSize} onChange={(e) => updateParam({ maxIssueSize: e.target.value || null })} placeholder="e.g. 5000" />
+            <Input label="Listing From" type="date" value={listingDateFrom} onChange={(e) => updateParam({ listingDateFrom: e.target.value || null })} />
+            <Input label="Listing To" type="date" value={listingDateTo} onChange={(e) => updateParam({ listingDateTo: e.target.value || null })} />
             <Select
               label="Sort By"
               value={sortBy}
@@ -333,105 +421,52 @@ export function IpoExplorerPage() {
         <EmptyState
           title="No IPOs match your filters"
           description={data?.meta?.notice ?? 'Try clearing filters or broadening your search term.'}
-          action={
-            <Button variant="secondary" size="sm" onClick={clearAllFilters}>
-              Reset filters
-            </Button>
-          }
+          action={<Button variant="secondary" size="sm" onClick={clearAllFilters}>Reset filters</Button>}
         />
+      ) : useGrouped ? (
+        <div className={styles.groupsStack}>
+          {groupedSections.map((sec) => (
+            <section key={sec.key} aria-label={sec.title}>
+              <div className={styles.groupHeader}>
+                <div className={styles.groupTitleWrap}>
+                  <span className={styles.groupBar} style={{ background: sec.accentColor }} aria-hidden="true" />
+                  <span className={styles.groupTitle}>{sec.title}</span>
+                  <span className={styles.groupCount}>{sec.rows.length}</span>
+                </div>
+                <span className={styles.groupSubtitle}>{sec.subtitle}</span>
+              </div>
+
+              <Card compact className={styles.desktopTable}>
+                {renderTableBlock(sec.rows)}
+              </Card>
+
+              <div className={styles.mobileList}>
+                {sec.rows.map((ipo) => (
+                  <IpoListItem
+                    key={ipo.id}
+                    ipo={ipo}
+                    saved={watchlist.isSaved(ipo.slug)}
+                    onToggleWatchlist={() => watchlist.toggle(ipo.slug, ipo.companyName)}
+                  />
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
       ) : (
         <>
-          {/* Desktop table */}
           <Card compact className={styles.desktopTable}>
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>
-                      <button type="button" className={styles.sortHeader} onClick={() => toggleSort('companyName')}>
-                        Company <ArrowUpDown size={11} />
-                      </button>
-                    </th>
-                    <th>Category</th>
-                    <th>Price Band</th>
-                    <th>Lot Size</th>
-                    <th>
-                      <button type="button" className={styles.sortHeader} onClick={() => toggleSort('issueSize')}>
-                        Issue Size <ArrowUpDown size={11} />
-                      </button>
-                    </th>
-                    <th>
-                      <button type="button" className={styles.sortHeader} onClick={() => toggleSort('openDate')}>
-                        Open <ArrowUpDown size={11} />
-                      </button>
-                    </th>
-                    <th>
-                      <button type="button" className={styles.sortHeader} onClick={() => toggleSort('closeDate')}>
-                        Close <ArrowUpDown size={11} />
-                      </button>
-                    </th>
-                    <th>Subscription</th>
-                    <th>Status</th>
-                    <th style={{ textAlign: 'right' }}>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((ipo) => (
-                    <tr key={ipo.id}>
-                      <td>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                          <IpoCompanyIdentity ipo={ipo} />
-                          {ipo.isDevelopmentFixture && (
-                            <div><Badge tone="highlight">Dev Fixture • Reported</Badge></div>
-                          )}
-                        </div>
-                      </td>
-                      <td><IpoCategoryBadge category={ipo.category} /></td>
-                      <td><IpoPriceBand priceBand={ipo.priceBand} /></td>
-                      <td className="tabular-nums">{formatLotSize(ipo.lotSize)}</td>
-                      <td className="tabular-nums">{formatCrore(ipo.issueSize)}</td>
-                      <td className="tabular-nums">{formatDateShort(ipo.openDate)}</td>
-                      <td className="tabular-nums">{formatDateShort(ipo.closeDate)}</td>
-                      <td><IpoSubscriptionSummary subscription={ipo.subscriptionSummary} /></td>
-                      <td><IpoStatusBadge status={ipo.status} /></td>
-                      <td style={{ textAlign: 'right' }}>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                          <IpoWatchlistButton
-                            saved={watchlist.isSaved(ipo.slug)}
-                            onToggle={() => watchlist.toggle(ipo.slug, ipo.companyName)}
-                            compact
-                          />
-                          <Link to={`/ipos/${ipo.slug}`}>
-                            <Button variant="secondary" size="sm">View</Button>
-                          </Link>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {pagination && (
+            {renderTableBlock(items)}
+            {pagination && pagination.totalPages > 1 && (
               <div className={styles.pagination}>
                 <span>
-                  Page {pagination.page} of {Math.max(1, pagination.totalPages)} • {pagination.total} record{pagination.total === 1 ? '' : 's'}
+                  Page {pagination.page} of {pagination.totalPages} • {pagination.total} record{pagination.total === 1 ? '' : 's'}
                 </span>
                 <div style={{ display: 'flex', gap: 6 }}>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={page <= 1}
-                    onClick={() => updateParam({ page: String(page - 1) }, false)}
-                  >
+                  <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => updateParam({ page: String(page - 1) }, false)}>
                     Previous
                   </Button>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={page >= pagination.totalPages}
-                    onClick={() => updateParam({ page: String(page + 1) }, false)}
-                  >
+                  <Button variant="secondary" size="sm" disabled={page >= pagination.totalPages} onClick={() => updateParam({ page: String(page + 1) }, false)}>
                     Next
                   </Button>
                 </div>
@@ -439,7 +474,6 @@ export function IpoExplorerPage() {
             )}
           </Card>
 
-          {/* Mobile card list (zero horizontal page overflow) */}
           <div className={styles.mobileList}>
             {items.map((ipo) => (
               <IpoListItem
