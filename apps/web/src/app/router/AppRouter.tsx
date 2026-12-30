@@ -129,6 +129,21 @@ const OnboardingPage = lazy(() =>
 const IntelligenceDashboardPage = lazy(() =>
   import('../../features/intelligence/IntelligencePages').then((m) => ({ default: m.IntelligenceDashboardPage }))
 );
+const InstitutionalIntelligencePage = lazy(() =>
+  import('../../features/institutional/InstitutionalIntelligencePage').then((m) => ({
+    default: m.InstitutionalIntelligencePage,
+  }))
+);
+const DataReliabilityPage = lazy(() =>
+  import('../../features/reliability/DataReliabilityPage').then((m) => ({
+    default: m.DataReliabilityPage,
+  }))
+);
+const NewsIntelligencePage = lazy(() =>
+  import('../../features/news/NewsIntelligencePage').then((m) => ({
+    default: m.NewsIntelligencePage,
+  }))
+);
 const AdvancedComparePage = lazy(() =>
   import('../../features/intelligence/IntelligencePages').then((m) => ({ default: m.AdvancedComparePage }))
 );
@@ -201,6 +216,9 @@ export function AppRouter() {
           {/* Separate Admin Control Centre layout */}
           <Route path="/admin" element={<AdminLayout><AdminOverviewPage /></AdminLayout>} />
           <Route path="/admin/pdf-ingest" element={<AdminLayout><AdminPdfIngestPage /></AdminLayout>} />
+          <Route path="/admin/institutional" element={<AdminLayout><InstitutionalIntelligencePage /></AdminLayout>} />
+          <Route path="/admin/data-reliability" element={<AdminLayout><DataReliabilityPage /></AdminLayout>} />
+          <Route path="/admin/news" element={<AdminLayout><NewsIntelligencePage /></AdminLayout>} />
           <Route path="/admin/ipos" element={<AdminLayout><AdminIposPage /></AdminLayout>} />
           <Route path="/admin/ipos/:id" element={<AdminLayout><AdminIposPage /></AdminLayout>} />
           <Route path="/admin/data-quality" element={<AdminLayout><AdminDataQualityPage /></AdminLayout>} />
@@ -319,6 +337,9 @@ export function AppRouter() {
             />
             <Route path={ROUTE_PATHS.onboarding} element={<OnboardingPage />} />
             <Route path={ROUTE_PATHS.intelligence} element={<IntelligenceDashboardPage />} />
+            <Route path={ROUTE_PATHS.institutional} element={<InstitutionalIntelligencePage />} />
+            <Route path={ROUTE_PATHS.dataReliability} element={<DataReliabilityPage />} />
+            <Route path={ROUTE_PATHS.newsIntelligence} element={<NewsIntelligencePage />} />
             <Route path="/intelligence/anomalies" element={<AnomaliesPage />} />
             <Route path={ROUTE_PATHS.compareAdvanced} element={<AdvancedComparePage />} />
             <Route path={ROUTE_PATHS.compareIpos} element={<Navigate to={ROUTE_PATHS.compareAdvanced} replace />} />

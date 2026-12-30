@@ -1,3 +1,5 @@
+import { recordProviderCall } from '../reliability/providerTelemetry.js';
+
 export type QuoteRange = '1d' | '5d' | '1m' | '6m' | 'ytd' | '1y' | '5y' | 'max';
 
 export interface LiveStockPoint {
@@ -120,6 +122,7 @@ async function fetchYahooChart(yahooSymbol: string, range: QuoteRange): Promise<
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
+  const startedAt = Date.now();
   try {
     const res = await fetch(url, {
       headers: {
@@ -127,6 +130,13 @@ async function fetchYahooChart(yahooSymbol: string, range: QuoteRange): Promise<
         Accept: 'application/json',
       },
       signal: controller.signal,
+    });
+    recordProviderCall({
+      id: 'yahoo-nse-bse',
+      name: 'NSE / BSE Quote Feed (Delayed)',
+      category: 'Market Prices',
+      ok: res.ok,
+      durationMs: Date.now() - startedAt,
     });
     if (!res.ok) return null;
     const json = (await res.json()) as any;

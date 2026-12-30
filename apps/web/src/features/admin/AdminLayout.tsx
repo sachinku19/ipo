@@ -3,6 +3,7 @@ import { Link, NavLink } from 'react-router-dom';
 import {
   Activity,
   ArrowLeft,
+  Building2,
   CheckSquare,
   Cpu,
   Database,
@@ -10,6 +11,7 @@ import {
   LayoutDashboard,
   ListChecks,
   MessageSquare,
+  Newspaper,
   Plug,
   Shield,
   Sparkles,
@@ -26,6 +28,9 @@ import styles from './AdminLayout.module.css';
 const ADMIN_NAV = [
   { to: ROUTE_PATHS.admin, label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/admin/pdf-ingest', label: 'PDF → IPO Studio', icon: Sparkles },
+  { to: '/admin/institutional', label: 'Institutional Data', icon: Building2 },
+  { to: '/admin/data-reliability', label: 'Reliability Centre', icon: CheckSquare },
+  { to: '/admin/news', label: 'News Intelligence', icon: Newspaper },
   { to: ROUTE_PATHS.adminIpos, label: 'IPO Operations', icon: FileText },
   { to: ROUTE_PATHS.adminDataQuality, label: 'Data Verification', icon: CheckSquare },
   { to: ROUTE_PATHS.adminDataSources, label: 'Data Sources', icon: Database },

@@ -14,6 +14,8 @@ import {
   Briefcase,
   Settings,
   BookOpen,
+  Building2,
+  Newspaper,
   ShieldCheck,
 } from 'lucide-react';
 import { ROUTE_PATHS } from '@ipovista/config';
@@ -35,8 +37,11 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Subscription', to: ROUTE_PATHS.subscription, icon: BarChart3, group: 'Discover', stage: 'Stage 4', mobilePrimary: true },
   { label: 'Listing Calc', to: ROUTE_PATHS.listingCalculator, icon: Calculator, group: 'Research', stage: 'Stage 4' },
   { label: 'Market Pulse', to: ROUTE_PATHS.marketPulse, icon: Radio, group: 'Discover', stage: 'Planned' },
+  { label: 'News Intel', to: ROUTE_PATHS.newsIntelligence, icon: Newspaper, group: 'Discover', stage: 'Stage 5' },
   { label: 'Sherlock AI', to: ROUTE_PATHS.aiResearch, icon: Sparkles, group: 'Research', stage: 'Stage 5' },
   { label: 'Intelligence', to: ROUTE_PATHS.intelligence, icon: Activity, group: 'Research', stage: 'Stage 5' },
+  { label: 'Institutional', to: ROUTE_PATHS.institutional, icon: Building2, group: 'Research', stage: 'Stage 5' },
+  { label: 'Data Reliability', to: ROUTE_PATHS.dataReliability, icon: ShieldCheck, group: 'Research', stage: 'Stage 5' },
   { label: 'IPO Calendar', to: ROUTE_PATHS.ipoCalendar, icon: CalendarDays, group: 'Research', stage: 'Planned' },
   { label: 'Compare IPOs', to: ROUTE_PATHS.compareAdvanced, icon: Scale, group: 'Research', stage: 'Stage 5' },
   { label: 'Learn Centre', to: ROUTE_PATHS.learn, icon: BookOpen, group: 'Research', stage: 'Stage 5' },

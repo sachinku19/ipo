@@ -1,4 +1,5 @@
 import { getDatabaseStatus } from '../../database/connection.js';
+import { recordProviderCall } from '../reliability/providerTelemetry.js';
 import { IpoModel } from '../ipo/ipo.model.js';
 import { GmpObservationModel } from './gmp.model.js';
 
@@ -245,6 +246,7 @@ const STATUS_PRIORITY: Record<AlphaveLiveGmpItem['status'], number> = {
 async function fetchAndParseAlphave(): Promise<AlphaveLiveGmpSnapshot> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 16_000);
+  const startedAt = Date.now();
   let html = '';
   try {
     const res = await fetch(ALPHAVE_IPO_URL, {
@@ -255,10 +257,26 @@ async function fetchAndParseAlphave(): Promise<AlphaveLiveGmpSnapshot> {
       },
       signal: controller.signal,
     });
+    recordProviderCall({
+      id: 'alphave-gmp',
+      name: 'Alphave Public GMP Feed',
+      category: 'Unofficial GMP',
+      ok: res.ok,
+      durationMs: Date.now() - startedAt,
+    });
     if (!res.ok) {
       throw new Error(`Alphave returned HTTP ${res.status}`);
     }
     html = await res.text();
+  } catch (err) {
+    recordProviderCall({
+      id: 'alphave-gmp',
+      name: 'Alphave Public GMP Feed',
+      category: 'Unofficial GMP',
+      ok: false,
+      durationMs: Date.now() - startedAt,
+    });
+    throw err;
   } finally {
     clearTimeout(timer);
   }

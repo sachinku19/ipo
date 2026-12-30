@@ -14,11 +14,11 @@ import styles from './AppShell.module.css';
 
 const QUICK_JUMPS = [
   { label: 'IPO Explorer', to: ROUTE_PATHS.ipoExplorer },
+  { label: 'Institutional', to: ROUTE_PATHS.institutional },
   { label: 'Market Pulse', to: ROUTE_PATHS.marketPulse },
   { label: 'Portfolio', to: ROUTE_PATHS.myPortfolio },
   { label: 'Allotment', to: ROUTE_PATHS.allotmentCentre },
   { label: 'AI Research', to: ROUTE_PATHS.aiResearch },
-  { label: 'Calendar', to: ROUTE_PATHS.ipoCalendar },
 ];
 
 const GROUPS: Array<'Discover' | 'Research' | 'Investor Desk'> = ['Discover', 'Research', 'Investor Desk'];

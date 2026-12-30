@@ -83,7 +83,7 @@ export function IpoSummary({
     (ipo.priceBand?.high && ipo.lotSize ? ipo.priceBand.high * ipo.lotSize : null);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div className={styles.metricGrid}>
         <Card compact><StatDisplay label="Price Band" value={formatPriceBand(ipo.priceBand)} meta="INR per share" /></Card>
         <Card compact><StatDisplay label="Lot Size" value={formatLotSize(ipo.lotSize)} meta="Shares per lot" /></Card>
@@ -93,7 +93,7 @@ export function IpoSummary({
         <Card compact><StatDisplay label="Offer for Sale" value={formatCrore(ipo.offerForSale)} meta="Secondary sale" /></Card>
       </div>
       <Card compact>
-        <SectionHeader title="IPO Timeline" subtitle="Normalized ISO-8601 issue schedule." />
+        <SectionHeader title="IPO Timeline" />
         <IpoTimeline ipo={ipo} />
       </Card>
     </div>

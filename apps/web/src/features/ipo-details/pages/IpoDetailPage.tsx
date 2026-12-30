@@ -54,6 +54,8 @@ import {
   AiDeepAnalysisSection,
 } from '../components/AiDeepAnalysisSection';
 import { LiveStockChartCard } from '../../../components/market/LiveStockChartCard';
+import { DataTrustIndicator } from '../../reliability/DataTrustIndicator';
+import { IpoNewsTimeline } from '../../news/IpoNewsTimeline';
 import styles from './IpoDetailPage.module.css';
 
 const TABS = [
@@ -63,6 +65,7 @@ const TABS = [
   { id: 'valuation', label: 'Valuation & Peers' },
   { id: 'shareholding', label: 'Shareholding & Proceeds' },
   { id: 'risks', label: 'Risks' },
+  { id: 'news', label: 'News' },
   { id: 'documents', label: 'Documents' },
 ];
 
@@ -106,7 +109,7 @@ export function IpoDetailPage() {
   const financialsQuery = useQuery({
     queryKey: ['ipo-financials', slug],
     queryFn: ({ signal }) => fetchFinancialStatements(slug, signal),
-    enabled: Boolean(ipo) && activeTab === 'financials',
+    enabled: Boolean(ipo) && (activeTab === 'overview' || activeTab === 'financials'),
   });
 
   const valuationQuery = useQuery({
@@ -244,12 +247,15 @@ export function IpoDetailPage() {
         </Card>
       )}
 
-      <DataFreshnessIndicator
-        level={ipo.sourceStatus}
-        sourceName={ipo.source.sourceName}
-        updatedAt={ipo.lastUpdated}
-        reportingPeriod={ipo.source.reportingPeriod}
-      />
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+        <DataFreshnessIndicator
+          level={ipo.sourceStatus}
+          sourceName={ipo.source.sourceName}
+          updatedAt={ipo.lastUpdated}
+          reportingPeriod={ipo.source.reportingPeriod}
+        />
+        <DataTrustIndicator slug={ipo.slug} />
+      </div>
 
       <Tabs items={TABS} activeId={activeTab} onChange={setActiveTab} />
 
@@ -265,6 +271,12 @@ export function IpoDetailPage() {
             />
           )}
           <IpoSummary ipo={ipo} structure={structureQuery.data?.data} />
+          {financialsQuery.data?.data?.statements &&
+            financialsQuery.data.data.statements.some(
+              (s) => s.revenueFromOperations !== null || s.ebitda !== null || s.profitAfterTax !== null
+            ) && (
+              <FinancialTrendChart statements={financialsQuery.data.data.statements} />
+            )}
           <AiAnalysisTeaserCard
             slug={ipo.slug}
             companyName={ipo.companyName}
@@ -316,6 +328,13 @@ export function IpoDetailPage() {
 
       {activeTab === 'shareholding' && (
         <div className={styles.stack}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <Link to={`${ROUTE_PATHS.institutional}?ipo=${encodeURIComponent(ipo.slug)}`}>
+              <Button variant="secondary" size="sm">
+                Open Institutional Intelligence →
+              </Button>
+            </Link>
+          </div>
           {shareholdingQuery.isLoading ? (
             <Skeleton height={160} />
           ) : (
@@ -335,6 +354,10 @@ export function IpoDetailPage() {
         ) : (
           <RiskDisclosureList risks={risksQuery.data?.data ?? []} />
         )
+      )}
+
+      {activeTab === 'news' && (
+        <IpoNewsTimeline slug={ipo.slug} companyName={ipo.companyName} />
       )}
 
       {activeTab === 'documents' && (
