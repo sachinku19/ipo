@@ -1,5 +1,18 @@
 import { useState } from 'react';
-import { AlertTriangle, RotateCcw } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowDown,
+  ArrowLeftRight,
+  ArrowUp,
+  ArrowUpRight,
+  BarChart3,
+  ChevronsUp,
+  Coins,
+  Equal,
+  Info,
+  RotateCcw,
+  Wallet,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   ResponsiveContainer,
@@ -440,11 +453,67 @@ export function PotentialReturnSummary({ outcome }: { outcome: ListingScenarioOu
 
 export function ScenarioComparison({ outcomes }: { outcomes: ListingScenarioOutcome[] }) {
   return (
-    <div className={styles.grid3}>
-      {outcomes.map((o) => (
-        <PotentialReturnSummary key={o.name} outcome={o} />
-      ))}
-    </div>
+    <section className={styles.openSection} aria-label="Scenario Results">
+      <div className={styles.openSectionHeader}>
+        <h2 className={styles.openSectionTitle}>Scenario Results</h2>
+      </div>
+      <div className={styles.scenarioResultsGrid}>
+        {outcomes.map((o) => {
+          const isNeg = o.assumedReturnPct < 0 || o.profitOrLoss < 0;
+          const isPos = o.assumedReturnPct > 0 || o.profitOrLoss > 0;
+          const iconColor = isNeg
+            ? 'var(--color-negative)'
+            : isPos
+              ? 'var(--color-positive)'
+              : 'var(--color-text-secondary)';
+          const diffLabel = isNeg ? 'Loss' : isPos ? 'Gain' : 'Change';
+          const pillClass = isNeg
+            ? `${styles.scenarioPill} ${styles.scenarioPillNegative}`
+            : isPos
+              ? `${styles.scenarioPill} ${styles.scenarioPillPositive}`
+              : styles.scenarioPill;
+          const valueClass = isNeg
+            ? `${styles.scenarioValue} ${styles.scenarioValueNegative}`
+            : isPos
+              ? `${styles.scenarioValue} ${styles.scenarioValuePositive}`
+              : styles.scenarioValue;
+
+          return (
+            <div key={o.name} className={styles.scenarioCol}>
+              <div className={styles.scenarioTop}>
+                <span className={styles.scenarioLabel}>
+                  {isNeg ? (
+                    <ArrowDown size={15} strokeWidth={2.2} color={iconColor} aria-hidden="true" />
+                  ) : isPos ? (
+                    <ArrowUpRight size={15} strokeWidth={2.2} color={iconColor} aria-hidden="true" />
+                  ) : (
+                    <Equal size={15} strokeWidth={2.2} color={iconColor} aria-hidden="true" />
+                  )}
+                  <span>{o.name} Scenario</span>
+                </span>
+                <span className={pillClass}>
+                  {o.assumedReturnPct > 0 ? `+${o.assumedReturnPct}%` : `${o.assumedReturnPct}%`}
+                </span>
+              </div>
+
+              <div className={valueClass}>{formatInr(o.listingValue)}</div>
+
+              <div className={styles.scenarioMeta}>
+                {diffLabel}:{' '}
+                <strong style={{ color: isNeg ? 'var(--color-negative)' : isPos ? 'var(--color-positive)' : 'var(--color-text)' }}>
+                  {isPos ? '+' : ''}
+                  {formatInr(o.profitOrLoss)}
+                </strong>
+              </div>
+
+              <div className={styles.scenarioSub}>
+                Assumed Listing Price: <strong>{formatInr(o.assumedListingPrice)}</strong>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
@@ -488,32 +557,36 @@ export function ListingScenarioCalculator({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <Card>
-        <SectionHeader
-          title="Scenario Inputs"
-          subtitle="Adjust issue price, lot size, lots, and hypothetical listing return assumptions."
-          action={
-            <Button variant="ghost" size="sm" leftIcon={<RotateCcw size={13} />} onClick={reset}>
-              Reset
-            </Button>
-          }
-        />
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <section className={styles.openSection} aria-label="Scenario Inputs">
+        <div className={styles.openSectionHeader}>
+          <h2 className={styles.openSectionTitle}>Scenario Inputs</h2>
+          <Button variant="ghost" size="sm" leftIcon={<RotateCcw size={13} />} onClick={reset}>
+            Reset
+          </Button>
+        </div>
         <div className={styles.formGrid}>
           <Input label="Issue Price (₹)" type="number" min={1} value={issuePrice} onChange={(e) => setIssuePrice(e.target.value)} />
-          <Input label="Lot Size (shares)" type="number" min={1} value={lotSize} onChange={(e) => setLotSize(e.target.value)} />
+          <Input label="Lot Size (Shares)" type="number" min={1} value={lotSize} onChange={(e) => setLotSize(e.target.value)} />
           <Input label="Number of Lots" type="number" min={1} value={lots} onChange={(e) => setLots(e.target.value)} />
           <Input label="Bearish (%)" type="number" value={bearishPct} onChange={(e) => setBearishPct(e.target.value)} />
           <Input label="Neutral (%)" type="number" value={neutralPct} onChange={(e) => setNeutralPct(e.target.value)} />
           <Input label="Bullish (%)" type="number" value={bullishPct} onChange={(e) => setBullishPct(e.target.value)} />
         </div>
         {valid && (
-          <div style={{ marginTop: 12, fontSize: 'var(--text-caption)', color: 'var(--color-text-secondary)' }}>
-            Total shares: <strong>{Math.floor(ls) * Math.floor(l)}</strong> • Investment amount:{' '}
-            <strong className="tabular-nums">{formatInr(outcomes[0].investmentAmount)}</strong>
+          <div className={styles.calcMetaRow}>
+            <span className={styles.calcMetaItem}>
+              <Coins size={15} color="var(--color-positive)" aria-hidden="true" />
+              Total Shares: <strong>{Math.floor(ls) * Math.floor(l)}</strong>
+            </span>
+            <span className={styles.calcMetaDivider} aria-hidden="true" />
+            <span className={styles.calcMetaItem}>
+              <Wallet size={15} color="var(--color-positive)" aria-hidden="true" />
+              Investment Amount: <strong className="tabular-nums">{formatInr(outcomes[0].investmentAmount)}</strong>
+            </span>
           </div>
         )}
-      </Card>
+      </section>
 
       {valid ? (
         <ScenarioComparison outcomes={outcomes} />
@@ -532,28 +605,69 @@ export function SentimentMatrix({
   totalSubscription: number | null;
 }) {
   const result = evaluateSentimentQuadrant(gmpPct, totalSubscription);
-  const cells = [
-    { key: 'HIGH_GMP_HIGH_SUB', title: 'High GMP + High Subscription', desc: 'Both unofficial sentiment and reported subscription demand are elevated. Neither guarantees listing gains.' },
-    { key: 'HIGH_GMP_LOW_SUB', title: 'High GMP + Low Subscription', desc: 'Unofficial sentiment and actual subscription participation differ.' },
-    { key: 'LOW_GMP_HIGH_SUB', title: 'Low GMP + High Subscription', desc: 'Strong subscription demand does not necessarily imply strong unofficial market sentiment.' },
-    { key: 'LOW_GMP_LOW_SUB', title: 'Low GMP + Low Subscription', desc: 'Both observed indicators are relatively weak, subject to data freshness and context.' },
+  const statusLabel =
+    result.quadrant === 'INSUFFICIENT_DATA'
+      ? 'Insufficient Data'
+      : result.quadrant
+          .replaceAll('_', ' ')
+          .toLowerCase()
+          .replace(/\b\w/g, (c) => c.toUpperCase());
+
+  const rows = [
+    {
+      key: 'HIGH_GMP_HIGH_SUB',
+      title: 'High GMP + High Subscription',
+      desc: 'Both unofficial sentiment and reported subscription demand are elevated.',
+      toneClass: styles.sentimentRowPositive,
+      icon: <ChevronsUp size={16} strokeWidth={2.2} color="var(--color-positive)" aria-hidden="true" />,
+    },
+    {
+      key: 'HIGH_GMP_LOW_SUB',
+      title: 'High GMP + Low Subscription',
+      desc: 'Unofficial sentiment and actual subscription participation differ.',
+      toneClass: styles.sentimentRowNeutral,
+      icon: <ArrowUp size={15} strokeWidth={2.2} color="var(--color-positive)" aria-hidden="true" />,
+    },
+    {
+      key: 'LOW_GMP_HIGH_SUB',
+      title: 'Low GMP + High Subscription',
+      desc: 'Subscription is strong, but current GMP is muted or low.',
+      toneClass: styles.sentimentRowNeutral,
+      icon: <ArrowLeftRight size={15} strokeWidth={2.1} color="var(--color-text)" aria-hidden="true" />,
+    },
+    {
+      key: 'LOW_GMP_LOW_SUB',
+      title: 'Low GMP + Low Subscription',
+      desc: 'Both sentiment and demand are weak, indicating limited listing support.',
+      toneClass: styles.sentimentRowNegative,
+      icon: <ArrowDown size={15} strokeWidth={2.2} color="var(--color-negative)" aria-hidden="true" />,
+    },
   ];
 
   return (
-    <Card>
-      <SectionHeader
-        title="GMP vs Subscription Sentiment Matrix"
-        subtitle="Descriptive combinations only — never a probability of listing gains."
-        action={<Badge tone={result.quadrant === 'INSUFFICIENT_DATA' ? 'neutral' : 'accent'}>{result.quadrant.replaceAll('_', ' ')}</Badge>}
-      />
-      <div className={styles.matrixGrid}>
-        {cells.map((c) => (
-          <div key={c.key} className={`${styles.matrixCell} ${result.quadrant === c.key ? styles.matrixCellActive : ''}`}>
-            <strong style={{ display: 'block', marginBottom: 4 }}>{c.title}</strong>
-            <span>{c.desc}</span>
+    <section className={styles.openSection} aria-label="GMP vs Subscription Sentiment Matrix" style={{ borderBottom: 'none', paddingBottom: 4 }}>
+      <div className={styles.openSectionHeader}>
+        <h2 className={styles.openSectionTitle}>
+          <BarChart3 size={18} strokeWidth={2.2} color="var(--color-positive)" aria-hidden="true" />
+          <span>GMP vs Subscription Sentiment Matrix</span>
+        </h2>
+        <span className={`${styles.statusPill} ${result.quadrant !== 'INSUFFICIENT_DATA' ? styles.statusPillActive : ''}`}>
+          <Info size={13} aria-hidden="true" />
+          <span>{statusLabel}</span>
+        </span>
+      </div>
+      <div className={styles.sentimentList}>
+        {rows.map((r) => (
+          <div
+            key={r.key}
+            className={`${styles.sentimentRow} ${r.toneClass} ${result.quadrant === r.key ? styles.sentimentRowActive : ''}`}
+          >
+            <span className={styles.sentimentIcon}>{r.icon}</span>
+            <span className={styles.sentimentRowTitle}>{r.title}</span>
+            <span className={styles.sentimentRowDesc}>{r.desc}</span>
           </div>
         ))}
       </div>
-    </Card>
+    </section>
   );
 }

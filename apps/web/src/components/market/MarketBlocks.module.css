@@ -29,7 +29,7 @@
 
 .formGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 12px;
   align-items: end;
 }
@@ -58,10 +58,270 @@
 .positive { color: var(--color-positive); font-weight: 600; }
 .negative { color: var(--color-negative); font-weight: 600; }
 
+/* Flat, institutional Scenario & Sentiment Matrix layout */
+.openSection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.openSectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.openSectionTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.calcMetaRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.calcMetaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.calcMetaItem strong {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.calcMetaDivider {
+  width: 1px;
+  height: 16px;
+  background: var(--color-border-strong);
+}
+
+.scenarioResultsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+}
+
+.scenarioCol {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 24px;
+  border-right: 1px solid var(--color-border);
+}
+
+.scenarioCol:first-child {
+  padding-left: 0;
+}
+
+.scenarioCol:last-child {
+  padding-right: 0;
+  border-right: none;
+}
+
+.scenarioTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.scenarioLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.scenarioPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--radius-full);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--color-surface-secondary);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+}
+
+.scenarioPillPositive {
+  background: color-mix(in srgb, var(--color-positive) 13%, transparent);
+  color: var(--color-positive);
+  border-color: color-mix(in srgb, var(--color-positive) 26%, transparent);
+}
+
+.scenarioPillNegative {
+  background: color-mix(in srgb, var(--color-negative) 13%, transparent);
+  color: var(--color-negative);
+  border-color: color-mix(in srgb, var(--color-negative) 26%, transparent);
+}
+
+.scenarioValue {
+  font-size: 28px;
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+
+.scenarioValuePositive {
+  color: var(--color-positive);
+}
+
+.scenarioValueNegative {
+  color: var(--color-negative);
+}
+
+.scenarioMeta {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.scenarioMeta strong {
+  font-weight: 650;
+}
+
+.scenarioSub {
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.scenarioSub strong {
+  color: var(--color-text-secondary);
+  font-weight: 650;
+}
+
+.statusPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.statusPillActive {
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-light);
+  color: var(--color-accent);
+}
+
+.sentimentList {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sentimentRow {
+  display: grid;
+  grid-template-columns: 26px minmax(200px, 265px) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  font-size: 13px;
+}
+
+.sentimentRowPositive {
+  background: color-mix(in srgb, var(--color-positive) 7%, var(--color-surface));
+}
+
+.sentimentRowNeutral {
+  background: var(--color-surface-secondary);
+}
+
+.sentimentRowNegative {
+  background: color-mix(in srgb, var(--color-negative) 6%, var(--color-surface));
+}
+
+.sentimentRowActive {
+  border-color: var(--color-accent-border);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+.sentimentIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sentimentRowTitle {
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.sentimentRowDesc {
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+}
+
 @media (max-width: 900px) {
+  .formGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
   .grid3,
   .grid4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .scenarioResultsGrid {
+    grid-template-columns: 1fr;
+  }
+  .scenarioCol {
+    padding: 14px 0;
+    border-right: none;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .scenarioCol:first-child {
+    padding-top: 4px;
+  }
+  .scenarioCol:last-child {
+    padding-bottom: 4px;
+    border-bottom: none;
+  }
+}
+
+@media (max-width: 680px) {
+  .sentimentRow {
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 4px 10px;
+    padding: 9px 11px;
+  }
+  .sentimentRowDesc {
+    grid-column: 2;
+    font-size: 12px;
+  }
+  .calcMetaDivider {
+    display: none;
   }
 }
 
@@ -75,6 +335,6 @@
     grid-template-columns: 1fr;
   }
   .formGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
