@@ -161,7 +161,7 @@ export function NewsIntelligencePage() {
     mutationFn: analyzeArticleWithAi,
     onSuccess: (res) => {
       invalidateAll();
-      notify('ok', res.data.cached ? 'Loaded cached AI analysis.' : 'AI analysis saved to MongoDB.');
+      notify('ok', res.data.cached ? 'Loaded cached AI summary.' : 'AI summary saved.');
     },
     onError: (e) => notify('err', (e as Error).message),
   });

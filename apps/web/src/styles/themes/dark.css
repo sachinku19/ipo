@@ -1,31 +1,31 @@
 [data-theme='dark'] {
   color-scheme: dark;
 
-  /* IPOVISTA Velvet Dark — Deep Pine-Charcoal + Muted Emerald + Dusty Rose-Pink */
-  --color-bg: #0F1212;
-  --color-app-bg: #121616;
-  --color-sidebar-bg: #111515;
-  --color-topbar-bg: rgba(17, 21, 21, 0.88);
-  --color-surface: #161B1B;
-  --color-surface-secondary: #1D2322;
-  --color-surface-elevated: #212827;
-  --color-surface-hover: #242C2B;
-  --color-input-bg: #131717;
+  /* IPOVISTA Velvet Dark — Deep Pine-Charcoal + Mint-Emerald + Dusty Rose-Pink */
+  --color-bg: #0D1111;
+  --color-app-bg: #101514;
+  --color-sidebar-bg: #0F1313;
+  --color-topbar-bg: rgba(15, 19, 19, 0.90);
+  --color-surface: #141A19;
+  --color-surface-secondary: #1A2220;
+  --color-surface-elevated: #1E2725;
+  --color-surface-hover: #222C2A;
+  --color-input-bg: #111615;
 
-  --color-text: #EEF2F1;
-  --color-text-secondary: #A4B1AE;
-  --color-text-muted: #707E7A;
-  --color-text-disabled: #505C59;
-  --color-text-inverse: #0D1412;
+  --color-text: #EFF4F2;
+  --color-text-secondary: #A2B0AC;
+  --color-text-muted: #72827E;
+  --color-text-disabled: #505E5B;
+  --color-text-inverse: #0B1411;
 
-  /* Primary: Refined Mint-Emerald */
+  /* Primary: Crisp Mint-Emerald */
   --color-accent: #54C496;
   --color-accent-muted: #3FA57C;
   --color-accent-hover: #6BD2A7;
   --color-accent-light: rgba(84, 196, 150, 0.14);
   --color-accent-border: rgba(84, 196, 150, 0.30);
 
-  /* Secondary: Tasteful Dusty Rose-Pink */
+  /* Secondary: Dusty Rose-Pink */
   --color-highlight: #E889A8;
   --color-highlight-soft: rgba(232, 137, 168, 0.13);
   --color-highlight-border: rgba(232, 137, 168, 0.30);
@@ -37,41 +37,43 @@
   --color-negative-border: rgba(235, 123, 149, 0.32);
   --color-warning: #E8A0B4;
   --color-neutral: #909E9A;
-  --color-info: #8BB8C9;
+  --color-info: #7DAED3;
+  --color-violet: #9B87F5;
 
-  --color-border: #262E2D;
-  --color-border-secondary: #1E2524;
-  --color-border-strong: #343F3D;
+  --color-border: #25302E;
+  --color-border-secondary: #1C2422;
+  --color-border-strong: #32413E;
 
-  --color-tooltip-bg: #202625;
-  --color-tooltip-text: #EEF2F1;
-  --color-tooltip-border: #343F3D;
+  --color-tooltip-bg: #1D2523;
+  --color-tooltip-text: #EFF4F2;
+  --color-tooltip-border: #32413E;
 
-  --color-skeleton-base: #191F1E;
-  --color-skeleton-shine: #252E2C;
+  --color-skeleton-base: #18201E;
+  --color-skeleton-shine: #24302D;
 
-  --color-chart-grid: #232B2A;
+  --color-chart-grid: #212B29;
   --color-chart-primary: #54C496;
   --color-chart-secondary: #E889A8;
-  --color-chart-tertiary: #8BB8C9;
+  --color-chart-tertiary: #7DAED3;
   --color-chart-negative: #EB7B95;
 
   /* Crisp velvet elevation — subtle ambient depth, zero harsh glare */
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.34);
-  --shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.38);
-  --shadow-overlay: 0 16px 40px rgba(0, 0, 0, 0.56);
+  --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.38);
+  --shadow-sm: 0 8px 22px rgba(0, 0, 0, 0.44);
+  --shadow-overlay: 0 18px 46px rgba(0, 0, 0, 0.62);
 }
 
-/* Whisper-subtle emerald & dusty-rose ambient backdrop in dark mode */
+/* Signature velvet emerald + slate-blue + rose ambient wash across entire app */
 [data-theme='dark'] body {
   background-color: var(--color-bg);
   background-image:
-    radial-gradient(ellipse 65% 45% at 12% 0%, rgba(84, 196, 150, 0.055), transparent 65%),
-    radial-gradient(ellipse 55% 40% at 92% 4%, rgba(232, 137, 168, 0.05), transparent 62%);
+    radial-gradient(ellipse 68% 48% at 10% 0%, rgba(84, 196, 150, 0.085), transparent 62%),
+    radial-gradient(ellipse 55% 42% at 92% 6%, rgba(125, 174, 211, 0.055), transparent 60%),
+    radial-gradient(ellipse 52% 40% at 88% 96%, rgba(232, 137, 168, 0.055), transparent 62%);
   background-attachment: fixed;
 }
 
-/* Delicate emerald-to-rose top hairline glow on active topbar */
+/* Subtle emerald-to-rose glow along bottom of sticky topbar */
 [data-theme='dark'] [data-app-topbar]::after {
   content: '';
   position: absolute;
@@ -83,12 +85,13 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(84, 196, 150, 0.28) 30%,
-    rgba(232, 137, 168, 0.24) 70%,
+    rgba(84, 196, 150, 0.34) 28%,
+    rgba(232, 137, 168, 0.24) 72%,
     transparent 100%
   );
 }
 
+/* Crisp dark-mode control surfaces */
 [data-theme='dark'] input::placeholder,
 [data-theme='dark'] textarea::placeholder {
   color: var(--color-text-muted);
@@ -102,9 +105,17 @@
   border-color: var(--color-border);
 }
 
+[data-theme='dark'] input:focus,
+[data-theme='dark'] select:focus,
+[data-theme='dark'] textarea:focus {
+  border-color: var(--color-accent-border);
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(84, 196, 150, 0.14);
+}
+
 [data-theme='dark'] * {
   scrollbar-width: thin;
-  scrollbar-color: #2B3432 transparent;
+  scrollbar-color: #2B3634 transparent;
 }
 
 [data-theme='dark'] ::-webkit-scrollbar {
@@ -117,10 +128,10 @@
 }
 
 [data-theme='dark'] ::-webkit-scrollbar-thumb {
-  background: #2B3432;
+  background: #2B3634;
   border-radius: 999px;
 }
 
 [data-theme='dark'] ::-webkit-scrollbar-thumb:hover {
-  background: #3F4E4B;
+  background: #3F514D;
 }

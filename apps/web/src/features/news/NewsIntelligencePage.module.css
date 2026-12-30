@@ -282,7 +282,7 @@
 .tabBtnActive {
   border-color: var(--color-positive);
   background: var(--color-positive);
-  color: #ffffff;
+  color: var(--color-text-inverse);
 }
 
 /* Filter Bar */
@@ -434,9 +434,45 @@
 @media (max-width: 600px) {
   .newsGrid {
     grid-template-columns: 1fr;
+    gap: 10px;
   }
   .kpiGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
+  }
+  .kpiCard {
+    padding: 11px 12px;
+    gap: 9px;
+  }
+  .kpiVal {
+    font-size: 1.2rem;
+  }
+  .donutWrap {
+    justify-content: center;
+    gap: 14px;
+  }
+  .donutLegend {
+    width: 100%;
+  }
+  .trendingRow {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .trendingRow::-webkit-scrollbar {
+    display: none;
+  }
+  .trendChip {
+    flex-shrink: 0;
+  }
+  .filterBar > * {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 130px;
+  }
+  .searchWrap {
+    flex: 1 1 100%;
+    max-width: none;
   }
 }

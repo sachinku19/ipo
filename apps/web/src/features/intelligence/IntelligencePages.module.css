@@ -210,12 +210,12 @@
 .navPillPrimary {
   border-color: var(--color-positive);
   background: var(--color-positive);
-  color: #ffffff;
+  color: var(--color-text-inverse);
 }
 
 .navPillPrimary:hover {
   border-color: var(--color-positive);
-  color: #ffffff;
+  color: var(--color-text-inverse);
   opacity: 0.94;
 }
 
@@ -309,11 +309,42 @@
 }
 
 @media (max-width: 560px) {
-  .kpiGrid,
+  .kpiGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
   .insightsGrid {
     grid-template-columns: 1fr;
   }
   .kpiCard {
-    padding: 12px 14px;
+    padding: 11px 12px;
+    gap: 10px;
+  }
+  .kpiValue {
+    font-size: 1.25rem;
+  }
+  .headerActions {
+    width: 100%;
+  }
+  .navTabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    max-width: 100%;
+  }
+  .navTabs::-webkit-scrollbar {
+    display: none;
+  }
+  .navPill {
+    flex-shrink: 0;
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+  .filterSelectWrap {
+    width: 100%;
+  }
+  .filterSelect {
+    flex: 1;
   }
 }

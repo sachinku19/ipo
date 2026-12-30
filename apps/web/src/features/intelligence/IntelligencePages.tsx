@@ -126,7 +126,7 @@ export function IntelligenceDashboardPage() {
         <div className={styles.headerActions}>
           <span className={`${styles.enginePill} ${!engineOnline ? styles.enginePillOffline : ''}`}>
             <span className={styles.engineDot} aria-hidden="true" />
-            Python Engine: {ov?.analyticsServiceStatus ?? 'UNKNOWN'}
+            Analytics: {ov?.analyticsServiceStatus ?? 'UNKNOWN'}
           </span>
           <Link to={ROUTE_PATHS.compareAdvanced}>
             <Button size="sm" variant="secondary" leftIcon={<Scale size={13} />}>

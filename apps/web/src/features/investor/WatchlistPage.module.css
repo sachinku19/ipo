@@ -107,7 +107,7 @@
 .pillActive {
   border-color: var(--color-positive);
   background: var(--color-positive);
-  color: #ffffff;
+  color: var(--color-text-inverse);
 }
 
 .sortWrap {
@@ -341,10 +341,28 @@
   .formGrid {
     grid-template-columns: 1fr;
   }
+  .formGrid button[type='submit'] {
+    width: 100%;
+    min-height: 44px;
+  }
   .sectionCard {
-    padding: 14px;
+    padding: 13px;
   }
   .tableHeader {
-    padding: 12px 14px;
+    padding: 12px 13px;
+    gap: 10px;
+  }
+  .controlsRight {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .pillsGroup {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .pillsGroup::-webkit-scrollbar {
+    display: none;
   }
 }

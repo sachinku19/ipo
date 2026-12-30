@@ -94,3 +94,75 @@ h1, h2, h3 {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Global Mobile-First Safety & Native Touch Polish (applies to every route) */
+#root {
+  min-height: 100vh;
+  overflow-x: clip;
+}
+
+main * {
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  html,
+  body {
+    max-width: 100vw;
+    overflow-x: clip;
+  }
+
+  /* Prevent iOS Safari zoom on focus for raw inputs/selects/textareas */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  /* Keep every data table touch-scrollable inside its container */
+  table {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Prevent oversized headings from forcing horizontal scroll on 360px phones */
+  h1 {
+    font-size: clamp(1.22rem, 5.2vw, 1.55rem);
+    line-height: 1.22;
+  }
+
+  h2 {
+    font-size: clamp(1.02rem, 4.1vw, 1.2rem);
+    line-height: 1.28;
+  }
+
+  /* Sleek touch scrollbars for swipeable filter bars & tables */
+  [role='tablist'],
+  [role='group'] {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  [role='tablist']::-webkit-scrollbar,
+  [role='group']::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Comfortable compact mobile table density */
+  main th {
+    padding: 8px 9px !important;
+    font-size: 10.5px !important;
+  }
+
+  main td {
+    padding: 9px 9px !important;
+    font-size: 12px !important;
+  }
+
+  /* Keep badges and buttons crisp & tappable without wrapping mid-word */
+  main [role='tablist'] {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    max-width: 100%;
+    padding-bottom: 2px;
+  }
+}

@@ -162,6 +162,24 @@
 }
 
 @media (max-width: 560px) {
+  .lookupInput {
+    min-width: 100%;
+    max-width: none;
+  }
+  .quickRow {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .quickRow::-webkit-scrollbar {
+    display: none;
+  }
+  .quickPill {
+    flex-shrink: 0;
+  }
   .kpiGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;

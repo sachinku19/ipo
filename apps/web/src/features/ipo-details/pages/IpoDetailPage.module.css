@@ -151,12 +151,12 @@
 .tabPillActive {
   border-color: var(--color-positive);
   background: var(--color-positive);
-  color: #ffffff;
+  color: var(--color-text-inverse);
 }
 
 .tabPillActive:hover {
   border-color: var(--color-positive);
-  color: #ffffff;
+  color: var(--color-text-inverse);
 }
 
 .grid4 {
@@ -198,13 +198,28 @@
 
 @media (max-width: 560px) {
   .stack {
-    gap: 12px;
+    gap: 11px;
   }
   .heroBanner {
-    padding: 14px;
+    padding: 13px;
+    gap: 12px;
+  }
+  .heroLeft {
+    gap: 12px;
+    width: 100%;
+  }
+  .heroActions {
+    width: 100%;
+  }
+  .heroActions > * {
+    flex: 1;
+  }
+  .tabPill {
+    padding: 6px 11px;
+    font-size: 12px;
   }
   .grid4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: 8px;
   }
 }

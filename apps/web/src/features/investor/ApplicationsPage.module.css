@@ -180,17 +180,35 @@
 @media (max-width: 680px) {
   .kpiGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .kpiCard {
+    padding: 11px 12px;
+    gap: 9px;
+  }
+  .kpiCard:last-child {
+    grid-column: 1 / -1;
+  }
+  .kpiVal {
+    font-size: 1.15rem;
   }
   .formGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .formGrid button[type='submit'] {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 44px;
+  }
   .sectionCard {
-    padding: 14px;
+    padding: 13px;
+  }
+  .dashedEmpty {
+    padding: 32px 14px;
   }
 }
 
 @media (max-width: 440px) {
-  .kpiGrid,
   .formGrid {
     grid-template-columns: 1fr;
   }

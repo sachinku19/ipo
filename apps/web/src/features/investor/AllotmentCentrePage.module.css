@@ -160,7 +160,7 @@
 .openPortalBtn:hover {
   background: var(--color-positive);
   border-color: var(--color-positive);
-  color: #ffffff;
+  color: var(--color-text-inverse);
 }
 
 /* Log Allotment Result Form Row */
@@ -235,12 +235,30 @@
 @media (max-width: 680px) {
   .portalsGrid {
     grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .portalCard {
+    padding: 12px;
+    flex-wrap: wrap;
+  }
+  .openPortalBtn {
+    width: 100%;
+    justify-content: center;
+    min-height: 38px;
   }
   .formGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .formGrid button[type='submit'] {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 44px;
+  }
   .sectionCard {
-    padding: 14px;
+    padding: 13px;
+  }
+  .dashedEmpty {
+    padding: 30px 14px;
   }
 }
 

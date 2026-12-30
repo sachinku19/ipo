@@ -178,7 +178,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
+  color: var(--color-text-inverse);
 }
 
 .stepNodeDone {
@@ -276,7 +276,21 @@
   }
   .metricGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: 8px;
+  }
+  .metricTile {
+    padding: 10px 10px;
+    gap: 8px;
+  }
+  .tileValue {
+    font-size: 1rem;
+  }
+  .timelineCard {
+    padding: 12px;
+  }
+  .stepBox {
+    padding: 8px 10px;
+    gap: 8px;
   }
   .legend {
     gap: 10px 14px;

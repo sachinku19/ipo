@@ -214,7 +214,7 @@
 .tabBtnActive {
   border-color: var(--color-positive);
   background: var(--color-positive);
-  color: #ffffff;
+  color: var(--color-text-inverse);
 }
 
 /* Main 2-Column Content Grid */
@@ -422,11 +422,47 @@
 @media (max-width: 560px) {
   .heroStrip {
     grid-template-columns: 1fr;
+    padding: 13px 14px;
+    gap: 12px;
   }
   .sparkWrap {
     display: none;
   }
+  .appliedCard {
+    padding: 10px 14px;
+  }
   .shortcutsGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .shortcutCard {
+    padding: 11px 12px;
+  }
+  .shortcutLeft {
+    gap: 9px;
+  }
+  .shortcutCount {
+    font-size: 1.1rem;
+  }
+  .chevronCircle {
+    display: none;
+  }
+  .tabsBar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .tabsBar::-webkit-scrollbar {
+    display: none;
+  }
+  .tabBtn {
+    flex-shrink: 0;
+    padding: 7px 12px;
+    font-size: 12px;
+  }
+  .panelHead {
+    padding: 12px 13px;
   }
 }

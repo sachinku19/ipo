@@ -84,7 +84,7 @@
   border-radius: var(--radius-sm);
   border: 1px solid var(--color-positive);
   background: var(--color-positive);
-  color: #ffffff;
+  color: var(--color-text-inverse);
   font-size: 12.5px;
   font-weight: 650;
   cursor: pointer;
@@ -198,7 +198,7 @@
 .tabBtnActive {
   border-color: var(--color-positive);
   background: var(--color-positive);
-  color: #ffffff;
+  color: var(--color-text-inverse);
 }
 
 .actionsGroup {
@@ -361,16 +361,39 @@
 @media (max-width: 640px) {
   .selectedBar {
     padding: 10px 12px;
+    gap: 8px;
+  }
+  .addBtn {
+    width: 100%;
+    justify-content: center;
+  }
+  .addWrap {
+    width: 100%;
+  }
+  .tabsGroup {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    max-width: 100%;
+  }
+  .tabsGroup::-webkit-scrollbar {
+    display: none;
+  }
+  .tabBtn {
+    flex-shrink: 0;
+    padding: 6px 11px;
+    font-size: 12px;
   }
   .table th,
   .table td {
-    padding: 9px 11px;
+    padding: 8px 10px;
     font-size: 12px;
   }
   .metricTh {
-    min-width: 155px;
+    min-width: 130px;
   }
   .ipoHeaderCell {
-    min-width: 145px;
+    min-width: 135px;
   }
 }

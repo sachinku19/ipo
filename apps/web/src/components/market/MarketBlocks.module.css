@@ -336,5 +336,12 @@
   }
   .formGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .scenarioValue {
+    font-size: 1.45rem;
+  }
+  .openSection {
+    padding-bottom: 14px;
   }
 }

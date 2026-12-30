@@ -111,7 +111,7 @@
 .topicPillActive {
   border-color: var(--color-positive);
   background: var(--color-positive);
-  color: #ffffff;
+  color: var(--color-text-inverse);
 }
 
 /* Editorial Guides Grid */
@@ -418,10 +418,34 @@
 }
 
 @media (max-width: 600px) {
+  .topicsRow {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .topicsRow::-webkit-scrollbar {
+    display: none;
+  }
+  .topicPill {
+    flex-shrink: 0;
+    padding: 6px 12px;
+    font-size: 12px;
+  }
   .guidesGrid {
     grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .guideCard {
+    padding: 14px;
+  }
+  .readingCard {
+    padding: 16px;
+    gap: 20px;
   }
   .articleParagraph {
     font-size: 14.5px;
+    line-height: 1.72;
   }
 }

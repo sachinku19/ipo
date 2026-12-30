@@ -172,19 +172,6 @@ export function AiDashboardPage() {
         </div>
       </header>
 
-      <div className={styles.statusStrip}>
-        <Sparkles size={16} color="var(--color-positive)" style={{ flexShrink: 0 }} aria-hidden="true" />
-        <span>
-          {status?.configured ? (
-            <>
-              Connected to <span className={styles.modelPill}>{status.provider ?? 'AI Provider'}</span>. Responses remain grounded strictly in verified data and cited chunks.
-            </>
-          ) : (
-            status?.notice ?? 'Checking AI provider configuration…'
-          )}
-        </span>
-      </div>
-
       <div className={styles.kpiGrid}>
         <div className={`${styles.kpiCard} ${styles.kpiGreen}`}>
           <span className={styles.kpiIconBox} style={{ background: 'color-mix(in srgb, var(--color-positive) 14%, transparent)', color: 'var(--color-positive)' }} aria-hidden="true">
@@ -192,14 +179,14 @@ export function AiDashboardPage() {
           </span>
           <div className={styles.kpiBody}>
             <div className={styles.kpiTopRow}>
-              <span className={styles.kpiLabel}>AI Mode</span>
+              <span className={styles.kpiLabel}>Assistant Status</span>
               <span className={styles.onlineBadge}>
                 <span className={styles.onlineDot} aria-hidden="true" />
-                {status?.configured ? 'Online' : 'Evidence'}
+                {status?.configured ? 'Ready' : 'Basic'}
               </span>
             </div>
-            <div className={styles.kpiVal}>{status?.configured ? 'LLM Active' : 'Evidence Only'}</div>
-            <div className={styles.kpiMeta}>{status?.provider ? `Provider: ${status.provider}` : 'Document search mode'}</div>
+            <div className={styles.kpiVal}>{status?.configured ? 'Active' : 'Document Search'}</div>
+            <div className={styles.kpiMeta}>{status?.configured ? 'Research assistant online' : 'Search indexed guides & filings'}</div>
           </div>
         </div>
 
@@ -249,7 +236,7 @@ export function AiDashboardPage() {
               <FolderOpen size={20} color="var(--color-info)" strokeWidth={2.1} aria-hidden="true" />
               <h2 className={styles.actionTitle}>Document Explorer</h2>
             </div>
-            <p className={styles.actionDesc}>Upload RHP/DRHP PDFs for async extraction &amp; chunking.</p>
+            <p className={styles.actionDesc}>Upload RHP/DRHP PDFs for quick research &amp; search.</p>
             <Link to={ROUTE_PATHS.aiResearchDocuments}>
               <Button variant="secondary" size="sm" leftIcon={<FileText size={13} />}>
                 Manage Documents
