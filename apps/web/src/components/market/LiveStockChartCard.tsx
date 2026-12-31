@@ -34,6 +34,7 @@ import {
 import { Button, Card, Skeleton } from '../ui';
 import { IpoCompanyLogo } from '../ipo';
 import { ShareButton } from '../seo/ShareButton';
+import { AnimatedNumber } from './AnimatedNumber';
 import styles from './LiveStockChartCard.module.css';
 
 export type QuoteRange = '1d' | '5d' | '1m' | '6m' | 'ytd' | '1y' | '5y' | 'max';
@@ -59,7 +60,15 @@ export interface LiveStockQuote {
   marketTime: string | null;
   range: QuoteRange;
   interval: string;
-  points: Array<{ t: number; timeLabel: string; price: number; volume: number | null }>;
+  points: Array<{
+    t: number;
+    timeLabel: string;
+    price: number;
+    open?: number;
+    high?: number;
+    low?: number;
+    volume: number | null;
+  }>;
   sourceName: string;
   googleFinanceUrl: string;
   fetchedAt: string;
@@ -142,7 +151,8 @@ export function LiveStockChartCard({
         `/market/quote/${encodeURIComponent(lookupSymbol)}?range=${range}${exParam}${nameParam}`,
         signal
       ),
-    staleTime: 30_000,
+    staleTime: 10_000,
+    refetchInterval: 15_000,
     retry: 0,
     enabled: Boolean(lookupSymbol),
   });
@@ -272,12 +282,22 @@ export function LiveStockChartCard({
         <div className={styles.heroStrip}>
           <div className={styles.heroLeft}>
             <div className={styles.priceRow}>
-              <span className={styles.priceMain}>₹{fmtPrice(quote.price)}</span>
+              <AnimatedNumber value={quote.price} prefix="₹" className={styles.priceMain} />
               <span className={`${styles.deltaPill} ${isUp ? styles.deltaPos : styles.deltaNeg}`}>
                 {isUp ? <ArrowUp size={12} strokeWidth={2.5} /> : <ArrowDown size={12} strokeWidth={2.5} />}
-                {isUp ? '+' : ''}
-                {fmtPrice(quote.change)} ({isUp ? '+' : ''}
-                {quote.changePct.toFixed(2)}%)
+                <AnimatedNumber
+                  value={quote.change}
+                  prefix={isUp ? '+' : ''}
+                  flashOnChange={false}
+                />{' '}
+                (
+                <AnimatedNumber
+                  value={quote.changePct}
+                  prefix={isUp ? '+' : ''}
+                  suffix="%"
+                  flashOnChange={false}
+                />
+                )
               </span>
               <span className={styles.deltaCaption}>
                 {activeRangeMeta.key === '1d' ? 'Today' : activeRangeMeta.caption}

@@ -6,6 +6,9 @@ export interface LiveStockPoint {
   t: number; // unix epoch ms
   timeLabel: string;
   price: number;
+  open?: number;
+  high?: number;
+  low?: number;
   volume: number | null;
 }
 
@@ -48,7 +51,7 @@ const RANGE_INTERVAL_MAP: Record<QuoteRange, string> = {
 };
 
 const VALID_RANGES = new Set<string>(Object.keys(RANGE_INTERVAL_MAP));
-const QUOTE_CACHE_TTL_MS = 30_000;
+const QUOTE_CACHE_TTL_MS = 12_000;
 const SYMBOL_CACHE_TTL_MS = 24 * 3600_000;
 
 const quoteCache = new Map<string, { data: LiveStockQuote; expiresAt: number }>();
@@ -148,16 +151,24 @@ async function fetchYahooChart(yahooSymbol: string, range: QuoteRange): Promise<
     const quote = result.indicators?.quote?.[0] ?? {};
     const closes: Array<number | null> = Array.isArray(quote.close) ? quote.close : [];
     const opens: Array<number | null> = Array.isArray(quote.open) ? quote.open : [];
+    const highs: Array<number | null> = Array.isArray(quote.high) ? quote.high : [];
+    const lows: Array<number | null> = Array.isArray(quote.low) ? quote.low : [];
     const volumes: Array<number | null> = Array.isArray(quote.volume) ? quote.volume : [];
 
     const points: LiveStockPoint[] = [];
     for (let i = 0; i < timestamps.length; i += 1) {
       const c = closes[i];
       if (typeof c === 'number' && Number.isFinite(c)) {
+        const o = typeof opens[i] === 'number' && Number.isFinite(opens[i]) ? round2(opens[i]!) : round2(c);
+        const h = typeof highs[i] === 'number' && Number.isFinite(highs[i]) ? round2(highs[i]!) : Math.max(o, round2(c));
+        const l = typeof lows[i] === 'number' && Number.isFinite(lows[i]) ? round2(lows[i]!) : Math.min(o, round2(c));
         points.push({
           t: timestamps[i] * 1000,
           timeLabel: formatTimeLabel(timestamps[i], range),
           price: round2(c),
+          open: o,
+          high: Math.max(h, o, round2(c)),
+          low: Math.min(l, o, round2(c)),
           volume: typeof volumes[i] === 'number' ? volumes[i] : null,
         });
       }

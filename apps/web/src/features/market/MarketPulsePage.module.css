@@ -36,6 +36,55 @@
   color: var(--color-text);
 }
 
+.modeTabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.modeTab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.modeTab:hover {
+  border-color: var(--color-border-strong);
+  color: var(--color-text);
+}
+
+.modeTabActive {
+  border-color: var(--color-positive);
+  background: var(--color-positive);
+  color: var(--color-text-inverse);
+}
+
+.newBadge {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-positive) 18%, transparent);
+  color: var(--color-positive);
+}
+
+.modeTabActive .newBadge {
+  background: rgba(255, 255, 255, 0.22);
+  color: var(--color-text-inverse);
+}
+
 .lookupRow {
   display: flex;
   flex-wrap: wrap;

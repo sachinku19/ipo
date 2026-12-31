@@ -1,7 +1,8 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
+  Activity,
   ArrowRight,
   BarChart3,
   CalendarClock,
@@ -11,6 +12,7 @@ import {
   Home,
   Hourglass,
   Layers,
+  LayoutGrid,
   Radio,
   RefreshCw,
   Search,
@@ -22,14 +24,24 @@ import { useLocalWatchlist } from '../../hooks/useLocalWatchlist';
 import { formatCrore, formatDateShort, formatPriceBand } from '../../lib/format';
 import { Badge, Button, Card, DataTable, EmptyState, ErrorState, Input, Skeleton } from '../../components/ui';
 import { LiveStockChartCard } from '../../components/market/LiveStockChartCard';
+import { MultiChartPanel } from '../../components/market/MultiChartPanel';
 import styles from './MarketPulsePage.module.css';
 
 const QUICK_SYMBOLS = ['KITEX', 'ANJALILAB', 'LALBABA', 'ATOMBERG'];
 
 export function MarketPulsePage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [quoteInput, setQuoteInput] = useState('KITEX');
   const [activeSymbol, setActiveSymbol] = useState('KITEX');
+  const mode: 'single' | 'multi' = searchParams.get('tab') === 'multi' ? 'multi' : 'single';
   const watchlist = useLocalWatchlist();
+
+  const setMode = (next: 'single' | 'multi') => {
+    const params = new URLSearchParams(searchParams);
+    if (next === 'multi') params.set('tab', 'multi');
+    else params.delete('tab');
+    setSearchParams(params, { replace: true });
+  };
 
   const overviewQuery = useQuery({
     queryKey: ['market-overview'],
@@ -83,66 +95,107 @@ export function MarketPulsePage() {
           <ChevronRight size={12} aria-hidden="true" />
           <span>Market Pulse</span>
           <ChevronRight size={12} aria-hidden="true" />
-          <span className={styles.breadcrumbCurrent}>{activeSymbol.toUpperCase()}</span>
+          <span className={styles.breadcrumbCurrent}>
+            {mode === 'multi' ? 'Multi-Chart' : activeSymbol.toUpperCase()}
+          </span>
         </nav>
 
-        <Button
-          variant="secondary"
-          size="sm"
-          loading={overviewQuery.isFetching || listQuery.isFetching}
-          leftIcon={<RefreshCw size={13} />}
-          onClick={() => {
-            void overviewQuery.refetch();
-            void listQuery.refetch();
-          }}
-        >
-          {overviewQuery.isFetching || listQuery.isFetching ? 'Refreshing…' : 'Refresh'}
-        </Button>
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+          <div className={styles.modeTabs} role="tablist" aria-label="Chart view mode">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'single'}
+              onClick={() => setMode('single')}
+              className={`${styles.modeTab} ${mode === 'single' ? styles.modeTabActive : ''}`}
+            >
+              <Activity size={13} aria-hidden="true" /> Chart
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'multi'}
+              onClick={() => setMode('multi')}
+              className={`${styles.modeTab} ${mode === 'multi' ? styles.modeTabActive : ''}`}
+            >
+              <LayoutGrid size={13} aria-hidden="true" />
+              <span>Multi-Chart</span>
+              <span className={styles.newBadge}>New</span>
+            </button>
+          </div>
+
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={overviewQuery.isFetching || listQuery.isFetching}
+            leftIcon={<RefreshCw size={13} />}
+            onClick={() => {
+              void overviewQuery.refetch();
+              void listQuery.refetch();
+            }}
+          >
+            {overviewQuery.isFetching || listQuery.isFetching ? 'Refreshing…' : 'Refresh'}
+          </Button>
+        </div>
       </div>
 
-      {/* Live NSE/BSE Quote Lookup */}
-      <form onSubmit={handleQuoteSearch} className={styles.lookupRow}>
-        <div className={styles.lookupInput}>
-          <Input
-            aria-label="Stock symbol or company name"
-            value={quoteInput}
-            onChange={(e) => setQuoteInput(e.target.value)}
-            placeholder="Enter NSE/BSE symbol (e.g. KITEX, ANJALILAB, TCS)"
-          />
-        </div>
-        <Button type="submit" variant="primary" size="sm" leftIcon={<Search size={13} />}>
-          Load Chart
-        </Button>
-        <div className={styles.quickRow}>
-          {QUICK_SYMBOLS.map((sym) => (
-            <button
-              key={sym}
-              type="button"
-              onClick={() => {
-                setQuoteInput(sym);
-                setActiveSymbol(sym);
-              }}
-              className={`${styles.quickPill} ${activeSymbol.toUpperCase() === sym ? styles.quickPillActive : ''}`}
-            >
-              {sym}
-            </button>
-          ))}
-        </div>
-      </form>
+      {mode === 'multi' ? (
+        <MultiChartPanel
+          ipoOptions={ipos}
+          onSelectSingleSymbol={(sym) => {
+            setQuoteInput(sym);
+            setActiveSymbol(sym);
+            setMode('single');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+        />
+      ) : (
+        <>
+          {/* Live NSE/BSE Quote Lookup */}
+          <form onSubmit={handleQuoteSearch} className={styles.lookupRow}>
+            <div className={styles.lookupInput}>
+              <Input
+                aria-label="Stock symbol or company name"
+                value={quoteInput}
+                onChange={(e) => setQuoteInput(e.target.value)}
+                placeholder="Enter NSE/BSE symbol (e.g. KITEX, ANJALILAB, TCS)"
+              />
+            </div>
+            <Button type="submit" variant="primary" size="sm" leftIcon={<Search size={13} />}>
+              Load Chart
+            </Button>
+            <div className={styles.quickRow}>
+              {QUICK_SYMBOLS.map((sym) => (
+                <button
+                  key={sym}
+                  type="button"
+                  onClick={() => {
+                    setQuoteInput(sym);
+                    setActiveSymbol(sym);
+                  }}
+                  className={`${styles.quickPill} ${activeSymbol.toUpperCase() === sym ? styles.quickPillActive : ''}`}
+                >
+                  {sym}
+                </button>
+              ))}
+            </div>
+          </form>
 
-      <LiveStockChartCard
-        symbol={activeSymbol}
-        companyName={matchedIpo?.companyName ?? activeSymbol.toUpperCase()}
-        exchangeHint={matchedIpo?.exchange}
-        issuePrice={matchedIpo?.priceBand?.high ?? null}
-        logoUrl={matchedIpo?.logoUrl}
-        industry={matchedIpo?.industry}
-        saved={matchedIpo ? watchlist.isSaved(matchedIpo.slug) : false}
-        onToggleWatchlist={
-          matchedIpo ? () => watchlist.toggle(matchedIpo.slug, matchedIpo.companyName) : undefined
-        }
-        sharePath={matchedIpo ? `/ipos/${matchedIpo.slug}` : ROUTE_PATHS.marketPulse}
-      />
+          <LiveStockChartCard
+            symbol={activeSymbol}
+            companyName={matchedIpo?.companyName ?? activeSymbol.toUpperCase()}
+            exchangeHint={matchedIpo?.exchange}
+            issuePrice={matchedIpo?.priceBand?.high ?? null}
+            logoUrl={matchedIpo?.logoUrl}
+            industry={matchedIpo?.industry}
+            saved={matchedIpo ? watchlist.isSaved(matchedIpo.slug) : false}
+            onToggleWatchlist={
+              matchedIpo ? () => watchlist.toggle(matchedIpo.slug, matchedIpo.companyName) : undefined
+            }
+            sharePath={matchedIpo ? `/ipos/${matchedIpo.slug}` : ROUTE_PATHS.marketPulse}
+          />
+        </>
+      )}
 
       {overviewQuery.isLoading || !ov ? (
         <Skeleton height={86} />
