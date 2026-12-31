@@ -8,6 +8,7 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
+  Download,
   Filter,
   Hourglass,
   Layers,
@@ -20,6 +21,7 @@ import { fetchIpoList } from '../../../services/ipoService';
 import { useDebounce } from '../../../hooks/useDebounce';
 import { useLocalWatchlist } from '../../../hooks/useLocalWatchlist';
 import { formatCrore, formatDateShort, formatLotSize } from '../../../lib/format';
+import { downloadCsv } from '../../../lib/csvExport';
 import {
   Badge,
   Button,
@@ -480,6 +482,38 @@ export function IpoExplorerPage() {
         >
           Filters
         </Button>
+
+        {items.length > 0 && (
+          <Button
+            variant="secondary"
+            size="sm"
+            leftIcon={<Download size={13} />}
+            onClick={() =>
+              downloadCsv(
+                `ipovista-ipos-${new Date().toISOString().slice(0, 10)}.csv`,
+                ['Company', 'Symbol', 'Exchange', 'Segment', 'Status', 'Price Low', 'Price High', 'Lot Size', 'Issue Size (Cr)', 'Subscription (x)', 'Listing Gain (%)', 'Open Date', 'Close Date', 'Listing Date'],
+                items.map((r) => [
+                  r.companyName,
+                  r.symbol ?? '',
+                  r.exchange,
+                  r.category,
+                  r.status,
+                  r.priceBand?.low ?? '',
+                  r.priceBand?.high ?? '',
+                  r.lotSize ?? '',
+                  r.issueSize ?? '',
+                  r.subscriptionSummary?.total ?? '',
+                  r.listingGainPct ?? '',
+                  r.openDate ?? '',
+                  r.closeDate ?? '',
+                  r.listingDate ?? '',
+                ])
+              )
+            }
+          >
+            Export CSV
+          </Button>
+        )}
 
         {(appliedChips.length > 0 || searchInput || status !== 'ALL') && (
           <Button variant="ghost" size="sm" onClick={clearAllFilters}>

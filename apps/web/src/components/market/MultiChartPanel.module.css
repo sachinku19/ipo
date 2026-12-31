@@ -245,6 +245,44 @@
   min-width: 0;
 }
 
+.chartsGridOne {
+  grid-template-columns: 1fr;
+}
+
+.chartsGridTwo {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.chartsGridThree {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.chartsGridMany {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.chartsCompact {
+  gap: 8px;
+}
+
+.chartsCompact .chartCard {
+  padding: 10px 11px 8px;
+  gap: 6px;
+}
+
+.chartsCompact .monogram {
+  width: 28px;
+  height: 28px;
+  font-size: 10.5px;
+}
+
+@media (max-width: 1280px) {
+  .chartsGridThree,
+  .chartsGridMany {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* Stock Chart Card */
 .chartCard {
   position: relative;

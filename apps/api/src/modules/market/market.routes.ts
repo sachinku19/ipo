@@ -5,11 +5,24 @@ import { sendSuccess } from '../../utils/apiResponse.js';
 import { smartCacheHeaders } from '../../middleware/cacheHeaders.js';
 import { handleMarketOverview } from './market.controller.js';
 import { getLiveStockQuote, resolveIndianSymbol } from './marketQuote.service.js';
+import { getMarketIndicesSnapshot } from './marketIndices.service.js';
 import { getTopGainersSnapshot } from './marketTopGainers.service.js';
 
 export const marketRouter = Router();
 
 marketRouter.get('/overview', smartCacheHeaders(30, 60), asyncHandler(handleMarketOverview));
+
+marketRouter.get(
+  '/indices',
+  smartCacheHeaders(12, 30),
+  asyncHandler(async (req, res) => {
+    const snapshot = await getMarketIndicesSnapshot();
+    sendSuccess(res, snapshot, 200, {
+      requestId: req.requestId,
+      dataStatus: snapshot.indices.length > 0 ? 'AVAILABLE' : 'UNAVAILABLE',
+    });
+  })
+);
 
 marketRouter.get(
   '/top-gainers',

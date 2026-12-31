@@ -525,6 +525,22 @@ export async function fetchUpstoxLiveQuote(params: {
         ? new Date(points[points.length - 1].t).toISOString()
         : null;
 
+  const parseLevels = (arr: unknown) =>
+    Array.isArray(arr)
+      ? arr
+          .slice(0, 5)
+          .map((row: any) => ({
+            price: Number.isFinite(Number(row?.price)) ? round2(Number(row.price)) : 0,
+            quantity: Number.isFinite(Number(row?.quantity)) ? Math.round(Number(row.quantity)) : 0,
+            orders: Number.isFinite(Number(row?.orders)) ? Math.round(Number(row.orders)) : 0,
+          }))
+          .filter((lvl) => lvl.price > 0 || lvl.quantity > 0)
+      : [];
+
+  const buyLevels = parseLevels(q?.depth?.buy);
+  const sellLevels = parseLevels(q?.depth?.sell);
+  const hasDepth = buyLevels.length > 0 || sellLevels.length > 0;
+
   return {
     requestedSymbol: displaySymbol,
     yahooSymbol: `${displaySymbol}.${isBse ? 'BO' : 'NS'}`,
@@ -543,6 +559,27 @@ export async function fetchUpstoxLiveQuote(params: {
     fiftyTwoWeekHigh: null,
     fiftyTwoWeekLow: null,
     volume: typeof q?.volume === 'number' && Number.isFinite(q.volume) ? q.volume : null,
+    averagePrice:
+      typeof q?.average_price === 'number' && Number.isFinite(q.average_price) && q.average_price > 0
+        ? round2(q.average_price)
+        : null,
+    upperCircuitLimit:
+      typeof q?.upper_circuit_limit === 'number' && Number.isFinite(q.upper_circuit_limit) && q.upper_circuit_limit > 0
+        ? round2(q.upper_circuit_limit)
+        : null,
+    lowerCircuitLimit:
+      typeof q?.lower_circuit_limit === 'number' && Number.isFinite(q.lower_circuit_limit) && q.lower_circuit_limit > 0
+        ? round2(q.lower_circuit_limit)
+        : null,
+    totalBuyQuantity:
+      typeof q?.total_buy_quantity === 'number' && Number.isFinite(q.total_buy_quantity)
+        ? Math.round(q.total_buy_quantity)
+        : null,
+    totalSellQuantity:
+      typeof q?.total_sell_quantity === 'number' && Number.isFinite(q.total_sell_quantity)
+        ? Math.round(q.total_sell_quantity)
+        : null,
+    depth: hasDepth ? { buy: buyLevels, sell: sellLevels } : null,
     marketTime,
     range: params.range,
     interval: params.range === '1d' ? '5m' : interval,
@@ -556,4 +593,84 @@ export async function fetchUpstoxLiveQuote(params: {
     )}`,
     fetchedAt: new Date().toISOString(),
   };
+}
+
+export interface UpstoxIndexRaw {
+  id: string;
+  label: string;
+  exchange: 'NSE' | 'BSE';
+  price: number;
+  change: number;
+  changePct: number;
+  marketTime: string | null;
+}
+
+const INDEX_DEFS: Array<{ id: string; label: string; exchange: 'NSE' | 'BSE'; key: string; responseKey: string }> = [
+  { id: 'nifty50', label: 'NIFTY 50', exchange: 'NSE', key: 'NSE_INDEX|Nifty 50', responseKey: 'NSE_INDEX:Nifty 50' },
+  { id: 'sensex', label: 'SENSEX', exchange: 'BSE', key: 'BSE_INDEX|SENSEX', responseKey: 'BSE_INDEX:SENSEX' },
+  { id: 'banknifty', label: 'BANK NIFTY', exchange: 'NSE', key: 'NSE_INDEX|Nifty Bank', responseKey: 'NSE_INDEX:Nifty Bank' },
+  { id: 'indiavix', label: 'INDIA VIX', exchange: 'NSE', key: 'NSE_INDEX|India VIX', responseKey: 'NSE_INDEX:India VIX' },
+];
+
+export async function fetchUpstoxBatchIndices(): Promise<UpstoxIndexRaw[] | null> {
+  if (!isUpstoxAvailable()) return null;
+
+  const keysParam = INDEX_DEFS.map((d) => encodeURIComponent(d.key)).join(',');
+  const json = await fetchUpstoxApiJson(`/market-quote/quotes?instrument_key=${keysParam}`, true);
+  if (!json?.data || typeof json.data !== 'object') return null;
+
+  const out: UpstoxIndexRaw[] = [];
+  for (const def of INDEX_DEFS) {
+    const entry = (json.data as Record<string, any>)[def.responseKey];
+    const price = typeof entry?.last_price === 'number' && Number.isFinite(entry.last_price)
+      ? round2(entry.last_price)
+      : null;
+    if (price === null) continue;
+
+    const netChange = typeof entry?.net_change === 'number' && Number.isFinite(entry.net_change)
+      ? round2(entry.net_change)
+      : null;
+    const prevClose = netChange !== null
+      ? round2(price - netChange)
+      : typeof entry?.ohlc?.close === 'number' && Number.isFinite(entry.ohlc.close)
+        ? round2(entry.ohlc.close)
+        : price;
+    const change = round2(price - prevClose);
+    const changePct = prevClose > 0 ? round2((change / prevClose) * 100) : 0;
+    const ts = Number(entry?.last_trade_time ?? Date.parse(String(entry?.timestamp ?? '')));
+
+    out.push({
+      id: def.id,
+      label: def.label,
+      exchange: def.exchange,
+      price,
+      change,
+      changePct,
+      marketTime: Number.isFinite(ts) && ts > 0 ? new Date(ts).toISOString() : null,
+    });
+  }
+  return out.length > 0 ? out : null;
+}
+
+export interface ExchangeMarketStatus {
+  state: 'OPEN' | 'PRE_OPEN' | 'CLOSED';
+  label: string;
+  source: 'upstox' | 'clock';
+}
+
+export async function fetchUpstoxNseStatus(): Promise<ExchangeMarketStatus | null> {
+  if (!isUpstoxAvailable()) return null;
+  const json = await fetchUpstoxApiJson('/market/status/NSE', true);
+  const raw = String(json?.data?.status ?? '').toUpperCase();
+  if (!raw) return null;
+  if (raw.includes('NORMAL_OPEN') || raw === 'OPEN') {
+    return { state: 'OPEN', label: 'NSE Open', source: 'upstox' };
+  }
+  if (raw.includes('PRE_OPEN') || raw.includes('PREOPEN')) {
+    return { state: 'PRE_OPEN', label: 'Pre-Open', source: 'upstox' };
+  }
+  if (raw.includes('CLOSE')) {
+    return { state: 'CLOSED', label: 'NSE Closed', source: 'upstox' };
+  }
+  return null;
 }

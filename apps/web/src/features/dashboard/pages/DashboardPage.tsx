@@ -37,6 +37,7 @@ import {
 } from '../../../components/ipo';
 import { AiEntryPanel } from '../components/AiEntryPanel';
 import { TopGainersCard } from '../../../components/market/TopGainersCard';
+import { MarketIndicesStrip } from '../../../components/market/MarketIndicesStrip';
 import styles from './DashboardPage.module.css';
 
 const ListingPerformanceChart = lazy(
@@ -182,6 +183,9 @@ export function DashboardPage() {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2 }}
     >
+      {/* Live Benchmark Indices Strip (Upstox Live / auto-fallback) */}
+      <MarketIndicesStrip />
+
       {error && (
         <ErrorState
           title="Unable to reach IPOVISTA API"

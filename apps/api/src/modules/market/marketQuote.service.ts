@@ -17,6 +17,17 @@ export interface LiveStockPoint {
   volume: number | null;
 }
 
+export interface MarketDepthLevel {
+  price: number;
+  quantity: number;
+  orders: number;
+}
+
+export interface MarketDepth {
+  buy: MarketDepthLevel[];
+  sell: MarketDepthLevel[];
+}
+
 export interface LiveStockQuote {
   requestedSymbol: string;
   yahooSymbol: string;
@@ -35,6 +46,12 @@ export interface LiveStockQuote {
   fiftyTwoWeekHigh: number | null;
   fiftyTwoWeekLow: number | null;
   volume: number | null;
+  averagePrice?: number | null;
+  upperCircuitLimit?: number | null;
+  lowerCircuitLimit?: number | null;
+  totalBuyQuantity?: number | null;
+  totalSellQuantity?: number | null;
+  depth?: MarketDepth | null;
   marketTime: string | null;
   range: QuoteRange;
   interval: string;

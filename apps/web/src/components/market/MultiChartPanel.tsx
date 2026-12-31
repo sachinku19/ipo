@@ -512,7 +512,7 @@ function SingleMultiChartCard({
                   <polyline
                     points={ema12Pts}
                     fill="none"
-                    stroke="#3B82F6"
+                    stroke="var(--color-chart-ema12)"
                     strokeWidth="1.35"
                     strokeOpacity="0.92"
                     strokeLinejoin="round"
@@ -522,7 +522,7 @@ function SingleMultiChartCard({
                   <polyline
                     points={ema20Pts}
                     fill="none"
-                    stroke="#F59E0B"
+                    stroke="var(--color-chart-ema20)"
                     strokeWidth="1.35"
                     strokeOpacity="0.92"
                     strokeLinejoin="round"
@@ -634,13 +634,13 @@ function SingleMultiChartCard({
                       })}
                       <polyline
                         fill="none"
-                        stroke="#3B82F6"
+                        stroke="var(--color-chart-ema12)"
                         strokeWidth="1.2"
                         points={model.macd!.macd.map((v, i) => `${(4 + i * step).toFixed(1)},${scaleY(v).toFixed(1)}`).join(' ')}
                       />
                       <polyline
                         fill="none"
-                        stroke="#F59E0B"
+                        stroke="var(--color-chart-ema20)"
                         strokeWidth="1.1"
                         points={model.macd!.signal.map((v, i) => `${(4 + i * step).toFixed(1)},${scaleY(v).toFixed(1)}`).join(' ')}
                       />
@@ -686,6 +686,7 @@ export function MultiChartPanel({
   const [range, setRange] = useState<QuoteRange>('1d');
   const [chartType, setChartType] = useState<ChartType>('candlestick');
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
+  const [compactMode, setCompactMode] = useState(false);
   const [showEma12, setShowEma12] = useState(true);
   const [showEma20, setShowEma20] = useState(true);
   const [showVolume, setShowVolume] = useState(true);
@@ -860,7 +861,17 @@ export function MultiChartPanel({
       {/* Main Content + Right Sidebar */}
       <div className={`${styles.mainLayout} ${expanded ? styles.mainLayoutExpanded : ''}`}>
         {viewMode === 'grid' ? (
-          <div className={styles.chartsGrid}>
+          <div
+            className={`${styles.chartsGrid} ${
+              visibleEntries.length === 1
+                ? styles.chartsGridOne
+                : visibleEntries.length === 2 || visibleEntries.length === 4
+                  ? styles.chartsGridTwo
+                  : visibleEntries.length === 3 || visibleEntries.length <= 6
+                    ? styles.chartsGridThree
+                    : styles.chartsGridMany
+            } ${compactMode ? styles.chartsCompact : ''}`}
+          >
             {visibleEntries.map(({ stock, query }) => (
               <SingleMultiChartCard
                 key={stock.symbol}
@@ -1063,6 +1074,26 @@ export function MultiChartPanel({
                       {t === 'candlestick' ? 'Candles' : t.charAt(0).toUpperCase() + t.slice(1)}
                     </button>
                   ))}
+                </div>
+              </div>
+
+              <div>
+                <div className={styles.settingLabel}>Density</div>
+                <div className={styles.segmented} style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }} role="group" aria-label="Chart density">
+                  <button
+                    type="button"
+                    onClick={() => setCompactMode(false)}
+                    className={`${styles.segBtn} ${!compactMode ? styles.segBtnActive : ''}`}
+                  >
+                    Comfort
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCompactMode(true)}
+                    className={`${styles.segBtn} ${compactMode ? styles.segBtnActive : ''}`}
+                  >
+                    Compact
+                  </button>
                 </div>
               </div>
 

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Check, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react';
+import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -234,17 +234,6 @@ export function PortfolioPage() {
       <PageHeader
         title="IPO Portfolio"
         breadcrumb={[{ label: 'My IPO', to: ROUTE_PATHS.myDashboard }, { label: 'Portfolio' }]}
-        actions={
-          <Button
-            variant="secondary"
-            size="sm"
-            loading={listQuery.isFetching || perfQuery.isFetching}
-            leftIcon={<RefreshCw size={13} />}
-            onClick={invalidateAll}
-          >
-            Refresh Prices
-          </Button>
-        }
       />
 
       {/* Summary KPI strip */}

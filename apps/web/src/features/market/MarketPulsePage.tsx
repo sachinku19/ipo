@@ -24,6 +24,7 @@ import { formatCrore, formatDateShort, formatPriceBand } from '../../lib/format'
 import { Badge, Button, Card, DataTable, EmptyState, ErrorState, Input, Skeleton } from '../../components/ui';
 import { LiveStockChartCard } from '../../components/market/LiveStockChartCard';
 import { MultiChartPanel } from '../../components/market/MultiChartPanel';
+import { MarketIndicesStrip } from '../../components/market/MarketIndicesStrip';
 import styles from './MarketPulsePage.module.css';
 
 const QUICK_SYMBOLS = ['KITEX', 'ANJALILAB', 'LALBABA', 'ATOMBERG'];
@@ -130,6 +131,8 @@ export function MarketPulsePage() {
           </div>
         </div>
       </div>
+
+      <MarketIndicesStrip />
 
       {mode === 'multi' ? (
         <MultiChartPanel

@@ -2,21 +2,21 @@
 @import './themes/dark.css';
 
 :root {
-  /* Typography */
-  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-display: 'Manrope', 'Inter', system-ui, sans-serif;
+  /* Typography — Inter primary with clean system fallback */
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
-  /* Typography Scale */
-  --text-display: 1.75rem;     /* 28px */
-  --text-page: 1.375rem;       /* 22px */
-  --text-section: 1rem;        /* 16px */
+  /* Institutional Typography Scale */
+  --text-display: 1.875rem;    /* 30px */
+  --text-page: 1.625rem;       /* 26px */
+  --text-section: 1.125rem;    /* 18px */
   --text-body: 0.875rem;       /* 14px */
   --text-secondary: 0.8125rem; /* 13px */
   --text-caption: 0.75rem;     /* 12px */
   --text-meta: 0.6875rem;      /* 11px */
-  --text-stat: 1.5rem;         /* 24px */
+  --text-stat: 1.625rem;       /* 26px */
 
-  /* Spacing (4px baseline grid) */
+  /* Spacing System (4, 8, 12, 16, 20, 24, 32, 48) */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -24,26 +24,24 @@
   --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
-  --space-10: 40px;
+  --space-12: 48px;
 
-  /* Radii (crisp, slightly less curved fintech aesthetic) */
-  --radius-sm: 4px;
+  /* Crisp Standard Radii (6–8px institutional standard) */
+  --radius-sm: 6px;
   --radius-md: 6px;
   --radius-lg: 8px;
-  --radius-xl: 10px;
+  --radius-xl: 8px;
   --radius-full: 9999px;
 
   /* Layout */
-  --sidebar-width: 248px;
-  --sidebar-collapsed-width: 72px;
   --topbar-height: 60px;
   --mobile-nav-height: 64px;
-  --content-max-width: 1280px;
+  --content-max-width: 1480px;
 
-  /* Motion */
+  /* Restrained Motion (120–220ms) */
   --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-fast: 140ms;
-  --duration-base: 220ms;
+  --duration-base: 190ms;
 
   /* Z-index scale */
   --z-topbar: 20;
@@ -55,13 +53,13 @@
 
 @media (max-width: 640px) {
   :root {
-    --text-display: 1.45rem;
-    --text-page: 1.2rem;
-    --text-section: 0.96rem;
-    --text-stat: 1.25rem;
+    --text-display: 1.5rem;
+    --text-page: 1.25rem;
+    --text-section: 1rem;
+    --text-stat: 1.375rem;
     --topbar-height: 56px;
     --mobile-nav-height: 62px;
     --space-5: 16px;
-    --space-6: 18px;
+    --space-6: 16px;
   }
 }

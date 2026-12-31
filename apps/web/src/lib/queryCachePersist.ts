@@ -8,6 +8,7 @@ const MAX_BYTES = 1_200_000; // ~1.2 MB safe localStorage budget
 // Only persist strictly public, non-sensitive, non-GMP-gated read-only queries.
 const PERSISTABLE_PREFIXES = new Set([
   'market-overview',
+  'market-indices',
   'market-top-gainers',
   'market-pulse-ipos',
   'ipo-list',

@@ -34,6 +34,7 @@ import { Button, Card, Skeleton } from '../ui';
 import { IpoCompanyLogo } from '../ipo';
 import { ShareButton } from '../seo/ShareButton';
 import { AnimatedNumber } from './AnimatedNumber';
+import { MarketDepthCard } from './MarketDepthCard';
 import styles from './LiveStockChartCard.module.css';
 
 export type QuoteRange = '1d' | '5d' | '1m' | '6m' | 'ytd' | '1y' | '5y' | 'max';
@@ -56,6 +57,15 @@ export interface LiveStockQuote {
   fiftyTwoWeekHigh: number | null;
   fiftyTwoWeekLow: number | null;
   volume: number | null;
+  averagePrice?: number | null;
+  upperCircuitLimit?: number | null;
+  lowerCircuitLimit?: number | null;
+  totalBuyQuantity?: number | null;
+  totalSellQuantity?: number | null;
+  depth?: {
+    buy: Array<{ price: number; quantity: number; orders: number }>;
+    sell: Array<{ price: number; quantity: number; orders: number }>;
+  } | null;
   marketTime: string | null;
   range: QuoteRange;
   interval: string;
@@ -539,12 +549,12 @@ export function LiveStockChartCard({
                 <Line
                   type="monotone"
                   dataKey="ema"
-                  stroke="var(--color-highlight)"
-                  strokeWidth={1.5}
+                  stroke="var(--color-chart-ema12)"
+                  strokeWidth={1.6}
                   strokeDasharray="4 3"
                   dot={false}
                   isAnimationActive={false}
-                  activeDot={{ r: 3.5, fill: 'var(--color-highlight)' }}
+                  activeDot={{ r: 3.5, fill: 'var(--color-chart-ema12)' }}
                 />
               )}
               {highPt && highPt !== lowPt && (
@@ -570,6 +580,7 @@ export function LiveStockChartCard({
             </ComposedChart>
           </ResponsiveContainer>
         </div>
+        <MarketDepthCard quote={quote} />
       </div>
     </Card>
   );

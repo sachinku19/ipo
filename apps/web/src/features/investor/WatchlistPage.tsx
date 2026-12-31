@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import {
   ArrowUpDown,
   Check,
+  Download,
   ExternalLink,
   Layers,
   Plus,
@@ -21,6 +22,7 @@ import {
   formatSubscription,
 } from '../../lib/format';
 import { Button, EmptyState, ErrorState, Input, Select, Skeleton } from '../../components/ui';
+import { downloadCsv } from '../../lib/csvExport';
 import { IpoCompanyLogo } from '../../components/ipo';
 import styles from './WatchlistPage.module.css';
 
@@ -255,6 +257,34 @@ export function WatchlistPage() {
                   <option value="size">Issue Size</option>
                 </select>
               </label>
+
+              {visibleItems.length > 0 && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  leftIcon={<Download size={13} />}
+                  onClick={() =>
+                    downloadCsv(
+                      `ipovista-watchlist-${new Date().toISOString().slice(0, 10)}.csv`,
+                      ['Company', 'Slug', 'Status', 'Issue Size (Cr)', 'Price Band', 'Subscription', 'Note'],
+                      visibleItems.map((w) => {
+                        const ipo = ipoBySlug.get(w.ipoSlug.toLowerCase());
+                        return [
+                          w.companyName,
+                          w.ipoSlug,
+                          ipo?.status ?? '',
+                          ipo?.issueSize ?? '',
+                          ipo ? formatPriceBand(ipo.priceBand) : '',
+                          ipo ? formatSubscription(ipo.subscriptionSummary?.total) : '',
+                          w.notes ?? '',
+                        ];
+                      })
+                    )
+                  }
+                >
+                  CSV
+                </Button>
+              )}
             </div>
           </div>
 

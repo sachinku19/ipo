@@ -202,19 +202,19 @@
   margin-left: 0;
 }
 
-/* Left Emerald Spotlight Card */
+/* Left Institutional Spotlight Card */
 .hubCard {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 10px;
   padding: 18px 16px 16px;
-  border-radius: 12px;
-  background: linear-gradient(155deg, #064E3B 0%, #022C22 100%);
-  color: #ECFDF5;
+  border-radius: var(--radius-lg);
+  background: var(--color-hero-bg);
+  color: var(--color-hero-text);
   position: relative;
   overflow: hidden;
-  border: 1px solid rgba(52, 211, 153, 0.22);
+  border: 1px solid var(--color-hero-border);
 }
 
 .hubTop {
@@ -226,16 +226,16 @@
   margin: 0;
   font-family: var(--font-display);
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.02em;
-  color: #FFFFFF;
+  color: var(--color-hero-text);
 }
 
 .hubSub {
   margin: 5px 0 0;
   font-size: 12px;
   line-height: 1.45;
-  color: rgba(236, 253, 245, 0.78);
+  color: var(--color-hero-muted);
 }
 
 .hubArt {

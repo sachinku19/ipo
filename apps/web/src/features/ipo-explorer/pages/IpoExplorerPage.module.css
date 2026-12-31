@@ -52,18 +52,19 @@
 }
 
 .tileActive {
-  background: linear-gradient(135deg, #064E3B 0%, #0D5C46 100%);
-  border-color: rgba(52, 211, 153, 0.28);
-  color: #FFFFFF;
-  box-shadow: 0 6px 16px -6px rgba(6, 78, 59, 0.55);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-text-inverse);
+  box-shadow: var(--shadow-xs);
 }
 
 .tileActive .tileLabel {
-  color: rgba(236, 253, 245, 0.85);
+  color: var(--color-text-inverse);
+  opacity: 0.88;
 }
 
 .tileActive .tileCount {
-  color: #FFFFFF;
+  color: var(--color-text-inverse);
 }
 
 .tileIconWrap {
@@ -81,7 +82,7 @@
 .iconUpcoming { color: var(--color-highlight); }
 .iconClosed { color: var(--color-negative); }
 .iconListed { color: var(--color-positive); }
-.iconActive { color: #6EE7B7; }
+.iconActive { color: var(--color-text-inverse); }
 
 .tileContent {
   display: flex;
@@ -161,8 +162,8 @@
 }
 
 .catBtnActive {
-  background: #064E3B;
-  color: #FFFFFF;
+  background: var(--color-accent);
+  color: var(--color-text-inverse);
   font-weight: 650;
 }
 

@@ -2,67 +2,90 @@
 [data-theme='light'] {
   color-scheme: light;
 
-  /* IPOVISTA Warm Light Theme — Preserved Identically */
-  --color-bg: #F7F7F2;
-  --color-app-bg: #F7F7F2;
+  /* IPOVista Institutional Light Theme */
+  --color-bg: #F8FAFC;
+  --color-app-bg: #F8FAFC;
   --color-sidebar-bg: #FFFFFF;
-  --color-topbar-bg: rgba(255, 255, 255, 0.92);
+  --color-topbar-bg: rgba(255, 255, 255, 0.94);
   --color-surface: #FFFFFF;
-  --color-surface-secondary: #F0F0E9;
+  --color-surface-secondary: #F1F5F9;
   --color-surface-elevated: #FFFFFF;
-  --color-surface-hover: #ECECE3;
+  --color-surface-hover: #F0FDF4;
   --color-input-bg: #FFFFFF;
 
-  --color-text: #252922;
-  --color-text-secondary: #74786F;
-  --color-text-muted: #A0A397;
-  --color-text-disabled: #B4B7AC;
+  --color-text: #0F172A;
+  --color-text-secondary: #475569;
+  --color-text-muted: #64748B;
+  --color-text-disabled: #94A3B8;
   --color-text-inverse: #FFFFFF;
 
-  --color-accent: #25866A;
-  --color-accent-muted: #1E6E57;
-  --color-accent-hover: #1E6E57;
-  --color-accent-light: #E7F2EC;
-  --color-accent-border: #C4DFD2;
+  /* Brand Green */
+  --color-accent: #047857;
+  --color-accent-muted: #065F46;
+  --color-accent-hover: #065F46;
+  --color-accent-light: #ECFDF5;
+  --color-accent-border: #A7F3D0;
 
-  --color-highlight: #C28B43;
-  --color-highlight-soft: #F9F2E7;
-  --color-highlight-border: #E8D2B0;
+  /* Semantic Financial Movement: Green (Gain) & Rose-Pink (Loss) */
+  --color-positive: #059669;
+  --color-positive-soft: #ECFDF5;
+  --color-positive-border: #A7F3D0;
 
-  --color-positive: #25866A;
-  --color-positive-soft: #E7F2EC;
-  --color-negative: #C65F5F;
-  --color-negative-soft: #FAEEEE;
-  --color-negative-border: #EBCACA;
-  --color-warning: #C28B43;
-  --color-neutral: #74786F;
-  --color-info: #4D6B62;
+  --color-negative: #DB2777;
+  --color-negative-soft: #FDF2F8;
+  --color-negative-border: #FBCFE8;
 
-  --color-border: #E8E8E0;
-  --color-border-secondary: #EFEEE7;
-  --color-border-strong: #D6D6CB;
+  --color-highlight: #B45309;
+  --color-highlight-soft: #FFFBEB;
+  --color-highlight-border: #FDE68A;
 
-  --color-tooltip-bg: #252922;
-  --color-tooltip-text: #FFFFFF;
-  --color-tooltip-border: #252922;
+  --color-warning: #B45309;
+  --color-neutral: #64748B;
+  --color-info: #2563EB;
+  --color-info-soft: #EFF6FF;
+  --color-violet: #6D28D9;
 
-  --color-skeleton-base: #ECECE4;
-  --color-skeleton-shine: #F5F5EE;
+  /* Borders */
+  --color-border: #E2E8F0;
+  --color-border-secondary: #EEF2F6;
+  --color-border-strong: #CBD5E1;
 
-  --color-chart-grid: #E8E8E0;
-  --color-chart-primary: #25866A;
-  --color-chart-secondary: #C28B43;
-  --color-chart-tertiary: #252922;
-  --color-chart-negative: #C65F5F;
+  /* Tooltips & Skeletons */
+  --color-tooltip-bg: #0F172A;
+  --color-tooltip-text: #F8FAFC;
+  --color-tooltip-border: #1E293B;
 
-  --shadow-xs: 0 1px 2px rgba(37, 41, 34, 0.04);
-  --shadow-sm: 0 4px 12px rgba(37, 41, 34, 0.06);
-  --shadow-overlay: 0 12px 32px rgba(37, 41, 34, 0.12);
+  --color-skeleton-base: #E2E8F0;
+  --color-skeleton-shine: #F1F5F9;
+
+  /* Unified Global Chart Tokens */
+  --color-chart-grid: #E5E7EB;
+  --color-chart-primary: #059669;
+  --color-chart-secondary: #D97706;
+  --color-chart-tertiary: #2563EB;
+  --color-chart-negative: #DB2777;
+  --color-chart-ema12: #2563EB;
+  --color-chart-ema20: #D97706;
+  --color-chart-prev-close: #94A3B8;
+
+  /* Subtle Institutional Elevation */
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.06);
+  --shadow-overlay: 0 12px 28px rgba(15, 23, 42, 0.10);
+
+  /* Hero Surface (refined institutional brand strip — no neon glow) */
+  --color-hero-bg: #064E3B;
+  --color-hero-border: #065F46;
+  --color-hero-text: #F8FAFC;
+  --color-hero-muted: rgba(248, 250, 252, 0.78);
+  --color-hero-strip: rgba(2, 44, 34, 0.42);
+  --color-hero-divider: rgba(255, 255, 255, 0.16);
+  --color-hero-accent: #34D399;
 }
 
 [data-theme='light'] * {
   scrollbar-width: thin;
-  scrollbar-color: #D6D6CB transparent;
+  scrollbar-color: #CBD5E1 transparent;
 }
 
 [data-theme='light'] ::-webkit-scrollbar {
@@ -75,10 +98,10 @@
 }
 
 [data-theme='light'] ::-webkit-scrollbar-thumb {
-  background: #D6D6CB;
+  background: #CBD5E1;
   border-radius: 999px;
 }
 
 [data-theme='light'] ::-webkit-scrollbar-thumb:hover {
-  background: #B8B8AA;
+  background: #94A3B8;
 }
