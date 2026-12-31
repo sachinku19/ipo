@@ -95,15 +95,19 @@
 
 @media (max-width: 640px) {
   .strip {
-    padding: 0 10px;
+    margin: 0 -10px;
+    padding: 0 12px;
     gap: 8px;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
   }
   .cell {
-    padding: 7px 10px 7px 0;
+    padding: 8px 12px 8px 0;
     gap: 6px;
   }
   .cellDivider {
-    padding-left: 10px;
+    padding-left: 12px;
   }
   .sourceTag {
     display: none;

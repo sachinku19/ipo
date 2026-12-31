@@ -340,17 +340,57 @@
 }
 
 @media (max-width: 640px) {
+  .ipoCardShell {
+    padding: 0;
+    gap: 10px;
+  }
+  .cardHeaderBand {
+    padding: 0 0 10px;
+    border: none;
+    border-bottom: 1px solid var(--color-border);
+    border-radius: 0;
+    background: transparent;
+  }
   .timeline {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
+    gap: 0;
+    border-top: 1px solid var(--color-border-secondary);
   }
   .timelineStep {
-    padding: 7px 8px;
+    padding: 8px 6px;
     gap: 6px;
+    border: none;
+    border-bottom: 1px solid var(--color-border-secondary);
+    border-radius: 0;
+    background: transparent;
+  }
+  /* Native Apple-Stocks / Groww flat borderless IPO row */
+  .listItem {
+    margin: 0 -10px;
+    padding: 12px 12px;
+    border: none;
+    border-bottom: 1px solid var(--color-border);
+    border-radius: 0;
+    background: var(--color-surface);
+    gap: 8px;
+  }
+  .listItemTop {
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+  }
+  .listItemMetrics {
+    padding: 4px 0 6px;
+    border-bottom: 1px solid var(--color-border-secondary);
+    gap: 6px 14px;
+  }
+  .listItemFooter {
+    padding: 0;
   }
   .watchBtn {
-    min-height: 34px;
-    padding: 6px 10px;
+    min-height: 36px;
+    padding: 6px 11px;
   }
   .name {
     white-space: normal;

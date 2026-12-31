@@ -906,6 +906,9 @@
 
 @media (max-width: 720px) {
   .chartsGrid,
+  .chartsGridTwo,
+  .chartsGridThree,
+  .chartsGridMany,
   .sidebar {
     grid-template-columns: 1fr;
   }
@@ -914,7 +917,24 @@
     justify-content: space-between;
   }
   .chartCard {
-    padding: 12px 11px 9px;
+    margin: 0 -10px;
+    padding: 12px 10px 10px;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+  }
+  .sideCard {
+    margin: 0 -10px;
+    padding: 12px;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+  }
+  .listWrap {
+    margin: 0 -10px;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
   }
   .cardTop {
     flex-wrap: wrap;

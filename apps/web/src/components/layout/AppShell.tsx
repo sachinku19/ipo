@@ -5,10 +5,12 @@ import {
   ArrowRight,
   BarChart2,
   Bell,
+  Bookmark,
   BookOpen,
   ChevronDown,
   ChevronRight,
   Compass,
+  Grid,
   Home,
   Layers,
   Menu,
@@ -256,8 +258,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   });
   const unreadNotifs = user ? (notifQuery.data?.data ?? []).filter((n) => !n.isRead).length : 0;
   const logoSrc = resolved === 'dark' ? '/brand/logo-dark.svg' : '/brand/logo.svg';
-
-  const mobileTabs = NAV_ITEMS.filter((item) => item.mobilePrimary);
 
   const submitSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -568,24 +568,59 @@ export function AppShell({ children }: { children: ReactNode }) {
         {children}
       </main>
 
-      {/* Mobile bottom tab navigation */}
+      {/* Native 5-tab mobile bottom navigation: Home · IPOs · Markets · Watchlist · More */}
       <nav className={styles.mobileBottomNav} aria-label="Mobile navigation">
-        {mobileTabs.map((tab) => {
-          const Icon = tab.icon;
-          return (
-            <NavLink
-              key={tab.to}
-              to={tab.to}
-              end={tab.end}
-              className={({ isActive }) =>
-                `${styles.mobileTab} ${isActive ? styles.mobileTabActive : ''}`
-              }
-            >
-              <Icon size={18} strokeWidth={1.85} />
-              <span>{tab.label.split(' ')[0]}</span>
-            </NavLink>
-          );
-        })}
+        <NavLink
+          to={ROUTE_PATHS.overview}
+          end
+          className={({ isActive }) =>
+            `${styles.mobileTab} ${isActive ? styles.mobileTabActive : ''}`
+          }
+        >
+          <Home size={20} strokeWidth={1.9} />
+          <span>Home</span>
+        </NavLink>
+        <NavLink
+          to={ROUTE_PATHS.ipoExplorer}
+          className={({ isActive }) =>
+            `${styles.mobileTab} ${isActive ? styles.mobileTabActive : ''}`
+          }
+        >
+          <Compass size={20} strokeWidth={1.9} />
+          <span>IPOs</span>
+        </NavLink>
+        <NavLink
+          to={ROUTE_PATHS.marketPulse}
+          className={() =>
+            `${styles.mobileTab} ${
+              location.pathname.startsWith(ROUTE_PATHS.marketPulse)
+                ? styles.mobileTabActive
+                : ''
+            }`
+          }
+        >
+          <BarChart2 size={20} strokeWidth={1.9} />
+          <span>Markets</span>
+        </NavLink>
+        <NavLink
+          to={ROUTE_PATHS.watchlist}
+          className={({ isActive }) =>
+            `${styles.mobileTab} ${isActive ? styles.mobileTabActive : ''}`
+          }
+        >
+          <Bookmark size={20} strokeWidth={1.9} />
+          <span>Watchlist</span>
+        </NavLink>
+        <button
+          type="button"
+          className={`${styles.mobileTab} ${mobileDrawerOpen ? styles.mobileTabActive : ''}`}
+          aria-label="More pages"
+          aria-expanded={mobileDrawerOpen}
+          onClick={() => setMobileDrawerOpen(true)}
+        >
+          <Grid size={20} strokeWidth={1.9} />
+          <span>More</span>
+        </button>
       </nav>
 
       {/* Mobile slide-out full navigation drawer */}

@@ -198,10 +198,14 @@
 
 @media (max-width: 560px) {
   .stack {
-    gap: 11px;
+    gap: 10px;
   }
   .heroBanner {
-    padding: 13px;
+    margin: 0 -10px;
+    padding: 14px 12px;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
     gap: 12px;
   }
   .heroLeft {
@@ -214,9 +218,25 @@
   .heroActions > * {
     flex: 1;
   }
+  .tabsBar {
+    position: sticky;
+    top: 54px;
+    z-index: 15;
+    margin: 0 -10px;
+    padding: 6px 10px;
+    background: var(--color-bg);
+    border-bottom: 1px solid var(--color-border-secondary);
+  }
   .tabPill {
-    padding: 6px 11px;
+    padding: 6px 12px;
     font-size: 12px;
+  }
+  .sectionCard {
+    padding: 10px 0;
+    border: none;
+    border-top: 1px solid var(--color-border-secondary);
+    border-radius: 0;
+    background: transparent;
   }
   .grid4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));

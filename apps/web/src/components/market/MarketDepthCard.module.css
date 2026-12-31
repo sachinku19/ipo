@@ -194,6 +194,22 @@
 }
 
 @media (max-width: 680px) {
+  .panel {
+    margin: 0 -12px;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+  }
+  .header {
+    padding: 9px 12px;
+  }
+  .side {
+    padding: 8px 12px;
+  }
+  .pressureWrap {
+    padding: 8px 12px 10px;
+  }
   .tablesGrid {
     grid-template-columns: 1fr;
   }

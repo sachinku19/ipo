@@ -451,37 +451,56 @@
 }
 
 @media (max-width: 600px) {
-  .pageTitle {
-    font-size: 1.25rem;
-  }
-  .kpiCell {
-    padding: 13px 12px;
+  .stack {
     gap: 10px;
   }
+  .pageTitle {
+    font-size: 1.22rem;
+  }
+  .kpiStripCard {
+    margin: 0 -10px;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    box-shadow: none;
+  }
+  .kpiCell {
+    padding: 11px 12px;
+    gap: 9px;
+  }
   .kpiIconCircle {
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
   }
   .kpiValue {
     font-size: 1.25rem;
   }
   .heroBanner {
-    padding: 14px 14px 12px;
+    margin: 0 -10px;
+    padding: 14px 12px 12px;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    box-shadow: none;
+    gap: 12px;
   }
   .heroBuildingArt {
-    opacity: 0.28;
+    opacity: 0.22;
   }
   .heroStats {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
-    gap: 12px;
+    gap: 10px 12px;
   }
   .heroFooterStrip {
     flex-direction: column;
     align-items: stretch;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
   }
   .heroCtaBtn {
     justify-content: center;
+    min-height: 40px;
   }
 }
