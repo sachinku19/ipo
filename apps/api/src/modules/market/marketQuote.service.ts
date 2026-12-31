@@ -60,9 +60,10 @@ const RANGE_INTERVAL_MAP: Record<QuoteRange, string> = {
 
 const VALID_RANGES = new Set<string>(Object.keys(RANGE_INTERVAL_MAP));
 const QUOTE_CACHE_TTL_MS = 12_000;
+const QUOTE_STALE_MAX_MS = 5 * 60_000; // Serve stale quote immediately while revalidating silently
 const SYMBOL_CACHE_TTL_MS = 24 * 3600_000;
 
-const quoteCache = new Map<string, { data: LiveStockQuote; expiresAt: number }>();
+const quoteCache = new Map<string, { data: LiveStockQuote; expiresAt: number; staleUntil: number }>();
 const quoteInFlight = new Map<string, Promise<LiveStockQuote>>();
 const symbolLookupCache = new Map<string, { yahooSymbol: string | null; expiresAt: number }>();
 
@@ -311,66 +312,82 @@ export async function getLiveStockQuote(params: {
   const cacheKey = `${candidates[0] ?? params.fallbackName ?? ''}:${range}`.toUpperCase();
 
   const cached = quoteCache.get(cacheKey);
-  if (cached && cached.expiresAt > Date.now()) {
+  const now = Date.now();
+  if (cached && cached.expiresAt > now) {
     return cached.data;
   }
 
-  const pending = quoteInFlight.get(cacheKey);
-  if (pending) return await pending;
+  const runFetch = () => {
+    const existing = quoteInFlight.get(cacheKey);
+    if (existing) return existing;
+    const task = (async (): Promise<LiveStockQuote | null> => {
+      // 1. Primary: Authorized Upstox Live API (if token configured and not in cooldown)
+      let fallbackReason: LiveStockQuote['fallbackReason'] = isUpstoxTokenConfigured()
+        ? null
+        : 'not_configured';
 
-  const task = (async (): Promise<LiveStockQuote | null> => {
-    // 1. Primary: Authorized Upstox Live API (if token configured and not in cooldown)
-    let fallbackReason: LiveStockQuote['fallbackReason'] = isUpstoxTokenConfigured()
-      ? null
-      : 'not_configured';
-
-    if (isUpstoxTokenConfigured()) {
-      const healthBefore = getUpstoxAuthHealth();
-      if (healthBefore.state === 'EXPIRED' && healthBefore.inCooldown) {
-        fallbackReason = 'token_expired';
-      } else {
-        const upstoxQuote = await fetchUpstoxLiveQuote({
-          symbol: params.symbol,
-          range,
-          exchangeHint: params.exchangeHint,
-        });
-        if (upstoxQuote) {
-          return upstoxQuote;
+      if (isUpstoxTokenConfigured()) {
+        const healthBefore = getUpstoxAuthHealth();
+        if (healthBefore.state === 'EXPIRED' && healthBefore.inCooldown) {
+          fallbackReason = 'token_expired';
+        } else {
+          const upstoxQuote = await fetchUpstoxLiveQuote({
+            symbol: params.symbol,
+            range,
+            exchangeHint: params.exchangeHint,
+          });
+          if (upstoxQuote) {
+            return upstoxQuote;
+          }
+          const healthAfter = getUpstoxAuthHealth();
+          fallbackReason =
+            healthAfter.state === 'EXPIRED'
+              ? 'token_expired'
+              : healthAfter.state === 'RATE_LIMITED' || healthAfter.state === 'DEGRADED'
+                ? 'unavailable'
+                : 'symbol_unmapped';
         }
-        const healthAfter = getUpstoxAuthHealth();
-        fallbackReason =
-          healthAfter.state === 'EXPIRED'
-            ? 'token_expired'
-            : healthAfter.state === 'RATE_LIMITED' || healthAfter.state === 'DEGRADED'
-              ? 'unavailable'
-              : 'symbol_unmapped';
       }
-    }
 
-    // 2. Seamless Fallback: Yahoo Finance delayed feed (zero downtime if token expires/unmapped)
-    for (const sym of candidates) {
-      const quote = await fetchYahooChart(sym, range);
-      if (quote) return { ...quote, fallbackReason };
-    }
-    if (params.fallbackName) {
-      const resolved = await resolveIndianSymbol(params.fallbackName);
-      if (resolved) {
-        const quote = await fetchYahooChart(resolved, range);
+      // 2. Seamless Fallback: Yahoo Finance delayed feed (zero downtime if token expires/unmapped)
+      for (const sym of candidates) {
+        const quote = await fetchYahooChart(sym, range);
         if (quote) return { ...quote, fallbackReason };
       }
-    }
-    return null;
-  })();
+      if (params.fallbackName) {
+        const resolved = await resolveIndianSymbol(params.fallbackName);
+        if (resolved) {
+          const quote = await fetchYahooChart(resolved, range);
+          if (quote) return { ...quote, fallbackReason };
+        }
+      }
+      return null;
+    })();
 
-  quoteInFlight.set(cacheKey, task as Promise<LiveStockQuote>);
-  try {
-    const result = await task;
-    if (result) {
-      if (quoteCache.size > 200) quoteCache.clear();
-      quoteCache.set(cacheKey, { data: result, expiresAt: Date.now() + QUOTE_CACHE_TTL_MS });
-    }
-    return result;
-  } finally {
-    quoteInFlight.delete(cacheKey);
+    quoteInFlight.set(cacheKey, task as Promise<LiveStockQuote>);
+    task
+      .then((result) => {
+        if (result) {
+          if (quoteCache.size > 300) quoteCache.clear();
+          const savedAt = Date.now();
+          quoteCache.set(cacheKey, {
+            data: result,
+            expiresAt: savedAt + QUOTE_CACHE_TTL_MS,
+            staleUntil: savedAt + QUOTE_STALE_MAX_MS,
+          });
+        }
+      })
+      .finally(() => {
+        quoteInFlight.delete(cacheKey);
+      });
+    return task;
+  };
+
+  // Serve-stale-while-revalidate: return cached quote immediately (< 5ms), refresh in background
+  if (cached && cached.staleUntil > now) {
+    void runFetch();
+    return cached.data;
   }
+
+  return await runFetch();
 }

@@ -3,14 +3,15 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
+  ArrowRight,
   ArrowUpDown,
+  Calendar,
   CheckCircle2,
   Clock,
   Filter,
   Hourglass,
   Layers,
   LayoutList,
-  RefreshCw,
   Rocket,
   X,
 } from 'lucide-react';
@@ -146,10 +147,12 @@ export function IpoExplorerPage() {
     ]
   );
 
-  const { data, isLoading, isFetching, error, refetch } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['ipo-explorer', queryParams],
     queryFn: ({ signal }) => fetchIpoList(queryParams, signal),
     staleTime: 30_000,
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
     placeholderData: keepPreviousData,
   });
 
@@ -205,7 +208,26 @@ export function IpoExplorerPage() {
   if (listingDateFrom) appliedChips.push({ label: `Listing ≥ ${listingDateFrom}`, clear: () => updateParam({ listingDateFrom: null }) });
   if (listingDateTo) appliedChips.push({ label: `Listing ≤ ${listingDateTo}`, clear: () => updateParam({ listingDateTo: null }) });
 
+  const renderSubBar = (subTotal: number | null | undefined, maxTotal: number) => {
+    if (subTotal === null || subTotal === undefined || !Number.isFinite(subTotal)) {
+      return <span style={{ color: 'var(--color-text-muted)' }}>—</span>;
+    }
+    const pct =
+      maxTotal > 0
+        ? Math.max(8, Math.min(100, (Math.log10(subTotal + 1) / Math.log10(maxTotal + 1)) * 100))
+        : 0;
+    return (
+      <div className={styles.subBarWrap}>
+        <span className={styles.subBarVal}>{subTotal.toFixed(2)}×</span>
+        <span className={styles.subTrack} aria-hidden="true">
+          <span className={styles.subFill} style={{ width: `${pct.toFixed(0)}%` }} />
+        </span>
+      </div>
+    );
+  };
+
   const renderTableBlock = (rows: IpoRecord[], variant: 'default' | 'listed' = 'default') => {
+    const maxSub = rows.reduce((m, r) => Math.max(m, r.subscriptionSummary?.total ?? 0), 0);
     if (variant === 'listed') {
       return (
         <div className={styles.tableWrap}>
@@ -251,7 +273,9 @@ export function IpoExplorerPage() {
                   <td className={styles.nowrap}><IpoCategoryBadge category={ipo.category} /></td>
                   <td className={styles.nowrap}><IpoPriceBand priceBand={ipo.priceBand} /></td>
                   <td className={`tabular-nums ${styles.nowrap}`}>{formatCrore(ipo.issueSize)}</td>
-                  <td className={styles.nowrap}><IpoSubscriptionSummary subscription={ipo.subscriptionSummary} /></td>
+                  <td className={styles.nowrap}>
+                    {renderSubBar(ipo.subscriptionSummary?.total, maxSub)}
+                  </td>
                   <td className={styles.nowrap}>
                     {typeof ipo.listingGainPct === 'number' && Number.isFinite(ipo.listingGainPct) ? (
                       <span className={ipo.listingGainPct >= 0 ? styles.gainPos : styles.gainNeg}>
@@ -262,7 +286,12 @@ export function IpoExplorerPage() {
                       <span style={{ color: 'var(--color-text-muted)' }}>—</span>
                     )}
                   </td>
-                  <td className={`tabular-nums ${styles.nowrap}`}>{formatDateShort(ipo.listingDate)}</td>
+                  <td className={`tabular-nums ${styles.nowrap}`}>
+                    <span className={styles.dateCell}>
+                      <Calendar size={12} aria-hidden="true" />
+                      {formatDateShort(ipo.listingDate)}
+                    </span>
+                  </td>
                   <td className={styles.nowrap}>{renderExchangeChips(ipo.exchange)}</td>
                   <td className={styles.nowrap} style={{ textAlign: 'right' }}>
                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
@@ -271,8 +300,9 @@ export function IpoExplorerPage() {
                         onToggle={() => watchlist.toggle(ipo.slug, ipo.companyName)}
                         compact
                       />
-                      <Link to={`/ipos/${ipo.slug}`}>
-                        <Button variant="secondary" size="sm">View</Button>
+                      <Link to={`/ipos/${ipo.slug}`} className={styles.viewBtn}>
+                        <span>View</span>
+                        <ArrowRight size={12} strokeWidth={2.2} />
                       </Link>
                     </div>
                   </td>
@@ -303,17 +333,12 @@ export function IpoExplorerPage() {
                   Issue Size <ArrowUpDown size={11} />
                 </button>
               </th>
+              <th>Subscription</th>
               <th>
                 <button type="button" className={styles.sortHeader} onClick={() => toggleSort('openDate')}>
-                  Open <ArrowUpDown size={11} />
+                  Open – Close <ArrowUpDown size={11} />
                 </button>
               </th>
-              <th>
-                <button type="button" className={styles.sortHeader} onClick={() => toggleSort('closeDate')}>
-                  Close <ArrowUpDown size={11} />
-                </button>
-              </th>
-              <th>Subscription</th>
               <th>Status</th>
               <th style={{ textAlign: 'right' }}>Action</th>
             </tr>
@@ -334,9 +359,15 @@ export function IpoExplorerPage() {
                 <td className={styles.nowrap}><IpoPriceBand priceBand={ipo.priceBand} /></td>
                 <td className={`tabular-nums ${styles.nowrap}`}>{formatLotSize(ipo.lotSize)}</td>
                 <td className={`tabular-nums ${styles.nowrap}`}>{formatCrore(ipo.issueSize)}</td>
-                <td className={`tabular-nums ${styles.nowrap}`}>{formatDateShort(ipo.openDate)}</td>
-                <td className={`tabular-nums ${styles.nowrap}`}>{formatDateShort(ipo.closeDate)}</td>
-                <td className={styles.nowrap}><IpoSubscriptionSummary subscription={ipo.subscriptionSummary} /></td>
+                <td className={styles.nowrap}>
+                  {renderSubBar(ipo.subscriptionSummary?.total, maxSub)}
+                </td>
+                <td className={`tabular-nums ${styles.nowrap}`}>
+                  <span className={styles.dateCell}>
+                    <Calendar size={12} aria-hidden="true" />
+                    {formatDateShort(ipo.openDate)} – {formatDateShort(ipo.closeDate)}
+                  </span>
+                </td>
                 <td className={styles.nowrap}><IpoStatusBadge status={ipo.status} /></td>
                 <td className={styles.nowrap} style={{ textAlign: 'right' }}>
                   <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
@@ -345,8 +376,9 @@ export function IpoExplorerPage() {
                       onToggle={() => watchlist.toggle(ipo.slug, ipo.companyName)}
                       compact
                     />
-                    <Link to={`/ipos/${ipo.slug}`}>
-                      <Button variant="secondary" size="sm">View</Button>
+                    <Link to={`/ipos/${ipo.slug}`} className={styles.viewBtn}>
+                      <span>View</span>
+                      <ArrowRight size={12} strokeWidth={2.2} />
                     </Link>
                   </div>
                 </td>
@@ -365,13 +397,9 @@ export function IpoExplorerPage() {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2 }}
     >
-      {/* Interactive Icon-Left Status Tile Bar */}
-      <div
-        className={`${styles.tileGrid} ${visibleTiles.length >= 5 ? styles.tileGridFive : ''}`}
-        role="tablist"
-        aria-label="Filter IPOs by lifecycle status"
-      >
-        {visibleTiles.map((tile) => {
+      {/* Unified Deep-Emerald Status Strip Bar */}
+      <div className={styles.statusStripCard} role="tablist" aria-label="Filter IPOs by lifecycle status">
+        {visibleTiles.map((tile, idx) => {
           const active = status === tile.id;
           const count = tabCounts?.[tile.countKey] ?? 0;
           const Icon = tile.icon;
@@ -381,16 +409,15 @@ export function IpoExplorerPage() {
               type="button"
               role="tab"
               aria-selected={active}
-              className={`${styles.tile} ${active ? styles.tileActive : ''}`}
+              className={`${styles.tile} ${active ? styles.tileActive : ''} ${idx > 0 && !active ? styles.tileDivider : ''}`}
               onClick={() => updateParam({ status: tile.id })}
             >
-              <span className={`${styles.tileIconWrap} ${tile.iconClass}`} aria-hidden="true">
-                <Icon size={20} strokeWidth={1.9} />
+              <span className={`${styles.tileIconWrap} ${active ? styles.iconActive : tile.iconClass}`} aria-hidden="true">
+                <Icon size={18} strokeWidth={2} />
               </span>
               <span className={styles.tileContent}>
                 <span className={styles.tileLabel}>{tile.label}</span>
                 <span className={styles.tileCount}>{count}</span>
-                <span className={styles.tileSub}>{tile.sub}</span>
               </span>
             </button>
           );
@@ -459,18 +486,6 @@ export function IpoExplorerPage() {
             Clear all
           </Button>
         )}
-
-        <div className={styles.toolbarRight}>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => void refetch()}
-            loading={isFetching}
-            leftIcon={<RefreshCw size={13} />}
-          >
-            {isFetching ? 'Refreshing…' : 'Refresh'}
-          </Button>
-        </div>
       </div>
 
       {/* Advanced filters panel */}
@@ -548,7 +563,10 @@ export function IpoExplorerPage() {
                   <span className={styles.groupTitle}>{sec.title}</span>
                   <span className={styles.groupCount}>{sec.rows.length}</span>
                 </div>
-                <span className={styles.groupSubtitle}>{sec.subtitle}</span>
+                <span className={styles.groupSubtitle}>
+                  {sec.key === 'listed' && <span className={styles.liveDotInline} aria-hidden="true" />}
+                  {sec.subtitle}
+                </span>
               </div>
 
               <div className={`${styles.tableCard} ${styles.desktopTable}`}>

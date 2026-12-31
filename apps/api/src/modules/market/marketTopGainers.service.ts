@@ -28,7 +28,8 @@ export interface TopGainersSnapshot {
 }
 
 const CACHE_TTL_MS = 30_000;
-let cached: { data: TopGainersSnapshot; expiresAt: number } | null = null;
+const STALE_MAX_MS = 10 * 60_000; // Serve last real snapshot instantly (<5ms) while refreshing silently
+let cached: { data: TopGainersSnapshot; expiresAt: number; staleUntil: number } | null = null;
 let inFlight: Promise<TopGainersSnapshot> | null = null;
 
 function round2(n: number): number {
@@ -134,8 +135,30 @@ async function computeTopGainers(): Promise<TopGainersSnapshot> {
   };
 }
 
+function refreshTopGainersInBackground(): void {
+  if (inFlight) return;
+  inFlight = computeTopGainers();
+  inFlight
+    .then((data) => {
+      const now = Date.now();
+      cached = { data, expiresAt: now + CACHE_TTL_MS, staleUntil: now + STALE_MAX_MS };
+    })
+    .catch(() => {
+      // Keep last valid snapshot if background refresh fails
+    })
+    .finally(() => {
+      inFlight = null;
+    });
+}
+
 export async function getTopGainersSnapshot(): Promise<TopGainersSnapshot> {
-  if (cached && cached.expiresAt > Date.now()) {
+  const now = Date.now();
+  if (cached && cached.expiresAt > now) {
+    return cached.data;
+  }
+  // Serve-stale-while-revalidate: return immediately (< 5ms) & update in background
+  if (cached && cached.staleUntil > now) {
+    refreshTopGainersInBackground();
     return cached.data;
   }
   if (inFlight) return await inFlight;
@@ -143,7 +166,8 @@ export async function getTopGainersSnapshot(): Promise<TopGainersSnapshot> {
   inFlight = computeTopGainers();
   try {
     const data = await inFlight;
-    cached = { data, expiresAt: Date.now() + CACHE_TTL_MS };
+    const savedAt = Date.now();
+    cached = { data, expiresAt: savedAt + CACHE_TTL_MS, staleUntil: savedAt + STALE_MAX_MS };
     return data;
   } finally {
     inFlight = null;

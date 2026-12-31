@@ -14,7 +14,6 @@ import {
   Pause,
   Play,
   Plus,
-  RefreshCw,
   Settings2,
   Trash2,
   TrendingDown,
@@ -719,8 +718,6 @@ export function MultiChartPanel({
     })),
   });
 
-  const isAnyFetching = queries.some((q) => q.isFetching);
-
   const stats = useMemo(() => {
     const loaded = queries.map((q) => q.data?.data).filter((d): d is LiveStockQuote => Boolean(d));
     const gainers = loaded.filter((d) => d.changePct >= 0).length;
@@ -739,12 +736,6 @@ export function MultiChartPanel({
       : null;
     return { gainers, losers, avg, updated, loadedCount: loaded.length, upstoxCount, anyExpired };
   }, [queries]);
-
-  const refetchAll = () => {
-    queries.forEach((q) => {
-      void q.refetch();
-    });
-  };
 
   const toggleStockVisible = (symbol: string) => {
     setStocks((prev) => prev.map((s) => (s.symbol === symbol ? { ...s, visible: !s.visible } : s)));
@@ -782,36 +773,6 @@ export function MultiChartPanel({
 
   return (
     <div className={styles.wrapper}>
-      {/* Compact Header */}
-      <div className={styles.headerRow}>
-        <div className={styles.headerLeft}>
-          <span className={styles.headerIcon} aria-hidden="true">
-            <LayoutGrid size={18} strokeWidth={2.1} />
-          </span>
-          <h2 className={styles.title}>Multi-Chart</h2>
-          <span
-            className={`${styles.liveBadge} ${!autoSync ? styles.liveBadgePaused : ''}`}
-            title={
-              stats.anyExpired
-                ? 'Upstox token expired — auto-fallback active'
-                : stats.upstoxCount > 0
-                  ? `${stats.upstoxCount}/${stats.loadedCount} real-time from Upstox`
-                  : 'Delayed market feed'
-            }
-          >
-            <span className={styles.liveDot} aria-hidden="true" />
-            {!autoSync
-              ? 'Paused'
-              : stats.anyExpired
-                ? 'Fallback'
-                : stats.upstoxCount > 0
-                  ? 'Upstox Live'
-                  : 'Live'}
-          </span>
-          {stats.updated && <span className={styles.updatedMeta}>{stats.updated}</span>}
-        </div>
-      </div>
-
       {/* Unified Summary Pills + Controls Bar */}
       <div className={styles.controlBar}>
         <div className={styles.statPills}>
@@ -882,16 +843,6 @@ export function MultiChartPanel({
             onClick={() => setAutoSync((v) => !v)}
           >
             {autoSync ? <Pause size={14} /> : <Play size={14} />}
-          </button>
-
-          <button
-            type="button"
-            className={styles.iconBtn}
-            title="Refresh"
-            aria-label="Refresh"
-            onClick={refetchAll}
-          >
-            <RefreshCw size={14} className={isAnyFetching ? 'ipovista-spin' : undefined} />
           </button>
 
           <button

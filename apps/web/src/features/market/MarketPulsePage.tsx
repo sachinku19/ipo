@@ -14,7 +14,6 @@ import {
   Layers,
   LayoutGrid,
   Radio,
-  RefreshCw,
   Search,
   TrendingUp,
 } from 'lucide-react';
@@ -46,10 +45,16 @@ export function MarketPulsePage() {
   const overviewQuery = useQuery({
     queryKey: ['market-overview'],
     queryFn: () => fetchMarketOverview(),
+    staleTime: 25_000,
+    refetchInterval: 30_000,
+    refetchIntervalInBackground: false,
   });
   const listQuery = useQuery({
     queryKey: ['market-pulse-ipos'],
     queryFn: () => fetchIpoList({ page: 1, limit: 50, sortBy: 'openDate', sortOrder: 'desc' }),
+    staleTime: 45_000,
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
   });
 
   const handleQuoteSearch = (e: FormEvent) => {
@@ -123,19 +128,6 @@ export function MarketPulsePage() {
               <span className={styles.newBadge}>New</span>
             </button>
           </div>
-
-          <Button
-            variant="secondary"
-            size="sm"
-            loading={overviewQuery.isFetching || listQuery.isFetching}
-            leftIcon={<RefreshCw size={13} />}
-            onClick={() => {
-              void overviewQuery.refetch();
-              void listQuery.refetch();
-            }}
-          >
-            {overviewQuery.isFetching || listQuery.isFetching ? 'Refreshing…' : 'Refresh'}
-          </Button>
         </div>
       </div>
 
@@ -285,9 +277,6 @@ export function MarketPulsePage() {
                   GMP: {ov.availability.gmpData}
                 </Badge>
               </div>
-              <span style={{ fontSize: 11.5, color: 'var(--color-text-muted)' }}>
-                {ov.lastSyncedAt ? `Last updated: ${formatDateShort(ov.lastSyncedAt)}` : 'No verified records synced yet'}
-              </span>
             </div>
             <p style={{ margin: '8px 0 0', fontSize: 12.5, color: 'var(--color-text-secondary)' }}>
               {ov.sourceNote}

@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { RefreshCw } from 'lucide-react';
 import { ROUTE_PATHS } from '@ipovista/config';
-import { fetchSubscriptionList, refreshLiveSubscriptions } from '../../services/stage4Service';
+import { fetchSubscriptionList } from '../../services/stage4Service';
 import { formatTimestamp } from '../../lib/format';
-import { Badge, Button, Card, ErrorState, PageHeader, SearchInput, Skeleton, StatDisplay } from '../../components/ui';
+import { Badge, Card, ErrorState, PageHeader, SearchInput, Skeleton, StatDisplay } from '../../components/ui';
 import {
   MarketDataDisclaimer,
   SubscriptionCategoryChart,
@@ -13,29 +12,16 @@ import {
 } from '../../components/market/MarketBlocks';
 
 export function SubscriptionDashboardPage() {
-  const qc = useQueryClient();
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<'ALL' | 'MAINBOARD' | 'SME'>('ALL');
   const [status, setStatus] = useState<'OPEN' | 'CLOSED' | 'LISTED' | 'ALL'>('OPEN');
-  const [refreshNote, setRefreshNote] = useState<string | null>(null);
 
-  const { data, isLoading, isFetching, error, refetch } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['subscription-list', search, category, status],
     queryFn: ({ signal }) => fetchSubscriptionList({ search: search || undefined, category, status, limit: 50 }, signal),
-    staleTime: 60_000,
-    refetchInterval: 120_000,
+    staleTime: 45_000,
+    refetchInterval: 60_000,
     refetchIntervalInBackground: false,
-  });
-
-  const refreshMut = useMutation({
-    mutationFn: refreshLiveSubscriptions,
-    onSuccess: (res) => {
-      setRefreshNote(`Synced ${res.syncedCount} IPOs · ${res.openCount} live open.`);
-      void qc.invalidateQueries({ queryKey: ['subscription-list'] });
-      void qc.invalidateQueries({ queryKey: ['market-overview'] });
-      window.setTimeout(() => setRefreshNote(null), 4000);
-    },
-    onError: (err) => setRefreshNote((err as Error).message),
   });
 
   const rows = data?.data ?? [];
@@ -54,18 +40,7 @@ export function SubscriptionDashboardPage() {
         title="Subscription Analytics"
         breadcrumb={[{ label: 'Dashboard', to: ROUTE_PATHS.overview }, { label: 'Subscription Analytics' }]}
         actions={
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            {liveCount > 0 && <Badge tone="positive">● LIVE</Badge>}
-            <Button
-              variant="primary"
-              size="sm"
-              loading={refreshMut.isPending || isFetching}
-              leftIcon={<RefreshCw size={13} />}
-              onClick={() => refreshMut.mutate()}
-            >
-              {refreshMut.isPending ? 'Refreshing…' : 'Refresh Live'}
-            </Button>
-          </div>
+          liveCount > 0 ? <Badge tone="positive">● LIVE</Badge> : undefined
         }
       />
 
@@ -89,10 +64,6 @@ export function SubscriptionDashboardPage() {
           />
         </Card>
       </div>
-
-      {refreshNote && (
-        <div style={{ fontSize: 12, color: 'var(--color-accent)', fontWeight: 500 }}>{refreshNote}</div>
-      )}
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
         <div style={{ display: 'inline-flex', gap: 4, flexWrap: 'wrap' }}>

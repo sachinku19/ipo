@@ -89,10 +89,22 @@
 }
 
 .sectionTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-family: var(--font-display);
   font-size: var(--text-section);
-  font-weight: 600;
+  font-weight: 700;
   color: var(--color-text);
+}
+
+.sectionTitle::before {
+  content: '';
+  width: 3px;
+  height: 15px;
+  border-radius: 999px;
+  background: var(--color-positive);
+  flex-shrink: 0;
 }
 
 .sectionSubtitle {

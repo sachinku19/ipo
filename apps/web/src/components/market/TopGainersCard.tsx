@@ -227,7 +227,7 @@ export function TopGainersCard({ maxRows }: { maxRows?: number } = {}) {
         }}
       >
         <span>
-          {snap ? `Delayed NSE/BSE · ${formatTimestamp(snap.updatedAt)}` : 'Delayed NSE/BSE'}
+          {snap ? `${snap.sourceName} · ${formatTimestamp(snap.updatedAt)}` : 'Live NSE/BSE'}
         </span>
         <Link
           to="/market-pulse"

@@ -8,7 +8,6 @@ import {
   Info,
   Maximize2,
   Minimize2,
-  RefreshCw,
   TrendingUp,
 } from 'lucide-react';
 import {
@@ -435,15 +434,6 @@ export function LiveStockChartCard({
             >
               <TrendingUp size={13} color={showEma ? 'var(--color-positive)' : 'var(--color-text-muted)'} aria-hidden="true" />
               <span>EMA ({emaPeriod})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => void query.refetch()}
-              className={styles.iconToolBtn}
-              aria-label="Refresh quote"
-              title="Refresh quote"
-            >
-              <RefreshCw size={13} className={query.isFetching ? 'animate-spin' : undefined} />
             </button>
             <button
               type="button"

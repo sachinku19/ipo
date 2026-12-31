@@ -38,17 +38,16 @@ export interface PageHeaderProps {
   actions?: ReactNode;
 }
 
-export function PageHeader({ title, breadcrumb, leading, actions }: PageHeaderProps) {
+/**
+ * Clean minimal layout: page-level titles, subtitles, and timers are hidden
+ * so every screen jumps straight into real data and controls. Action buttons
+ * (when provided) render in a compact right-aligned strip.
+ */
+export function PageHeader({ actions }: PageHeaderProps) {
+  if (!actions) return null;
   return (
-    <header className={styles.pageHeader}>
-      <div>
-        {breadcrumb && breadcrumb.length > 0 && <Breadcrumb items={breadcrumb} />}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          {leading}
-          <h1 className={styles.pageTitle}>{title}</h1>
-        </div>
-      </div>
-      {actions && <div>{actions}</div>}
-    </header>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
+      {actions}
+    </div>
   );
 }
