@@ -3,6 +3,12 @@ import { env } from '../config/env.js';
 import { getDatabaseStatus } from '../database/connection.js';
 import { invalidateIpoCache } from '../database/redis.js';
 import { IpoModel } from '../modules/ipo/ipo.model.js';
+import { recordProviderCall } from '../modules/reliability/providerTelemetry.js';
+import {
+  getUpstoxAuthHealth,
+  markUpstoxAuthFailure,
+  markUpstoxAuthSuccess,
+} from './upstoxMarket.service.js';
 
 export interface UpstoxIpoSummary {
   id?: string;
@@ -159,32 +165,53 @@ export function normalizeUpstoxIpo(raw: UpstoxIpoSummary, fetchedAt = new Date()
 }
 
 export function getUpstoxConfigStatus() {
+  const health = getUpstoxAuthHealth();
   return {
     provider: 'upstox',
-    configured: Boolean(env.UPSTOX_ACCESS_TOKEN),
+    configured: health.configured,
+    authState: health.state,
+    inCooldown: health.inCooldown,
+    cooldownUntil: health.cooldownUntil,
+    lastError: health.lastError,
+    lastCheckedAt: health.lastCheckedAt,
+    instruments: health.instruments,
     apiKeySet: Boolean(env.UPSTOX_API_KEY),
     baseUrl: env.UPSTOX_BASE_URL,
-    note: env.UPSTOX_ACCESS_TOKEN
-      ? 'UPSTOX_ACCESS_TOKEN is set. Call POST /api/v1/integrations/upstox/sync (Admin) to sync live IPOs.'
-      : 'UPSTOX_ACCESS_TOKEN is not configured. Add a valid OAuth token from https://account.upstox.com/developer/apps to enable real IPO syncing.',
+    note: !health.configured
+      ? 'UPSTOX_ACCESS_TOKEN is not configured. Live quotes fall back to Yahoo Finance automatically.'
+      : health.state === 'EXPIRED'
+        ? 'Upstox token expired or rejected (HTTP 401/403). Live quotes automatically fall back to Yahoo Finance until refreshed.'
+        : 'Upstox Analytics Tokens stay valid for 1 year (read-only); standard Algo OAuth tokens expire daily at 3:30 AM IST. Auto-fallback to Yahoo Finance is active.',
   };
 }
 
 async function fetchUpstoxJson(path: string): Promise<any> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10_000);
+  const startedAt = Date.now();
   try {
     const res = await fetch(`${env.UPSTOX_BASE_URL.replace(/\/+$/, '')}${path}`, {
       method: 'GET',
       headers: {
         Accept: 'application/json',
-        Authorization: `Bearer ${env.UPSTOX_ACCESS_TOKEN}`,
+        Authorization: `Bearer ${env.UPSTOX_ACCESS_TOKEN.trim()}`,
       },
       signal: controller.signal,
     });
+    recordProviderCall({
+      id: 'upstox-broker',
+      name: 'Upstox Live API',
+      category: 'Authorized Market Feed',
+      ok: res.ok,
+      durationMs: Date.now() - startedAt,
+    });
     if (!res.ok) {
+      if (res.status === 401 || res.status === 403 || res.status === 429) {
+        markUpstoxAuthFailure(res.status, `HTTP ${res.status} for ${path}`);
+      }
       throw new Error(`Upstox API returned HTTP ${res.status} for ${path}`);
     }
+    markUpstoxAuthSuccess();
     return await res.json();
   } finally {
     clearTimeout(timer);

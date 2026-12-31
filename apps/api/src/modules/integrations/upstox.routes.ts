@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { getUpstoxConfigStatus, syncUpstoxIposToMongo } from '../../integrations/upstoxProvider.js';
+import { resetUpstoxAuthCooldown } from '../../integrations/upstoxMarket.service.js';
 import { env } from '../../config/env.js';
 import { HttpErrors } from '../../utils/apiError.js';
 import { sendSuccess } from '../../utils/apiResponse.js';
@@ -35,4 +36,14 @@ upstoxRouter.post(
     });
     sendSuccess(res, result, 200, { requestId: req.requestId });
   })
+);
+
+upstoxRouter.post(
+  '/reset-cooldown',
+  requireAdmin,
+  requirePermission('integrations.manage'),
+  (req, res) => {
+    resetUpstoxAuthCooldown();
+    sendSuccess(res, getUpstoxConfigStatus(), 200, { requestId: req.requestId });
+  }
 );

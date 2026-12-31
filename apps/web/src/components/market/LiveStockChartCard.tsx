@@ -70,6 +70,9 @@ export interface LiveStockQuote {
     volume: number | null;
   }>;
   sourceName: string;
+  sourceProvider?: 'upstox' | 'yahoo';
+  isRealtime?: boolean;
+  fallbackReason?: 'token_expired' | 'not_configured' | 'unavailable' | 'symbol_unmapped' | null;
   googleFinanceUrl: string;
   fetchedAt: string;
 }
@@ -305,6 +308,47 @@ export function LiveStockChartCard({
             </div>
 
             <div className={styles.timestampRow}>
+              <span
+                title={
+                  quote.sourceProvider === 'upstox'
+                    ? 'Real-time authorized feed from Upstox API'
+                    : quote.fallbackReason === 'token_expired'
+                      ? 'Upstox token expired — showing automatic delayed fallback feed'
+                      : quote.sourceName
+                }
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  padding: '2px 7px',
+                  borderRadius: 999,
+                  fontSize: 10.5,
+                  fontWeight: 700,
+                  background:
+                    quote.sourceProvider === 'upstox'
+                      ? 'color-mix(in srgb, var(--color-positive) 14%, transparent)'
+                      : 'var(--color-surface-secondary)',
+                  color:
+                    quote.sourceProvider === 'upstox'
+                      ? 'var(--color-positive)'
+                      : 'var(--color-text-muted)',
+                }}
+              >
+                <span
+                  style={{
+                    width: 6,
+                    height: 6,
+                    borderRadius: 999,
+                    background: 'currentColor',
+                  }}
+                  aria-hidden="true"
+                />
+                {quote.sourceProvider === 'upstox'
+                  ? 'Upstox Live'
+                  : quote.fallbackReason === 'token_expired'
+                    ? 'Fallback (Token Expired)'
+                    : 'Delayed Feed'}
+              </span>
               {quote.marketTime && (
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                   {fmtMarketTime(quote.marketTime)} <Info size={11} aria-hidden="true" />

@@ -15,6 +15,7 @@ export interface TopGainerEntry {
   ipoGainPct: number | null;
   marketTime: string | null;
   sparkline: number[];
+  sourceProvider?: 'upstox' | 'yahoo';
   googleFinanceUrl: string;
 }
 
@@ -99,6 +100,7 @@ async function computeTopGainers(): Promise<TopGainersSnapshot> {
       ipoGainPct,
       marketTime: quote.marketTime,
       sparkline: downsample(quote.points.map((p) => p.price), 20),
+      sourceProvider: quote.sourceProvider,
       googleFinanceUrl: quote.googleFinanceUrl,
     };
     return entry;
@@ -115,12 +117,20 @@ async function computeTopGainers(): Promise<TopGainersSnapshot> {
     .sort((a, b) => (b.ipoGainPct ?? -9999) - (a.ipoGainPct ?? -9999))
     .slice(0, 6);
 
+  const upstoxCount = valid.filter((v) => v.sourceProvider === 'upstox').length;
+  const sourceName =
+    upstoxCount === valid.length && valid.length > 0
+      ? 'Upstox Live (NSE/BSE)'
+      : upstoxCount > 0
+        ? 'Upstox Live + Yahoo Fallback'
+        : 'Yahoo Finance (Delayed NSE/BSE)';
+
   return {
     byDay,
     byIpo,
     trackedCount: valid.length,
     updatedAt: new Date().toISOString(),
-    sourceName: 'Yahoo Finance (Delayed NSE/BSE)',
+    sourceName,
   };
 }
 

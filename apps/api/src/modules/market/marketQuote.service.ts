@@ -1,4 +1,9 @@
 import { recordProviderCall } from '../reliability/providerTelemetry.js';
+import {
+  fetchUpstoxLiveQuote,
+  getUpstoxAuthHealth,
+  isUpstoxTokenConfigured,
+} from '../../integrations/upstoxMarket.service.js';
 
 export type QuoteRange = '1d' | '5d' | '1m' | '6m' | 'ytd' | '1y' | '5y' | 'max';
 
@@ -35,6 +40,9 @@ export interface LiveStockQuote {
   interval: string;
   points: LiveStockPoint[];
   sourceName: string;
+  sourceProvider?: 'upstox' | 'yahoo';
+  isRealtime?: boolean;
+  fallbackReason?: 'token_expired' | 'not_configured' | 'unavailable' | 'symbol_unmapped' | null;
   googleFinanceUrl: string;
   fetchedAt: string;
 }
@@ -235,6 +243,9 @@ async function fetchYahooChart(yahooSymbol: string, range: QuoteRange): Promise<
       interval,
       points,
       sourceName: 'Yahoo Finance (Delayed NSE/BSE)',
+      sourceProvider: 'yahoo',
+      isRealtime: false,
+      fallbackReason: null,
       googleFinanceUrl: `https://www.google.com/finance/quote/${encodeURIComponent(
         `${displaySymbol}:${isBse ? 'BOM' : 'NSE'}`
       )}`,
@@ -308,14 +319,44 @@ export async function getLiveStockQuote(params: {
   if (pending) return await pending;
 
   const task = (async (): Promise<LiveStockQuote | null> => {
+    // 1. Primary: Authorized Upstox Live API (if token configured and not in cooldown)
+    let fallbackReason: LiveStockQuote['fallbackReason'] = isUpstoxTokenConfigured()
+      ? null
+      : 'not_configured';
+
+    if (isUpstoxTokenConfigured()) {
+      const healthBefore = getUpstoxAuthHealth();
+      if (healthBefore.state === 'EXPIRED' && healthBefore.inCooldown) {
+        fallbackReason = 'token_expired';
+      } else {
+        const upstoxQuote = await fetchUpstoxLiveQuote({
+          symbol: params.symbol,
+          range,
+          exchangeHint: params.exchangeHint,
+        });
+        if (upstoxQuote) {
+          return upstoxQuote;
+        }
+        const healthAfter = getUpstoxAuthHealth();
+        fallbackReason =
+          healthAfter.state === 'EXPIRED'
+            ? 'token_expired'
+            : healthAfter.state === 'RATE_LIMITED' || healthAfter.state === 'DEGRADED'
+              ? 'unavailable'
+              : 'symbol_unmapped';
+      }
+    }
+
+    // 2. Seamless Fallback: Yahoo Finance delayed feed (zero downtime if token expires/unmapped)
     for (const sym of candidates) {
       const quote = await fetchYahooChart(sym, range);
-      if (quote) return quote;
+      if (quote) return { ...quote, fallbackReason };
     }
     if (params.fallbackName) {
       const resolved = await resolveIndianSymbol(params.fallbackName);
       if (resolved) {
-        return await fetchYahooChart(resolved, range);
+        const quote = await fetchYahooChart(resolved, range);
+        if (quote) return { ...quote, fallbackReason };
       }
     }
     return null;

@@ -3,6 +3,7 @@ import { env } from '../../config/env.js';
 import { getDatabaseStatus } from '../../database/connection.js';
 import { cacheDelete, cacheGetJson, cacheSetJson, getRedisStatus } from '../../database/redis.js';
 import { HttpErrors } from '../../utils/apiError.js';
+import { getUpstoxAuthHealth } from '../../integrations/upstoxMarket.service.js';
 import { getAiProviderStatus } from '../ai-providers/provider.factory.js';
 import { REGISTRAR_DIRECTORY } from '../allotment/allotment.routes.js';
 import { getAlphaveLiveGmp } from '../gmp/alphave.extractor.js';
@@ -126,13 +127,22 @@ export async function getSourceHealthList(): Promise<ProviderTelemetrySnapshot[]
       configured: false,
       note: `${REGISTRAR_DIRECTORY.length} official registrar portals linked; public JSON APIs not exposed.`,
     }),
-    formatTelemetrySnapshot({
-      id: 'upstox-broker',
-      name: 'Upstox Live API',
-      category: 'Authorized Market Feed',
-      configured: Boolean(process.env.UPSTOX_ACCESS_TOKEN),
-      note: process.env.UPSTOX_ACCESS_TOKEN ? 'Token configured.' : 'Optional — connect API key & token in Render env.',
-    }),
+    (() => {
+      const uh = getUpstoxAuthHealth();
+      return formatTelemetrySnapshot({
+        id: 'upstox-broker',
+        name: 'Upstox Live API',
+        category: 'Authorized Market Feed',
+        configured: uh.configured,
+        note: !uh.configured
+          ? 'Optional — add UPSTOX_ACCESS_TOKEN in Render env.'
+          : uh.state === 'EXPIRED'
+            ? 'Token expired/rejected — auto-fallback to Yahoo active.'
+            : uh.state === 'RATE_LIMITED'
+              ? 'Rate limited — brief cooldown, fallback active.'
+              : `Active (${uh.instruments.nseCount} NSE / ${uh.instruments.bseCount} BSE mapped).`,
+      });
+    })(),
   ];
 
   await cacheSetJson(SOURCES_KEY, sources, 60);
