@@ -30,6 +30,7 @@ import { onboardingRouter } from './modules/onboarding/onboarding.routes.js';
 import { adminFeedbackRouter, feedbackRouter } from './modules/feedback/feedback.routes.js';
 import { adminGrowthRouter, productAnalyticsRouter } from './modules/product-analytics/analytics.routes.js';
 import { intelligenceRouter } from './modules/intelligence/intelligence.routes.js';
+import { stockIntelligenceRouter } from './modules/stock-intelligence/stockIntelligence.routes.js';
 import { institutionalRouter } from './modules/institutional/institutional.routes.js';
 import { reliabilityRouter } from './modules/reliability/reliability.routes.js';
 import { newsRouter } from './modules/news/news.routes.js';
@@ -167,6 +168,7 @@ export function createApp() {
   app.use(`${env.API_PREFIX}/feedback`, feedbackRouter);
   app.use(`${env.API_PREFIX}/analytics`, productAnalyticsRouter);
   app.use(`${env.API_PREFIX}/intelligence`, intelligenceRouter);
+  app.use(`${env.API_PREFIX}/stock-intelligence`, stockIntelligenceRouter);
   app.use(`${env.API_PREFIX}/institutional`, institutionalRouter);
   app.use(`${env.API_PREFIX}/reliability`, reliabilityRouter);
   app.use(`${env.API_PREFIX}/news`, newsRouter);

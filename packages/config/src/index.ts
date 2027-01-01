@@ -62,6 +62,7 @@ export const ROUTE_PATHS = {
   myPortfolio: '/my-ipo/portfolio',
   compareIpos: '/compare',
   marketPulse: '/market-pulse',
+  stocks: '/stocks',
   notifications: '/notifications',
   settings: '/settings',
   settingsPreferences: '/settings/preferences',

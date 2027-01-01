@@ -37,6 +37,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Subscription', to: ROUTE_PATHS.subscription, icon: BarChart3, group: 'Discover', stage: 'Stage 4', mobilePrimary: true },
   { label: 'Listing Calc', to: ROUTE_PATHS.listingCalculator, icon: Calculator, group: 'Research', stage: 'Stage 4' },
   { label: 'Market Pulse', to: ROUTE_PATHS.marketPulse, icon: Radio, group: 'Discover', stage: 'Planned' },
+  { label: 'Stock Intelligence', to: ROUTE_PATHS.stocks, icon: Activity, group: 'Research', stage: 'Stage 5' },
   { label: 'Multi-Chart', to: `${ROUTE_PATHS.marketPulse}?tab=multi`, icon: Activity, group: 'Research', stage: 'Stage 5' },
   { label: 'News Intel', to: ROUTE_PATHS.newsIntelligence, icon: Newspaper, group: 'Discover', stage: 'Stage 5' },
   { label: 'Sherlock AI', to: ROUTE_PATHS.aiResearch, icon: Sparkles, group: 'Research', stage: 'Stage 5' },

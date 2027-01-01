@@ -189,6 +189,9 @@ const AdminPdfIngestPage = lazy(() =>
 const MarketPulsePage = lazy(() =>
   import('../../features/market/MarketPulsePage').then((m) => ({ default: m.MarketPulsePage }))
 );
+const StockIntelligencePage = lazy(() =>
+  import('../../features/stock-intelligence/StockIntelligencePage').then((m) => ({ default: m.StockIntelligencePage }))
+);
 const IpoCalendarPage = lazy(() =>
   import('../../features/market/IpoCalendarPage').then((m) => ({ default: m.IpoCalendarPage }))
 );
@@ -357,6 +360,7 @@ export function AppRouter() {
             <Route path={ROUTE_PATHS.gmpTracker} element={<Navigate to={ROUTE_PATHS.gmp} replace />} />
             <Route path={ROUTE_PATHS.subscription} element={<SubscriptionDashboardPage />} />
             <Route path={ROUTE_PATHS.marketPulse} element={<MarketPulsePage />} />
+            <Route path={ROUTE_PATHS.stocks} element={<StockIntelligencePage />} />
             <Route path={ROUTE_PATHS.listingCalculator} element={<ListingCalculatorPage />} />
             <Route path={ROUTE_PATHS.aiResearch} element={<AiDashboardPage />} />
             <Route path={ROUTE_PATHS.aiResearchChat} element={<PrivateRoute title="AI Research Workspace" path="/ai-research/chat"><AiChatWorkspacePage /></PrivateRoute>} />

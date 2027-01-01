@@ -30,6 +30,7 @@ import styles from './AppShell.module.css';
 
 const QUICK_JUMPS = [
   { label: 'IPO Explorer', to: ROUTE_PATHS.ipoExplorer },
+  { label: 'Stock Intelligence', to: ROUTE_PATHS.stocks },
   { label: 'Multi-Chart', to: `${ROUTE_PATHS.marketPulse}?tab=multi` },
   { label: 'Market Pulse', to: ROUTE_PATHS.marketPulse },
   { label: 'Institutional', to: ROUTE_PATHS.institutional },
@@ -39,6 +40,7 @@ const QUICK_JUMPS = [
 
 const ITEM_DESCRIPTIONS: Record<string, string> = {
   [ROUTE_PATHS.marketPulse]: 'Live NSE/BSE prices & charts',
+  [ROUTE_PATHS.stocks]: 'Quant, factors, risk & Stock DNA',
   [`${ROUTE_PATHS.marketPulse}?tab=multi`]: 'Compare up to 10 live stocks',
   [ROUTE_PATHS.subscription]: 'QIB, NII & retail demand',
   [ROUTE_PATHS.gmp]: 'Grey market consensus view',
@@ -167,6 +169,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         ctaLabel: 'Open Sherlock AI',
         ctaTo: ROUTE_PATHS.aiResearch,
         items: pick([
+          ROUTE_PATHS.stocks,
           ROUTE_PATHS.aiResearch,
           ROUTE_PATHS.intelligence,
           ROUTE_PATHS.institutional,
@@ -174,7 +177,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           ROUTE_PATHS.listingCalculator,
           ROUTE_PATHS.dataReliability,
           ROUTE_PATHS.learn,
-          ROUTE_PATHS.methodology,
         ]),
       },
       {
